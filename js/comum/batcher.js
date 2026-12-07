@@ -206,7 +206,7 @@ export class Batcher {
     for (const [mat, cells] of this.groups) for (const list of cells.values()) {
       const merged = mergeGeometries(list);
       merged.computeBoundingSphere();
-      if (QS.level !== 'minimo' && mat.isMeshStandardMaterial && !mat.userData.noMacro && !(mat.defines && 'MACRO_VAR' in mat.defines)) { mat.defines = { ...(mat.defines || {}), MACRO_VAR: '' }; mat.needsUpdate = true; }
+      if (QS.level !== 'minimo' && QS.level !== 'celular' && mat.isMeshStandardMaterial && !mat.userData.noMacro && !(mat.defines && 'MACRO_VAR' in mat.defines)) { mat.defines = { ...(mat.defines || {}), MACRO_VAR: '' }; mat.needsUpdate = true; }
       const mesh = new THREE.Mesh(merged, mat);
       mesh.castShadow = !mat.userData.noShadow;
       mesh.receiveShadow = true;

@@ -53,14 +53,27 @@ export function distanceCull(scene, camera, renderer, skip) {
   scanBig(); // (e de novo de tempos em tempos: os modelos baixados chegam depois)
   let bigFar = [650, 600];
   let px = 0, k = 0;
+  // no celular (maxD): só a vizinhança é desenhada — as quadras da cidade, os bosques e as peças além de maxD saem da
+  // câmera, e a névoa fecha antes delas (não se vê nada sumindo). A cidade inteira até o horizonte eram 2 a 4 milhões de
+  // triângulos e 500 desenhos por quadro: o celular não aguentava
+  let maxD = 0, mids = [];
+  const scanMids = () => { const old = new Map(mids.map((e) => [e.o, e])); mids = []; scene.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || !o.geometry) return;
+    for (let p = o; p; p = p.parent) if (p === skip) return;
+    const bs = o.isInstancedMesh ? (o.boundingSphere || (o.computeBoundingSphere(), o.boundingSphere)) : (o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)); if (!bs) return;
+    const r = bs.radius * o.matrixWorld.getMaxScaleOnAxis(); if (r < 8 || r > 150) return; // (pequenas: o corte por tamanho já cuida; enormes: o chão, o horizonte)
+    mids.push(old.get(o) || { o, r, bs, mask: o.layers.mask, hid: false }); }); };
+  const fogClamp = () => { const f = scene.fog; if (!maxD || !f) return; if (f.isFog) { if (f.far > maxD * 0.95) f.far = maxD * 0.95; if (f.near > maxD * 0.3) f.near = maxD * 0.3; } else if (f.isFogExp2 && f.density < 2.6 / maxD) f.density = 2.6 / maxD; };
+  { const ob = scene.onBeforeRender; scene.onBeforeRender = function (...a) { fogClamp(); if (ob) ob.apply(this, a); }; }
   const rigs = rigCull(scene, camera, skip);
   return {
-    set(p) { px = p; rigs.far = p >= 18 ? 55 : p > 0 ? 75 : 110; bigFar = p >= 18 ? [230, 210] : p > 0 ? [330, 300] : [650, 600]; if (!px) for (const e of list) if (e.hid) { e.o.layers.mask = e.mask; e.hid = false; } },
+    set(p, d = 0) { if (d !== maxD) { maxD = d; if (maxD) scanMids(); else for (const e of mids) if (e.hid) { e.hid = false; e.o.layers.mask = e.mask; } } px = p; rigs.far = d ? 40 : p >= 18 ? 55 : p > 0 ? 75 : 110; rigs.hard = !!d; bigFar = p >= 18 ? [230, 210] : p > 0 ? [330, 300] : [650, 600]; if (!px) for (const e of list) if (e.hid) { e.o.layers.mask = e.mask; e.hid = false; } },
     update() {
       rigs.update();
       if (++k % 12) return;
-      if (k % 720 === 0) scanBig();
+      if (k % 720 === 0) { scanBig(); if (maxD) scanMids(); }
       camera.getWorldPosition(cam);
+      if (maxD) for (const e of mids) { const o = e.o; c.copy(e.bs.center).applyMatrix4(o.matrixWorld); const lim = maxD + e.r, far = c.distanceToSquared(cam) > lim * lim; if (far !== e.hid) { e.hid = far; o.layers.mask = far ? HIDE : e.mask; } }
       for (const e of big) {
         const o = e.o, bs = o.isInstancedMesh ? (o.boundingSphere || (o.computeBoundingSphere(), o.boundingSphere)) : o.geometry.boundingSphere; if (!bs) continue;
         c.copy(bs.center).applyMatrix4(o.matrixWorld); const R = bs.radius * o.matrixWorld.getMaxScaleOnAxis(), lim = (e.inst ? bigFar[0] : bigFar[1]) + R;
@@ -88,9 +101,13 @@ function rigCull(scene, camera, skip) {
   let list = null, k = 0;
   // cada boneco é escondido inteiro: a malha com esqueleto e tudo o que vai preso aos ossos (véu, capacete, escudo,
   // espada, chapéu) — antes só a malha sumia, e o véu e o capacete ficavam boiando no ar
-  const setHid = (e, hide) => { e.hid = hide; for (const m of e.meshes) { m.userData.cullMask ??= m.layers.mask; m.layers.mask = hide ? HIDE : m.userData.cullMask; } };
+  // no celular (hard): o boneco escondido sai também do percurso do desenho e das contas de matriz — em Roma são 2 mil
+  // malhas e 20 mil ossos, e só percorrê-los a cada quadro tomava um quinto do processador do celular. O "visible" do
+  // boneco passa a ser o de quem o controla E não estar escondido aqui; quem controla continua lendo e escrevendo o seu
+  const hard = (e) => { if (e.acc) return; e.acc = true; const u = e.o; let own = u.visible; Object.defineProperty(u, 'visible', { configurable: true, get() { return own && !(R.hard && e.hid); }, set(v) { own = v; } }); };
+  const setHid = (e, hide) => { e.hid = hide; if (R.hard) hard(e); for (const m of e.meshes) { m.userData.cullMask ??= m.layers.mask; m.layers.mask = hide ? HIDE : m.userData.cullMask; } };
   const R = {
-    far: 110,
+    far: 110, hard: false,
     update() {
       if (++k % 6) return;
       if (!list || k % 600 === 0) {

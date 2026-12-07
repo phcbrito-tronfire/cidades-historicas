@@ -441,7 +441,7 @@ export function tamparValas(core, floors, isBuilding) {
         for (let a = -2; a <= 2; a += 1) for (let b = -2; b <= 2; b += 1) lo = Math.min(lo, passAt(x + a, z + b) - 0.05);
         if (lo < pos.getY(id) - 0.01) { pos.setY(id, lo); k++; } } }
     if (k) { pos.needsUpdate = true; core.geometry.computeVertexNormals(); } }
-  const S = 0.5, done = new Set(), P = [], C = [], SP = [], F = [], I = [], vid = new Map();
+  const S = 0.5, done = new Set(); let P = [], C = [], SP = [], F = [], I = [], vid = new Map();
   const H = (x, z) => { const t = pressAtTight(x, z, 0); const n = Math.min(terrainHeight(x, z), passAt(x, z) - 0.03); return t < Infinity && !isBuilding(x, z) ? Math.min(n, t - 0.02) : n; };
   const vert = (i, j) => { const k = i + ',' + j; let v = vid.get(k); if (v !== undefined) return v; const x = i * S, z = j * S, s = surface(x, z);
     v = P.length / 3; P.push(x, H(x, z) + 0.015, z); C.push(s[0], s[1], s[2]); SP.push(s[3], s[4], s[5], s[6]); F.push(forestAt(x, z)); vid.set(k, v); return v; };
@@ -464,12 +464,17 @@ export function tamparValas(core, floors, isBuilding) {
   // (2) alargado em 2 quadrinhos (1 m): a beira do retalho cai onde a malha grossa já está no chão de verdade, sem fresta
   const all = new Set(sel); for (const k of sel) { const [i, j] = k.split(',').map(Number); for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) { const k2 = (i + di) + ',' + (j + dj); if (!all.has(k2) && ok(i + di, j + dj)) all.add(k2); } }
   const flatV = (i, j, y) => { const x = i * S, z = j * S, s = surface(x, z), v = P.length / 3; P.push(x, y + 0.015, z); C.push(s[0], s[1], s[2]); SP.push(s[3], s[4], s[5], s[6]); F.push(forestAt(x, z)); return v; };
-  for (const k of all) { const [i, j] = k.split(',').map(Number), o = ok(i, j);
-    if (o && o.flat !== undefined) { const a = flatV(i, j, o.flat), b = flatV(i + 1, j, o.flat), c = flatV(i + 1, j + 1, o.flat), d = flatV(i, j + 1, o.flat); I.push(a, d, b, b, d, c); continue; } // (a beira do corredor: plana, sob o muro de arrimo)
-    const a = vert(i, j), b = vert(i + 1, j), c = vert(i + 1, j + 1), d = vert(i, j + 1); I.push(a, d, b, b, d, c); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.setAttribute('splat', new THREE.Float32BufferAttribute(SP, 4)); g.setAttribute('forest', new THREE.Float32BufferAttribute(F, 1)); g.setIndex(I); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, core.material); m.receiveShadow = true; m.name = 'tampa-valas';
+  // (3) em quadras de 64 m, cada uma uma malha: a câmera descarta as que estão fora de vista, e no celular as que passam
+  // da vizinhança (numa malha só, eram 276 mil triângulos desenhados sempre)
+  const tiles = new Map(); for (const k of all) { const [i, j] = k.split(',').map(Number), t = Math.floor((i * S) / 64) + ',' + Math.floor((j * S) / 64); if (!tiles.has(t)) tiles.set(t, []); tiles.get(t).push([i, j]); }
+  const m = new THREE.Group(); m.name = 'tampa-valas';
+  for (const cells of tiles.values()) { P = []; C = []; SP = []; F = []; I = []; vid = new Map();
+    for (const [i, j] of cells) { const o = ok(i, j);
+      if (o && o.flat !== undefined) { const a = flatV(i, j, o.flat), b = flatV(i + 1, j, o.flat), c = flatV(i + 1, j + 1, o.flat), d = flatV(i, j + 1, o.flat); I.push(a, d, b, b, d, c); continue; } // (a beira do corredor: plana, sob o muro de arrimo)
+      const a = vert(i, j), b = vert(i + 1, j), c = vert(i + 1, j + 1), d = vert(i, j + 1); I.push(a, d, b, b, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute('splat', new THREE.Float32BufferAttribute(SP, 4)); g.setAttribute('forest', new THREE.Float32BufferAttribute(F, 1)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
+    const mm = new THREE.Mesh(g, core.material); mm.receiveShadow = true; mm.matrixAutoUpdate = false; m.add(mm); }
   m.userData.vista = (x, z) => { const i = Math.floor(x / S), j = Math.floor(z / S); if (!all.has(i + ',' + j)) return coarse(x, z); const o = ok(i, j); return (o && o.flat !== undefined ? o.flat : H(x, z)) + 0.015; }; // (a altura do chão que se vê; só para os testes)
   return m;
 }

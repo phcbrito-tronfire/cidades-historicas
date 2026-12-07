@@ -42,7 +42,7 @@ export function arrimos(scene, M, city, world) {
   B.build(scene);
   // a tampa (o morro de volta, fora dos corredores) — depois dos muros: ela olha onde eles estão
   const tampa = tamparValas(world.terrain, city.floors, (x, z) => inPr(x, z, 0.05)); if (tampa) scene.add(tampa);
-  console.info('arrimos:', n, 'lanços · tampa:', tampa ? tampa.geometry.index.count / 6 : 0);
+  console.info('arrimos:', n, 'lanços · tampa:', tampa ? tampa.children.length + ' quadras' : 0);
   city.predios = prs; // (para os testes: a varredura de buracos em volta dos prédios)
   return { tampa, n };
 }

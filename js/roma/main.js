@@ -68,7 +68,7 @@ async function main() {
   }
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = quality !== 'minimo'; // (no mínimo, sem sombra do sol: a sombra redesenha a cena inteira a cada quadro, e é o que mais pesa num computador fraco)
+  renderer.shadowMap.enabled = !PROFILE[quality].noShadow; // (no mínimo, sem sombra do sol: a sombra redesenha a cena inteira a cada quadro, e é o que mais pesa num computador fraco)
   renderer.shadowMap.type = PROFILE[quality].soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   document.getElementById('game').appendChild(renderer.domElement);
@@ -217,7 +217,7 @@ async function main() {
   ui.progress(1, 'Recebendo os últimos modelos...');
   await modelsSettled(); // barcos, peixes, golfinhos... todos em cena antes de compilar (senão travava na beira do mar)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob;
-  const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px);
+  const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
   ui.doneLoading();
 
@@ -226,8 +226,9 @@ async function main() {
   ui.showIntro(() => {
     started = true; health.show(true); health.render();
     if (Q.software) ui.toast('Seu navegador está sem aceleração de vídeo, por isso o jogo fica pesado. No Chrome: Configurações › Sistema › ligue "Usar aceleração de gráficos" e reinicie o navegador.', 'quest', 14000);
-    if (isTouch) { setupTouch(player); ui.toggleJournal(); }
-    else if (canTouch) addEventListener('touchstart', () => setupTouch(player), { once: true, passive: true });
+    const TOQUE = { menu: [['KeyJ', 'Diário de viagem'], ['KeyM', 'Mapa'], ['KeyK', 'Artefatos'], ['KeyC', 'Mudar a hora'], ['KeyH', 'Chamar o cavalo'], ['KeyV', 'Trocar de roupa'], ['Escape', 'Pausa e opções']] }; // (o ☰ no celular)
+    if (isTouch) { setupTouch(player, TOQUE); ui.toggleJournal(); }
+    else if (canTouch) addEventListener('touchstart', () => setupTouch(player, TOQUE), { once: true, passive: true });
     audio.start();
     if (quests.done.size === 0) ui.toast('À sua frente, o Coliseu. Entre por qualquer um dos arcos do térreo.', 'quest', 6500);
   });
@@ -409,7 +410,7 @@ async function main() {
       if (!ui.dialogOpen && !arena.running && arena.nearGuard(player.pos, sky.state.night > 0.5)) parts.push('<kbd>E</kbd> Falar com o guarda do Coliseu');
       { const ah = arena.hint(); if (ah) parts.push(ah); const mh = !races.driving && melee.hint(); if (mh) parts.push(mh); }
       const tgt = !ui.dialogOpen && !races.driving && !arena.running && actors.nearestInteractable(player.pos);
-      if (tgt) parts.push(`<kbd>E</kbd> Falar com ${tgt.type === 'npc' ? tgt.o.def.name : 'o ' + (NAMES[tgt.type] || 'romano').toLowerCase()}`);
+      if (tgt) parts.push(`<kbd>E</kbd> Falar com ${tgt.type === 'npc' ? tgt.o.def.name : (tgt.type === 'child' ? 'a ' : 'o ') + (NAMES[tgt.type] || 'romano').toLowerCase()}`);
       { const bt = !tgt && !boats.riding && boats.nearestBoardable(player.pos); if (bt) parts.push('<kbd>E</kbd> Embarcar no ' + (bt.name || 'barco')); if (boats.riding) parts.push('<kbd>↑</kbd> Remar · <kbd>↓</kbd> Ré · <kbd>←→</kbd> Leme · <kbd>E</kbd> Descer'); }
       if (mount.state === 'riding') parts.push('<kbd>Shift</kbd> Galopar · <kbd>H</kbd> Desmontar');
       else if (mount.state !== 'none' && mount.pos.distanceTo(player.pos) < 3.2) parts.push('<kbd>H</kbd> Montar no cavalo');

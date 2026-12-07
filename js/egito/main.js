@@ -72,7 +72,7 @@ async function main() {
   if (isTouch) document.getElementById('load-tip').textContent = 'No celular, prefira o Wi-Fi: o primeiro acesso baixa cerca de 45 MB. Jogue com o celular deitado.';
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = quality !== 'minimo'; // (no mínimo, sem sombra do sol: a sombra redesenha a cena inteira a cada quadro, e é o que mais pesa num computador fraco)
+  renderer.shadowMap.enabled = !PROFILE[quality].noShadow; // (no mínimo, sem sombra do sol: a sombra redesenha a cena inteira a cada quadro, e é o que mais pesa num computador fraco)
   renderer.shadowMap.type = PROFILE[quality].soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   // a sombra do sol é calculada uma vez por quadro (antes, o reflexo do Nilo e a oclusão refaziam o mapa a cada render)
   renderer.shadowMap.autoUpdate = false;
@@ -237,7 +237,7 @@ async function main() {
   ui.progress(1, 'Recebendo os últimos modelos...');
   await modelsSettled(); // barcos, peixes, golfinhos... todos em cena antes de compilar (senão travava na beira do mar)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob; // compila e sobe tudo agora (inclusive o que só aparece à noite): nada trava depois
-  const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px);
+  const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
   ui.doneLoading();
 
@@ -248,8 +248,9 @@ async function main() {
   ui.showIntro(() => {
     started = true; health.show(true); health.render();
     if (Q.software) ui.toast('Seu navegador está sem aceleração de vídeo, por isso o jogo fica pesado. No Chrome: Configurações › Sistema › ligue "Usar aceleração de gráficos" e reinicie o navegador.', 'quest', 14000);
-    if (isTouch) { setupTouch(player); ui.toggleJournal(); }
-    else if (canTouch) addEventListener('touchstart', () => setupTouch(player), { once: true, passive: true });
+    const TOQUE = { menu: [['KeyJ', 'Diário de viagem'], ['KeyM', 'Mapa'], ['KeyK', 'Artefatos'], ['KeyC', 'Mudar a hora'], ['KeyR', 'Usar o que segura'], ['KeyP', 'Largar o que segura'], ['KeyH', 'Chamar o jumento'], ['KeyV', 'Trocar de roupa'], ['Escape', 'Pausa e opções']] }; // (o ☰ no celular)
+    if (isTouch) { setupTouch(player, TOQUE); ui.toggleJournal(); }
+    else if (canTouch) addEventListener('touchstart', () => setupTouch(player, TOQUE), { once: true, passive: true });
     audio.start();
     if (quests.done.size === 0) ui.toast('Fale com Nebamun, o escriba, logo à frente na avenida.', 'quest', 6000);
   });

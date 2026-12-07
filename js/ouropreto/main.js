@@ -54,7 +54,7 @@ async function main() {
   }
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = quality !== 'minimo';
+  renderer.shadowMap.enabled = !PROFILE[quality].noShadow;
   renderer.shadowMap.type = PROFILE[quality].soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   document.getElementById('game').appendChild(renderer.domElement);
@@ -190,7 +190,7 @@ async function main() {
   ui.progress(1, 'Quase pronto...');
   await modelsSettled();
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob;
-  const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px);
+  const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
   ui.doneLoading();
 
@@ -199,7 +199,7 @@ async function main() {
   ui.showIntro(() => {
     started = true; health.show(true); health.render();
     if (Q.software) ui.toast('Seu navegador está sem aceleração de vídeo, por isso o jogo fica pesado. No Chrome: Configurações › Sistema › ligue "Usar aceleração de gráficos" e reinicie o navegador.', 'quest', 14000);
-    const TOQUE = { top: [['KeyC', 'Próximo dia'], ['KeyT', 'Hora'], ['KeyJ', 'Diário'], ['KeyK', 'Artefatos'], ['KeyM', 'Mapa'], ['Escape', 'Menu']], btns: [['KeyB', 'Bateia'], ['KeyH', 'Mula'], ['KeyE', 'Falar']] };
+    const TOQUE = { menu: [['KeyJ', 'Diário de viagem'], ['KeyM', 'Mapa'], ['KeyK', 'Artefatos'], ['KeyC', 'Próximo dia'], ['KeyT', 'Mudar a hora'], ['KeyB', 'Bateia (na beira do córrego)'], ['KeyH', 'Chamar a mula'], ['KeyV', 'Trocar de roupa'], ['Escape', 'Pausa e opções']] }; // (o ☰ no celular)
     if (isTouch) { setupTouch(player, TOQUE); ui.toggleJournal(); }
     else if (canTouch) addEventListener('touchstart', () => setupTouch(player, TOQUE), { once: true, passive: true });
     audio.start();

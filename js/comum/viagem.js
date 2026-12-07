@@ -63,7 +63,7 @@ export function makeTravel({ scene, player, points, close, before = () => true, 
   let job = null, last = null; // last: a última desenhada do mapa (para o clique achar o ponto)
   const canvas = document.getElementById('bigmap-canvas');
   const foot = document.querySelector('#bigmap .bm-foot'), footBase = foot?.textContent || '';
-  const footText = () => { if (foot) foot.textContent = `${footBase} · viagem rápida: ${open.size} de ${points.length} lugares liberados (os cinza se liberam quando você chega lá)`; };
+  const footText = () => { if (foot) foot.textContent = `${document.body.classList.contains('touch-on') ? 'Toque fora do mapa para fechar' : footBase} · viagem rápida: ${open.size} de ${points.length} lugares liberados (os cinza se liberam quando você chega lá)`; };
   const pick = (e) => {
     if (!last) return null;
     const r = canvas.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * canvas.width, py = ((e.clientY - r.top) / r.height) * canvas.height;
