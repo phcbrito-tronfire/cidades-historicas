@@ -376,7 +376,10 @@ export class Player {
     const depth = wl - ground;
 
     if (this.swimming) {
-      const surfY = wl - 0.72; // cabeça e ombros acima da linha d'água; as mãos rompem a superfície a cada braçada
+      // a altura na água acompanha o nado: no crawl o corpo vai deitado, com as costas rente à superfície e o rosto entrando
+      // e saindo; parado, ele pedala em pé e só a cabeça fica de fora (antes a altura era uma só, e parado o tronco inteiro
+      // boiava fora d'água)
+      const swimK = clamp(Math.abs(this.speed) / 0.8, 0, 1), surfY = Math.max(wl - lerp(1.42, 0.8, swimK), ground + 0.05); /* (em água rasa, o pé não entra no fundo) */
       // mergulho: SEGURAR o Espaço mantém o explorador embaixo d'água (desce até perto do fundo e fica ali, nadando
       // para onde quiser); soltar o Espaço faz subir. Ctrl desce mais rápido.
       const tap = this.spaceTap && !this.locked; this.spaceTap = false;

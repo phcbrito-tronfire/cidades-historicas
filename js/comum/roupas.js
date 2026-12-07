@@ -88,7 +88,8 @@ function roundBox(w, h, d, r = 0.012, seg = 3) {
 // Transplante da cabeça: o corpo do explorador (Josh) não tem tronco nem braços por baixo do paletó; as outras roupas
 // usam um corpo inteiro (Brian, Bryce) com a cabeça, o cabelo e os cílios dele, presos ao esqueleto novo.
 // Os vértices do rosto guardam as "boneInverses" do Josh: no osso da cabeça do corpo novo, o rosto fica igualzinho.
-const HEADW = (w) => (w.Head || 0) + (w.Neck || 0) + (w.HeadTop_End || 0) + (w.LeftEye || 0) + (w.RightEye || 0);
+// (todos os ossos da cabeça: no explorador escaneado o rosto vai preso também aos ossos de apoio dela, Head_06 e Neck_05)
+const HEADW = (w) => { let s = 0; for (const k in w) if (/^(Head|Neck|LeftEye|RightEye)/.test(k)) s += w[k]; return s; };
 function weightsOf(me) {
   const g = me.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, names = me.skeleton.bones.map((b) => b.name.replace(/^mixamorig\d*:?/, ''));
   const out = []; for (let i = 0; i < si.count; i++) { const w = {}; for (let k = 0; k < 4; k++) { const x = sw.getComponent(i, k); if (x > 0) w[names[si.getComponent(i, k)]] = (w[names[si.getComponent(i, k)]] || 0) + x; } out.push(w); }

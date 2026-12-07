@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novo explorador (teste)</title>
+<style>html, body { margin: 0; height: 100%; background: #8a9aa8; overflow: hidden; font: 13px sans-serif; } #hud { position: fixed; left: 8px; top: 8px; color: #fff; text-shadow: 0 1px 2px #000; }</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="hud">teste: explorador atual (esquerda) e o novo (direita) com as mesmas animações do Mixamo</div>
+<script type="module">
+// Página de desenvolvimento (não faz parte do jogo): o modelo novo do explorador ao lado do atual, tocando as mesmas
+// animações. No console: N.play('correr'), N.t = 0.3 (fração do laço), N.view(ângulo, dist, altura)
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9aaab8);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 100);
+const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(3, 6, 5); scene.add(sun, new THREE.HemisphereLight(0xd8e6f4, 0xb8a078, 1.0));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xc8b898, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const norm = (n) => n.replace(/^mixamorig\d+/, 'mixamorig').replace(/^mixamorig_(.+?)_\d+$/, 'mixamorig$1').replace(/^mixamorig:/, 'mixamorig');
+async function model(url, x) {
+  const g = await L.loadAsync(url), o = g.scene; o.traverse((n) => { n.name = norm(n.name); if (n.isMesh) n.frustumCulled = false; });
+  const holder = new THREE.Group(); holder.add(o); scene.add(holder); o.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(o, true), h = box.max.y - box.min.y, k = 1.8 / h; o.scale.multiplyScalar(k); o.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(o, true); o.position.y -= b2.min.y; o.position.x -= (b2.min.x + b2.max.x) / 2; o.position.z -= (b2.min.z + b2.max.z) / 2; holder.position.x = x;
+  return { o, holder, mixer: new THREE.AnimationMixer(o), h, meshes: (() => { const a = []; o.traverse((n) => { if (n.isMesh) a.push(n.name + (n.isSkinnedMesh ? '*' : '')); }); return a; })() };
+}
+const A = {}; const anims = ['idle', 'andar', 'trotar', 'correr', 'nadar', 'boiar'];
+for (const n of anims) { try { const g = await L.loadAsync('assets/models/mixamo/anim/' + n + '.glb'); const c = g.animations[0]; c.name = n; for (const tr of c.tracks) tr.name = tr.name.replace(/^mixamorig\d+/, 'mixamorig'); c.tracks = c.tracks.filter((tr) => !/\.scale$/.test(tr.name) && !(/position$/.test(tr.name) && !/Hips/.test(tr.name))); A[n] = c; } catch (e) { console.warn(n, e); } }
+const old = await model('assets/models/mixamo/explorador.glb', -0.6);
+const neu = await model(new URLSearchParams(location.search).get('m') || '_arquivos/originais/explorador/explorador_novo_mikealger.glb', 0.6);
+const N = window.N = { old, neu, A, t: 0, cur: null, THREE, scene, camera, renderer };
+N.play = (n) => { for (const r of [old, neu]) { r.mixer.stopAllAction(); const a = r.mixer.clipAction(A[n]); a.play(); r.act = a; } N.cur = n; N.pose(N.t); };
+// o quadril na mesma escala de cada corpo (o laço move o quadril em cm do modelo original)
+N.pose = (t) => { N.t = t; for (const r of [old, neu]) { if (!r.act) continue; r.act.time = t * r.act.getClip().duration; r.mixer.update(0); } };
+N.view = (ang = 0, d = 4.6, y = 1.0) => { camera.position.set(Math.sin(ang) * d, y, Math.cos(ang) * d); camera.lookAt(0, y * 0.9, 0); };
+// ---- conversão: o corpo novo no esqueleto "à moda do Mixamo" do jogo. Cada osso fica onde está no corpo novo (as juntas
+// dele), mas com a orientação do osso de mesmo nome do explorador atual — as animações do Mixamo guardam o giro de cada
+// osso em relação aos eixos dele, e no esqueleto novo os eixos eram outros (o braço torcia). Tudo em metros.
+// As malhas ganham os nomes que roupas.js espera (o moletom faz o papel da jaqueta). N.convert() → grava o GLB novo
+const PARTS = { 'MikeAlger_Material': 'Body', 'MikeAlger_Material.1': 'Bracelet', 'MikeAlger_Material.2': 'Suit', 'MikeAlger_Material.3': 'Pants', 'MikeAlger_Material.4': 'Hair', 'MikeAlger_Material.5': 'Shirt', 'MikeAlger_Material.6': 'Shoes' };
+N.convert = async (save = true) => {
+  const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+  const src = await L.loadAsync(new URLSearchParams(location.search).get('m') || '_arquivos/originais/explorador/explorador_novo_mikealger.glb'), so = src.scene;
+  const ref = await L.loadAsync('assets/models/mixamo/explorador.glb'), ro = ref.scene;
+  so.traverse((n) => (n.name = norm(n.name))); ro.traverse((n) => (n.name = norm(n.name)));
+  so.updateMatrixWorld(true); ro.updateMatrixWorld(true);
+  const skinned = []; so.traverse((n) => { if (n.isSkinnedMesh) skinned.push(n); });
+  const oldSkel = skinned[0].skeleton, bonesOld = oldSkel.bones;
+  const refBone = {}; ro.traverse((n) => { if (n.isBone) refBone[n.name] = n; });
+  // posição e giro de cada osso no mundo, no repouso (T): a posição do corpo novo, o giro do osso de referência
+  const W = new Map();
+  for (const b of bonesOld) { const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); b.matrixWorld.decompose(p, q, s); const r = refBone[b.name]; if (r) r.getWorldQuaternion(q); W.set(b, new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1))); }
+  // o esqueleto novo, numa hierarquia limpa (raiz na origem, sem as matrizes do FBX nem a escala de centímetros)
+  const root = new THREE.Group(); root.name = 'Explorador';
+  const map = new Map();
+  for (const b of bonesOld) { const nb = new THREE.Bone(); nb.name = b.name.replace(/^mixamorig(?!:)/, 'mixamorig:'); map.set(b, nb); }
+  for (const b of bonesOld) { const nb = map.get(b); const pb = map.get(b.parent); (pb || root).add(nb);
+    const pw = b.parent && W.get(b.parent) ? W.get(b.parent) : new THREE.Matrix4(); const local = pw.clone().invert().multiply(W.get(b)); local.decompose(nb.position, nb.quaternion, nb.scale); }
+  root.updateMatrixWorld(true);
+  const bonesNew = bonesOld.map((b) => map.get(b)), skel = new THREE.Skeleton(bonesNew); skel.calculateInverses();
+  // as malhas: vértices levados para o mundo (a pose de repouso), ligadas ao esqueleto novo
+  for (const m of skinned) {
+    // (o vértice como o jogo o desenha no repouso: a pele aplicada e a matriz da malha — o mundo, em metros)
+    const g = m.geometry.clone(), p = g.attributes.position, nrm = g.attributes.normal, v = new THREE.Vector3(), nmx = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); p.setXYZ(i, v.x, v.y, v.z); if (nrm) { v.fromBufferAttribute(nrm, i).applyMatrix3(nmx).normalize(); nrm.setXYZ(i, v.x, v.y, v.z); } }
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    const nm = new THREE.SkinnedMesh(g, m.material); nm.name = 'Ch99_' + (PARTS[m.material.name] || m.material.name); root.add(nm); nm.bind(skel, new THREE.Matrix4());
+  }
+  N.converted = root;
+  if (!save) return 'ok';
+  const glb = await new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: 2048 });
+  const r = await fetch('/__baixado?n=explorador_novo.glb', { method: 'POST', body: glb });
+  return 'gravado ' + (glb.byteLength / 1e6).toFixed(2) + ' MB · ' + r.status + ' · ossos ' + bonesNew.length + ' · malhas ' + skinned.map((m) => PARTS[m.material.name] || m.material.name).join(',');
+};
+N.view(); N.play('idle');
+(function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); })();
+document.getElementById('hud').textContent += ' · novo: ' + neu.meshes.join(', ');
+window.__ready = true;
+</script>
+</body>
+</html>

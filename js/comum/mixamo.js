@@ -519,14 +519,14 @@ export function makeHumanoid(o = {}) {
     } break;
     case 'fedora': {
       // chapéu feito na medida da cabeça: mede os vértices reais de rosto e cabelo (pose T) na altura da fita
-      const fit = headFit(0.13);
+      const fit = headFit(0.095); // (a 9,5 cm do topo, acima das orelhas: na cabeça escaneada, mais embaixo a medida pegava as orelhas e o chapéu crescia e afundava até os olhos)
       if (HAT) { // chapéu modelado, escalado para a copa abraçar a cabeça com 1 cm de folga
         const sL = (fit.rz * 2 + 0.02) / HAT.len, sW = (fit.rx * 2 + 0.02) / HAT.wid, sH = (sL + sW) / 2;
         const inner = HAT.scene.clone(); inner.position.set(-HAT.cx, -HAT.baseY, -HAT.cz);
         const scaler = new THREE.Group(); scaler.add(inner);
         if (HAT.alongX) scaler.scale.set(sL, sH, sW); else scaler.scale.set(sW, sH, sL);
         const hat = new THREE.Group(); hat.add(scaler);
-        attach('Head', hat, new THREE.Vector3(fit.cx, fit.top - 0.074, fit.cz - 0.006), [0.05, HAT.alongX ? Math.PI / 2 : 0, 0]); // fundo como o do Indiana Jones: aba logo acima das sobrancelhas, um pouco caída na frente
+        attach('Head', hat, new THREE.Vector3(fit.cx, fit.top - 0.062, fit.cz - 0.006), [0.05, HAT.alongX ? Math.PI / 2 : 0, 0]); // fundo como o do Indiana Jones: aba logo acima das sobrancelhas, um pouco caída na frente
         break;
       }
       const felt = m(0x6b4a2e, { roughness: 0.85 });
