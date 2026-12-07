@@ -39,7 +39,7 @@ async function model(url, x) {
 }
 const A = {}; const anims = ['idle', 'andar', 'trotar', 'correr', 'nadar', 'boiar'];
 for (const n of anims) { try { const g = await L.loadAsync('assets/models/mixamo/anim/' + n + '.glb'); const c = g.animations[0]; c.name = n; for (const tr of c.tracks) tr.name = tr.name.replace(/^mixamorig\d+/, 'mixamorig'); c.tracks = c.tracks.filter((tr) => !/\.scale$/.test(tr.name) && !(/position$/.test(tr.name) && !/Hips/.test(tr.name))); A[n] = c; } catch (e) { console.warn(n, e); } }
-const old = await model('assets/models/mixamo/explorador.glb', -0.6);
+const old = await model('_arquivos/originais/explorador/explorador_josh_antigo.glb', -0.6);
 const neu = await model(new URLSearchParams(location.search).get('m') || '_arquivos/originais/explorador/explorador_novo_mikealger.glb', 0.6);
 const N = window.N = { old, neu, A, t: 0, cur: null, THREE, scene, camera, renderer };
 N.play = (n) => { for (const r of [old, neu]) { r.mixer.stopAllAction(); const a = r.mixer.clipAction(A[n]); a.play(); r.act = a; } N.cur = n; N.pose(N.t); };
@@ -54,12 +54,26 @@ const PARTS = { 'MikeAlger_Material': 'Body', 'MikeAlger_Material.1': 'Bracelet'
 N.convert = async (save = true) => {
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
   const src = await L.loadAsync(new URLSearchParams(location.search).get('m') || '_arquivos/originais/explorador/explorador_novo_mikealger.glb'), so = src.scene;
-  const ref = await L.loadAsync('assets/models/mixamo/explorador.glb'), ro = ref.scene;
+  const ref = await L.loadAsync('_arquivos/originais/explorador/explorador_josh_antigo.glb'), ro = ref.scene; // (a referência é sempre o esqueleto do Mixamo antigo)
   so.traverse((n) => (n.name = norm(n.name))); ro.traverse((n) => (n.name = norm(n.name)));
   so.updateMatrixWorld(true); ro.updateMatrixWorld(true);
   const skinned = []; so.traverse((n) => { if (n.isSkinnedMesh) skinned.push(n); });
   const oldSkel = skinned[0].skeleton, bonesOld = oldSkel.bones;
   const refBone = {}; ro.traverse((n) => { if (n.isBone) refBone[n.name] = n; });
+  // 1) endireitar o corpo novo na pose T exata do esqueleto antigo: a pessoa escaneada não estava num T perfeito (um braço
+  // mais alto que o outro, as costas curvas); com o giro dos ossos trocado, essa torção ia para todas as animações e o corpo
+  // saía torto. Cada osso gira (só o "balanço", de cima para baixo na hierarquia) até apontar para o filho na mesma direção
+  // que o osso de mesmo nome do esqueleto antigo; depois a pele é assada nessa pose
+  const PREF = { Hips: /Spine$/, Spine2: /Neck$/, Neck: /Head$/, Head: /HeadTop_End$/, LeftHand: /LeftHandMiddle1$/, RightHand: /RightHandMiddle1$/, LeftShoulder: /LeftArm$/, RightShoulder: /RightArm$/ };
+  const kidOf = (b) => { const ks = b.children.filter((c) => c.isBone && refBone[c.name]); if (!ks.length) return null; const re = PREF[b.name.replace(/^mixamorig/, '')]; return (re && ks.find((k) => re.test(k.name))) || ks[0]; };
+  const wp = (o) => o.getWorldPosition(new THREE.Vector3()), wq = (o) => o.getWorldQuaternion(new THREE.Quaternion());
+  const order = []; (function walk(b) { order.push(b); for (const c of b.children) if (c.isBone) walk(c); })(bonesOld.find((b) => !b.parent || !b.parent.isBone) || bonesOld[0]);
+  let fixed = 0;
+  for (const b of order) { if (/Hips$/.test(b.name)) continue; const k = kidOf(b), rb = refBone[b.name]; if (!k || !rb) continue; const rk = refBone[k.name];
+    const dNew = wp(k).sub(wp(b)).normalize(), dRef = wp(rk).sub(wp(rb)).normalize(); if (dNew.lengthSq() < 0.5 || dRef.lengthSq() < 0.5) continue;
+    const sw = new THREE.Quaternion().setFromUnitVectors(dNew, dRef); if (sw.w > 0.99999) continue;
+    const pq = b.parent ? wq(b.parent) : new THREE.Quaternion(); const nw = sw.multiply(wq(b)); b.quaternion.copy(pq.invert().multiply(nw)); b.updateMatrixWorld(true); fixed++; }
+  so.updateMatrixWorld(true);
   // posição e giro de cada osso no mundo, no repouso (T): a posição do corpo novo, o giro do osso de referência
   const W = new Map();
   for (const b of bonesOld) { const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); b.matrixWorld.decompose(p, q, s); const r = refBone[b.name]; if (r) r.getWorldQuaternion(q); W.set(b, new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1))); }
@@ -74,8 +88,15 @@ N.convert = async (save = true) => {
   // as malhas: vértices levados para o mundo (a pose de repouso), ligadas ao esqueleto novo
   for (const m of skinned) {
     // (o vértice como o jogo o desenha no repouso: a pele aplicada e a matriz da malha — o mundo, em metros)
-    const g = m.geometry.clone(), p = g.attributes.position, nrm = g.attributes.normal, v = new THREE.Vector3(), nmx = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); p.setXYZ(i, v.x, v.y, v.z); if (nrm) { v.fromBufferAttribute(nrm, i).applyMatrix3(nmx).normalize(); nrm.setXYZ(i, v.x, v.y, v.z); } }
+    // (a pele na pose endireitada: cada vértice pela mistura das matrizes dos seus ossos — a posição e a normal)
+    const g = m.geometry.clone(), p = g.attributes.position, nrm = g.attributes.normal, si = g.attributes.skinIndex, swt = g.attributes.skinWeight, v = new THREE.Vector3();
+    const sk = m.skeleton, Mb = new THREE.Matrix4(), Mi = new THREE.Matrix4(), acc = new THREE.Matrix4(), full = new THREE.Matrix4(), n3 = new THREE.Matrix3();
+    for (let i = 0; i < p.count; i++) {
+      acc.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      for (let k = 0; k < 4; k++) { const w = swt.getComponent(i, k); if (!w) continue; Mi.multiplyMatrices(sk.bones[si.getComponent(i, k)].matrixWorld, sk.boneInverses[si.getComponent(i, k)]); for (let e = 0; e < 16; e++) acc.elements[e] += Mi.elements[e] * w; }
+      full.copy(m.matrixWorld).multiply(m.bindMatrixInverse).multiply(acc).multiply(m.bindMatrix);
+      v.fromBufferAttribute(p, i).applyMatrix4(full); p.setXYZ(i, v.x, v.y, v.z);
+      if (nrm) { n3.getNormalMatrix(full); v.fromBufferAttribute(nrm, i).applyMatrix3(n3).normalize(); nrm.setXYZ(i, v.x, v.y, v.z); } }
     g.computeBoundingBox(); g.computeBoundingSphere();
     const nm = new THREE.SkinnedMesh(g, m.material); nm.name = 'Ch99_' + (PARTS[m.material.name] || m.material.name); root.add(nm); nm.bind(skel, new THREE.Matrix4());
   }
@@ -83,8 +104,38 @@ N.convert = async (save = true) => {
   if (!save) return 'ok';
   const glb = await new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: 2048 });
   const r = await fetch('/__baixado?n=explorador_novo.glb', { method: 'POST', body: glb });
-  return 'gravado ' + (glb.byteLength / 1e6).toFixed(2) + ' MB · ' + r.status + ' · ossos ' + bonesNew.length + ' · malhas ' + skinned.map((m) => PARTS[m.material.name] || m.material.name).join(',');
+  return 'gravado ' + (glb.byteLength / 1e6).toFixed(2) + ' MB · ' + r.status + ' · ossos endireitados ' + fixed + ' · ossos ' + bonesNew.length + ' · malhas ' + skinned.map((m) => PARTS[m.material.name] || m.material.name).join(',');
 };
+// ---- animações novas do Mixamo: o FBX (só o esqueleto, sem pele) vira um .glb como os de assets/models/mixamo/anim —
+// os nomes dos ossos como o jogo usa e o quadril em metros (no FBX, centímetros). N.fbx('_arquivos/baixados/x.fbx', 'nome')
+// carrega para testar (N.play('nome')); N.fbx(..., ..., true) também grava em _arquivos/baixados/nome.glb
+N.fbx = async (url, name, save = false) => {
+  const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
+  const o = await new FBXLoader().loadAsync(url); const c = o.animations[0]; c.name = name;
+  for (const tr of c.tracks) { tr.name = tr.name.replace(/^mixamorig\d*:?/, 'mixamorig'); if (/Hips\.position$/.test(tr.name)) for (let i = 0; i < tr.values.length; i++) tr.values[i] /= 100; }
+  c.tracks = c.tracks.filter((tr) => !/\.scale$/.test(tr.name) && !(/position$/.test(tr.name) && !/Hips/.test(tr.name)));
+  N.flat(c); A[name] = c;
+  if (!save) return name + ' · ' + c.duration.toFixed(2) + ' s · ' + c.tracks.length + ' trilhas';
+  const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+  o.traverse((n) => { n.name = n.name.replace(/^mixamorig\d*:?/, 'mixamorig:'); });
+  for (const tr of c.tracks) tr.name = tr.name.replace(/^mixamorig/, 'mixamorig:');
+  const glb = await new GLTFExporter().parseAsync(o, { binary: true, animations: [c] });
+  for (const tr of c.tracks) tr.name = tr.name.replace(/^mixamorig:/, 'mixamorig');
+  const r = await fetch('/__baixado?n=' + name + '.glb', { method: 'POST', body: glb });
+  return name + ' gravado ' + (glb.byteLength / 1e3).toFixed(0) + ' KB · ' + r.status;
+};
+// a velocidade natural de um laço (como o jogo mede: a passada do pé esquerdo), no corpo novo
+// velocidade natural pela pisada: com o quadril parado, o pé apoiado no chão corre para trás na velocidade do passo
+// (a medida antiga, pela amplitude do pé, errava quando o laço tinha mais de um ciclo ou o pé não ia para trás no eixo z)
+N.speed2 = (name) => { const r = N.neu, T = N.THREE, c = A[name]; const feet = []; r.o.traverse((n) => { if (n.isBone && /(Left|Right)Foot$/.test(n.name)) feet.push(n); });
+  const a = r.mixer.clipAction(c); r.mixer.stopAllAction(); a.play(); const n = 160, P = feet.map(() => []); const v = new T.Vector3();
+  for (let i = 0; i <= n; i++) { a.time = (i / n) * c.duration; r.mixer.update(0); r.o.updateMatrixWorld(true); feet.forEach((f, k) => { f.getWorldPosition(v); P[k].push(v.clone()); }); } a.stop();
+  const sp = []; for (const L of P) { const ymin = Math.min(...L.map((q) => q.y)); for (let i = 1; i < L.length; i++) { if (L[i].y > ymin + 0.03) continue; const d = Math.hypot(L[i].x - L[i - 1].x, L[i].z - L[i - 1].z) / (c.duration / n); sp.push(d); } }
+  sp.sort((p, q) => p - q); return sp.length ? +sp[Math.floor(sp.length / 2)].toFixed(2) : 0; };
+// o quadril sem andar no plano (como o jogo faz nos laços de locomoção: quem anda é o jogo)
+N.flat = (c) => { for (const tr of c.tracks) if (/Hips\.position$/.test(tr.name)) { const v = tr.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } } };
+N.speed = (name) => { const r = N.neu, T = N.THREE; let foot = null; r.o.traverse((n) => { if (n.isBone && /LeftFoot$/.test(n.name)) foot = n; }); const a = r.mixer.clipAction(A[name]); r.mixer.stopAllAction(); a.play(); let z0 = 1e9, z1 = -1e9, x0 = 1e9, x1 = -1e9; const v = new T.Vector3();
+  for (let i = 0; i <= 40; i++) { a.time = (i / 40) * A[name].duration; r.mixer.update(0); r.o.updateMatrixWorld(true); foot.getWorldPosition(v); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); } a.stop(); return +((2 * Math.max(z1 - z0, x1 - x0)) / A[name].duration).toFixed(2); };
 N.view(); N.play('idle');
 (function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); })();
 document.getElementById('hud').textContent += ' · novo: ' + neu.meshes.join(', ');
