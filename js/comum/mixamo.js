@@ -60,7 +60,13 @@ export async function loadHumanModel(_unused, tex, onProgress) {
       const clip = g.animations[0];
       clip.name = n;
       // laços de locomoção: remove o deslocamento horizontal do quadril (o jogo é quem move)
-      if (['andar', 'andar_f', 'trotar', 'correr', 'nadar', 'idle', 'conversar', 'boiar'].includes(n)) {
+      // parado (em pé, conversando, boiando): o quadril balança de um lado para o outro, com os pés plantados. Preso no
+      // lugar como nos laços de andar, eram os pés que andavam — o explorador "deslizava" no chão (13 cm em 2 s). Aqui sai
+      // só o que o laço tem de deriva (a volta fecha no mesmo ponto) e o balanço fica, em volta do ponto de descanso
+      if (['idle', 'conversar', 'boiar'].includes(n)) {
+        for (const tr of clip.tracks) if (/Hips\.position$/.test(tr.name)) { const v = tr.values, m = v.length / 3; if (m < 2) continue;
+          for (const k of [0, 2]) { const a = v[k], d = (v[(m - 1) * 3 + k] - a) / (m - 1); let mean = 0; for (let i = 0; i < m; i++) { v[i * 3 + k] -= d * i; mean += v[i * 3 + k]; } mean /= m; for (let i = 0; i < m; i++) v[i * 3 + k] += a - mean; } }
+      } else if (['andar', 'andar_f', 'trotar', 'correr', 'nadar'].includes(n)) {
         for (const tr of clip.tracks) if (/Hips\.position$/.test(tr.name)) { const v = tr.values; const x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
       }
       // movimentos únicos em que o jogo move o corpo (subir na borda, mergulhar, cair): o quadril não sai do lugar
