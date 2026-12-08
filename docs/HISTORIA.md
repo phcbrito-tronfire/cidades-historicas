@@ -23,7 +23,7 @@ para ler, cortar e corrigir antes de qualquer código. O que estiver marcado com
 
 ## 1. O mundo dele
 
-Séculos depois do nosso tempo **[decidir: dizer um número, como "quatrocentos anos", ou deixar vago]**, tudo o que a
+Séculos depois do nosso tempo (ninguém sabe a data exata: o calendário também se perdeu no apagão), tudo o que a
 humanidade sabia estava guardado em arquivos digitais: livros, fotos, mapas, catálogos de museu. Num único inverno,
 tudo se apagou. Ninguém soube direito por quê.
 
@@ -51,8 +51,8 @@ pelo mato. Silêncio: vento, pássaros, água pingando. Ninguém por perto.
 
 **Passo a passo (o que o jogador faz):**
 
-1. **Chegada pelo jardim.** Ele começa no portão, com roupa simples do futuro (calça e túnica de tecido grosso, bolsa
-   de pano, sem chapéu) **[decidir: aprovar a roupa por foto antes]**. Ao fundo, o palácio.
+1. **Chegada pelo jardim.** Ele começa no portão, com roupa simples do futuro, escolhida pelo Pedro por foto: camisa de
+   linho cru para dentro da calça cinza-terra, cinto simples, bolsa de lona a tiracolo, sem chapéu. Ao fundo, o palácio.
 
    > *Pensamento:* "Dizem que aqui moraram imperadores. Hoje mora o mato."
 
@@ -133,9 +133,9 @@ pelo mato. Silêncio: vento, pássaros, água pingando. Ninguém por perto.
   |---|---|---|
   | Mênfis | A audiência com o faraó abre com 8 objetivos | O grão vem **na audiência com Ramsés II** |
   | Atenas | Ouvir Péricles na Pnyx abre com 10 | O grão vem **ao ouvir Péricles** |
-  | Roma | Não há momento final | **[decidir]** com 10 objetivos, o grão vem no alto da última fileira do Coliseu, com a cidade inteira à vista |
-  | Japão | Não há momento final | **[decidir]** o grão vem **na borda da cratera do Fuji** (a subida já é o ponto alto da cidade) |
-  | Vila Rica | Não há momento final | **[decidir]** com 10 objetivos, o grão vem na praça do Palácio, de onde se vê o Itacolomi |
+  | Roma | Não há momento final | Com 10 objetivos, **audiência com o prefeito da cidade, Bébio Macro**, no Fórum. Em 117 Trajano estava no Oriente, em guerra (o jogo já diz isso pela boca de Tácito); quem governava Roma na ausência dele era o prefeito da cidade. Quinto Bébio Macro ocupava o cargo quando Trajano morreu, em agosto de 117 |
+  | Japão | Não há momento final | Com 10 objetivos, **audiência com o oficial do xogunato, Iwase Danjō** (já está no jogo), na sala de audiências da residência (jin'ya). Não havia daimyô ali: as vilas do Fuji eram terra do próprio xogum, governadas por um oficial |
+  | Vila Rica | Não há momento final | Com 10 objetivos, **audiência com o governador, o Visconde de Barbacena**, no gabinete do Palácio (o guarda já diz que ele "não recebe sem audiência marcada"). **[conferir antes de escrever a cena: se em fevereiro de 1789 ele despachava no Palácio de Vila Rica ou na casa de campo de Cachoeira do Campo]** |
 
 ---
 
@@ -210,7 +210,11 @@ Os cartões de chegada de hoje ("Você é um explorador que atravessou os sécul
 - No Fórum, com Tácito: "Ele escreve a história de Roma. Os livros dele vão atravessar dois mil anos, e depois se apagar no meu."
 
 **Partida** (com o grão)
-> Do alto da última fileira do Coliseu dá para ver a cidade inteira. Os telhados, os templos, o rio, a fumaça das cozinhas.
+> O imperador não está. Está longe, no Oriente, numa guerra, e dizem que doente. Quem me recebeu foi o prefeito da
+> cidade, Bébio Macro, um homem cansado, com cartas do Senado empilhadas na mesa. Perguntou de onde eu vinha. Disse que
+> de muito longe. Era verdade.
+>
+> Sei uma coisa que ele não sabe: Trajano não volta. Morre no caminho, ainda este verão.
 >
 > A parede vermelha vai ter etiqueta: "pintura da parede de uma casa romana, do tempo em que Roma tinha um milhão de habitantes".
 >
@@ -232,7 +236,9 @@ Os cartões de chegada de hoje ("Você é um explorador que atravessou os sécul
 - No treino dos samurais: "Quase duzentos anos sem guerra, e eles ainda treinam todo dia."
 
 **Partida** (com o grão)
-> Cheguei à borda da cratera. O vento é tão forte que é preciso se segurar. Lá embaixo, o lago parece um espelho de bolso.
+> O oficial do xogum me recebeu de joelhos sobre o tatame, e eu me ajoelhei também, desajeitado. Ele cobra o imposto em
+> arroz, cuida das estradas e da montanha, e quis saber se eu tinha vindo para subir o Fuji. Respondi que sim. Ele disse
+> que a montanha recebe todo mundo, mas não perdoa quem sobe sem respeito.
 >
 > A gravura vai ter etiqueta: "o Fuji, a montanha sagrada, que os peregrinos subiam a pé".
 >
@@ -255,6 +261,9 @@ Os cartões de chegada de hoje ("Você é um explorador que atravessou os sécul
 - Na praça do Palácio: "Falam baixo da derrama. Alguns falam baixo de outra coisa."
 
 **Partida** (com o grão)
+> O governador me recebeu no gabinete, com o mapa da capitania na parede. Falou da derrama como quem fala do tempo:
+> uma coisa que vem e não tem jeito.
+>
 > Sei como isso termina. Daqui a três anos, um alferes daqui, o Tiradentes, vai ser enforcado no Rio, a poucos quilômetros de
 > onde, séculos depois, eu acharia a ampulheta. Eu não posso contar a ninguém. Anoto.
 >
@@ -269,7 +278,7 @@ Os cartões de chegada de hoje ("Você é um explorador que atravessou os sécul
 
 Hoje o diário lista os objetivos. A proposta: os objetivos continuam lá, iguais, e **cada objetivo cumprido ganha uma
 linha dele**, curta, como as de cima ("Provei o pão de Merit. Duro por fora, doce de tâmara por dentro.").
-São cerca de 160 linhas para as cinco cidades **[decidir: fazer todas, ou só as dos objetivos principais]**.
+São cerca de 160 linhas para as cinco cidades, **todas** (escolha do Pedro), escritas cidade por cidade e mostradas a ele.
 
 ---
 
@@ -294,12 +303,14 @@ Com os cinco grãos, a ampulheta vira sozinha, onde quer que ele esteja.
 
 ---
 
-## 7. O que ainda falta decidir (para as próximas perguntas)
+## 7. O que ainda falta
 
-1. Quantos anos no futuro, ou vago.
-2. A roupa dele no prólogo (mostro por foto antes).
-3. O momento do grão em Roma, no Japão e em Vila Rica (tabela da seção 3).
-4. O diário (J): todas as linhas ou só as principais.
-5. As etiquetas das peças: confiro cada uma com fonte antes de usar.
-6. A ordem de construir depois do texto aprovado: a ampulheta e as páginas nas cinco cidades primeiro (é o que o aluno
-   vê mais), e depois o prólogo e o final no museu (o lugar novo, com fotos para aprovar a cada parte).
+- **Decidido em 08/12 (2ª rodada):** o futuro fica vago; roupa do prólogo "tecido cru" (foto aprovada); audiências novas em
+  Roma (Bébio Macro), no Japão (Iwase Danjō) e em Vila Rica (Barbacena); diário (J) com uma linha em todos os objetivos.
+- Conferir onde Barbacena despachava em fevereiro de 1789 antes de escrever a cena dele.
+- As etiquetas das peças: conferir cada uma com fonte antes de usar.
+- O botão "Rever o começo" na página inicial.
+- A roupa do futuro e a "Explorador de campo" têm umas marquinhas escuras na barra da camisa, acima do cinto:
+  corrigir nas duas quando o prólogo for construído.
+- Ordem de construir: a ampulheta e as páginas nas cinco cidades primeiro (é o que o aluno vê mais), depois as três
+  audiências novas, o diário, e por fim o prólogo e o final no museu (o lugar novo, com fotos para aprovar a cada parte).

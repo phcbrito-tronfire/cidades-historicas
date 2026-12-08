@@ -15,6 +15,9 @@ export const LOOKS = {
   roma: { name: 'Legionário romano', desc: 'Gálea de ferro, couraça de placas (lorica segmentata), lenço de lã, túnica vermelha, cinturão com avental de tiras, gládio e escudo (scutum) e cáligas. F (ou clique) golpeia; Q (ou botão direito) ergue o escudo; Espaço esquiva.', base: 'bryce', sandals: true, unlock: 'roma' },
   gladiador: { name: 'Gladiador (mirmilão)', desc: 'Elmo de aba larga com a grade nos olhos e a crista de peixe, o braço da espada enfaixado (manica), a tanga de linho (subligaculum) com o cinturão largo (balteus), a greva na perna esquerda, o escudo grande e o gládio. É a roupa que o guarda do Coliseu exige de quem quer lutar na arena.', base: 'bryce', sandals: true, unlock: 'roma-arena', hint: 'Conclua todos os objetivos de Roma e encontre todos os artefatos da cidade para ganhar esta roupa.', npc: { outfit: 'worker', skin: 0xc48d62, beard: 'short', bareLegs: true, extras: ['murmillo', 'manica', 'balteus', 'ocrea'], sandals: true } },
 };
+// a roupa do viajante no futuro (o começo do prólogo, antes de achar a jaqueta e o chapéu no museu): fora da lista do
+// vestiário do jogador. O tom "tecido cru" foi a escolha do Pedro (08/12/2026), entre cru, cinza e oliva.
+LOOKS.futuro = { name: 'Viajante (no futuro)', desc: 'Camisa de linho cru para dentro da calça cinza-terra, cinto simples, bolsa de lona a tiracolo, sem chapéu.', base: 'brian', futuro: { shirt: 0xb3a68a, pants: 0x575046 } };
 export const LOOK_ORDER = ['explorer', 'campo', 'deserto', 'egito', 'grecia', 'roma', 'gladiador', 'japao'];
 
 // ---- tingir a textura original do modelo mantendo o relevo: cor nova × (brilho do texel ÷ brilho médio da peça)
@@ -139,7 +142,7 @@ export function graftHead(model, meshes, bones, donorRoot) {
 // o explorador é moreno (pardo): o tom vai por cima da textura de pele do Mixamo, que é clara, no rosto e no corpo
 export const SKIN = 0xd6a27a;
 export function dress(ctx, lookId) {
-  const out = lookId === 'explorer' ? dressExplorer(ctx) : lookId === 'campo' || lookId === 'deserto' ? dressDrake(ctx, lookId === 'deserto') : lookId === 'egito' || lookId === 'grecia' || lookId === 'roma' ? dressAncient(ctx, lookId) : lookId === 'japao' ? dressSamurai(ctx) : [];
+  const out = lookId === 'explorer' ? dressExplorer(ctx) : lookId === 'campo' || lookId === 'deserto' ? dressDrake(ctx, lookId === 'deserto') : lookId === 'egito' || lookId === 'grecia' || lookId === 'roma' ? dressAncient(ctx, lookId) : lookId === 'japao' ? dressSamurai(ctx) : LOOKS[lookId]?.futuro ? dressFuturo(ctx, LOOKS[lookId].futuro) : [];
   const tone = new THREE.Color(SKIN), done = new Set();
   for (const me of ctx.meshes) { if (!/Body/.test(me.name) || done.has(me.material)) continue; const c = me.material.clone(); c.color.multiply(tone); me.material = c; done.add(c); }
   return out;
@@ -176,6 +179,44 @@ function tuck(me, rootInv, yCut, yBlend, k, cx, cz) {
     v.x = cx + (v.x - cx) * s; v.z = cz + (v.z - cz) * s; v.applyMatrix4(Ai); pa.setXYZ(i, v.x, v.y, v.z);
   }
   void yv; g.computeVertexNormals(); me.geometry = g; // (a barra não é cortada: a borda serrilhada aparecia como rasgos; apertada, ela some dentro da calça)
+}
+
+// o viajante no futuro: a camisa para dentro com um cinto simples (por fora, a barra da henley aparecia serrilhada), sem
+// coldre nem relógio, e a bolsa de lona a tiracolo (a mesma do explorador)
+function dressFuturo(ctx, cores) {
+  const { meshes, bonePos, hips } = ctx;
+  const byPart = (re) => meshes.find((me) => re.test(me.name) && !/Graft/.test(me.name));
+  const shirt = byPart(/Shirt/), pants = byPart(/Pants/), shoes = byPart(/Sneakers|Shoes/);
+  if (shirt) retint(shirt, cores.shirt, { rough: 0.95, detail: 0.55, lo: 0.82, hi: 1.2, grain: clothTex('#8a8a8a', { weave: 0.16 }), grainScale: 7 });
+  if (pants) retint(pants, cores.pants, { rough: 0.94, detail: 0.6, lo: 0.78, hi: 1.2, grain: clothTex('#8a8a8a', { weave: 0.12 }), grainScale: 8 });
+  if (shoes) retint(shoes, 0x2e2620, { rough: 0.7, detail: 0.6, lo: 0.6, hi: 0.88 });
+  { const body = meshes.find((me) => /_Body$/.test(me.name) && !/Graft/.test(me.name));
+    if (body) { const W = weightsOf(body); let best = -1, bw = 0; for (let i = 0; i < W.length; i++) { const w = W[i].LeftForeArm || 0; if (w > bw) { bw = w; best = i; } }
+      if (best >= 0) { const g = body.geometry.clone(), u = g.attributes.uv, u0 = u.getX(best), v0 = u.getY(best);
+        for (let i = 0; i < W.length; i++) if ((W[i].LeftArm || 0) + (W[i].RightArm || 0) + (W[i].Spine2 || 0) > 0.3) u.setXY(i, u0, v0);
+        u.needsUpdate = true; body.geometry = g; } } }
+  const by = hips.y;
+  if (shirt) tuck(shirt, ctx.rootInv, by + 0.01, 0.1, 0.84, hips.x, hips.z);
+  const fit = fitterFor(ctx, /Shirt|Pants|Body/), fitP = fitterFor(ctx, /Pants/);
+  const canvas = M(0xffffff, { map: clothTex('#7d7462', { weave: 0.1 }), roughness: 0.95 }), leather = M(0xffffff, { map: leatherTex('#3a2a1c'), roughness: 0.65 });
+  const R = bonePos('RightArm'), neck = bonePos('Neck'), ch = bonePos('Spine2'), hy = hips.y, sx = (neck.x + R.x) / 2;
+  fitP.band(M(0xffffff, { map: leatherTex('#2a1e16'), roughness: 0.6 }), waist(by), { w: 0.034, th: 0.006, off: 0.004, n: 72, closed: true });
+  const bk = fitP.anchor(V3(0, by, 0.5), V3(0, by, 0)); if (bk) buckle(fitP, M(0x8a8a86, { metalness: 0.85, roughness: 0.45 }), bk);
+  for (let i = 0; i < 3; i++) { const at = fit.anchor(V3(0, neck.y - 0.075 - i * 0.04, 0.5), V3(0, neck.y - 0.075 - i * 0.04, 0)); if (at) fit.solid(M(0x2a2420, { roughness: 0.5 }), placeOn(new THREE.CylinderGeometry(0.0065, 0.0065, 0.004, 10).rotateX(Math.PI / 2).translate(0, 0, 0.003), at), at); }
+  fit.band(canvas, [
+    { p: V3(0.32, hy + 0.0, 0.2), c: V3(0.08, hy, 0) },
+    { p: V3(0.12, ch.y - 0.12, 0.45), c: V3(0.03, ch.y - 0.12, 0) },
+    { p: V3(-0.06, ch.y + 0.1, 0.45), c: V3(-0.06, ch.y + 0.1, 0) },
+    { p: V3(sx, neck.y + 0.3, 0.02), c: V3(sx, neck.y - 0.12, 0.0) },
+    { p: V3(-0.06, ch.y + 0.1, -0.45), c: V3(-0.06, ch.y + 0.1, 0) },
+    { p: V3(0.12, ch.y - 0.12, -0.45), c: V3(0.03, ch.y - 0.12, 0) },
+    { p: V3(0.32, hy + 0.0, -0.2), c: V3(0.08, hy, 0) },
+  ], { w: 0.042, th: 0.004, off: 0.003, n: 70 });
+  const bagAt = fit.anchor(V3(0.5, hy - 0.06, 0.0), V3(0, hy - 0.06, 0.0));
+  if (bagAt) { const HIP = { w: { Hips: 1 } };
+    fit.solid(canvas, placeOn(one([[roundBox(0.25, 0.21, 0.07, 0.014), T(0, 0, 0.035)], [roundBox(0.255, 0.1, 0.075, 0.01), T(0, 0.06, 0.04)]]), bagAt), bagAt, HIP);
+    fit.solid(leather, placeOn(one([[new THREE.BoxGeometry(0.022, 0.13, 0.004), T(-0.06, 0.035, 0.08)], [new THREE.BoxGeometry(0.022, 0.13, 0.004), T(0.06, 0.035, 0.08)]]), bagAt), bagAt, HIP); }
+  return [...fit.finish(), ...fitP.finish()];
 }
 
 // Nathan Drake (Uncharted 4 e 3): henley, cinto, coldre de ombro (vazio de arma à mostra), relógio; no deserto, lenço
