@@ -129,3 +129,9 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; margin-right: 3
 #btn-home { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); pointer-events: auto; padding: 6px 16px; border-radius: 30px; background: var(--panel); border: 1px solid var(--line); color: var(--gold-2); font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.06em; text-decoration: none; text-shadow: 0 1px 3px #000; transition: background 0.2s, border-color 0.2s; }
 #btn-home:hover { border-color: var(--gold); background: rgba(60, 40, 10, 0.85); }
 body.egito #j-list li::before { content: '𓋹'; } /* no Egito, o ankh */
+
+/* o diário do viajante (js/comum/ampulheta.js): as páginas de chegada e de partida, na letra dele */
+.scroll p.diario, #end-text .diario { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.34rem; line-height: 1.42; text-align: left; color: #3a2410; }
+#end-text .diario { display: block; margin: 0.55em 0; }
+#end-text .numeros, .scroll p.fora { display: block; font-size: 0.95rem; opacity: 0.72; margin-top: 0.9em; text-align: center; font-style: normal; }
+.diario-pagina { width: min(620px, 100%); }

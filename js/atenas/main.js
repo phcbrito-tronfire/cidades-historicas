@@ -15,6 +15,7 @@ import { makeUnderwater } from '../comum/submerso.js';
 import { Artifacts } from './artifacts.js';
 import { Festivals } from './festas.js';
 import { isTouch, canTouch, setupTouch } from '../comum/touch.js';
+import { setupAmpulheta } from '../comum/ampulheta.js';
 import { pressTerrain, buildTerrain, buildHorizon, terrainHeight, coastC, WATER_Y, BOUNDS, AGORA } from './terrain.js';
 import { buildCity } from './buildings.js';
 import { buildVegetation } from './vegetacao.js';
@@ -173,6 +174,7 @@ async function main() {
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.38, leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
   sky.bakeEnvironments();
   const quests = new Quests(scene, city, tex.glow, ui, audio);
+  const amp = setupAmpulheta({ cidade: 'atenas', quests, player, final: 'pericles' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   setupWardrobe({ player, city: 'atenas', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms) }); // roupas do explorador (V)
   const artifacts = new Artifacts(scene, city, ui, audio, () => quests.complete('artefatos'));
   // os dias de Atenas: assembleia, teatro, procissão das Panateneias (muda a cada manhã nova)
@@ -380,9 +382,7 @@ async function main() {
 
   function showEnding() {
     const n = quests.done.size;
-    document.getElementById('end-text').textContent =
-      `Péricles ouviu você na Pnyx, diante de milhares de cidadãos. Você caminhou pela Atenas do Parthenon recém-terminado, conversou com filósofos, artistas, sacerdotisas, soldados e pescadores, e concluiu ${n} de ${OBJECTIVES.length} objetivos, encontrando ${quests.scarabsFound.size} de 5 corujas de prata. ` +
-      'A cidade continua aberta para você — e novas cidades históricas estão a caminho.';
+    amp.fim(`Nesta viagem: ${n} de ${OBJECTIVES.length} objetivos e ${quests.scarabsFound.size} de 5 corujas de prata.`);
     document.getElementById('ending').hidden = false;
     audio.chime();
   }
@@ -459,7 +459,7 @@ async function main() {
     }
   };
 
-  window.__game = { festas, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, boats, city, health, sea, tp: (x, z, f) => player.place(x, z, f) };
+  window.__game = { amp, festas, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, boats, city, health, sea, tp: (x, z, f) => player.place(x, z, f) };
 
   // ---------------- laço ----------------
   const clock = new THREE.Clock();

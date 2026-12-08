@@ -15,6 +15,7 @@ import { makeWaterFX } from '../comum/waterfx.js';
 import { makeWater } from '../comum/agua.js';
 import { makeUnderwater } from '../comum/submerso.js';
 import { isTouch, canTouch, setupTouch } from '../comum/touch.js';
+import { setupAmpulheta } from '../comum/ampulheta.js';
 import { pressTerrain, buildTerrain, buildHorizon, terrainHeight, inLake, polyDist, fujiH, fujiR, WATER_Y, BOUNDS, LAKE, STREET, SHRINE, RESIDENCE, TEMPLE, FIELDS, FUJI, STREAM, TRAIL, SNOW_Y } from './terrain.js';
 import { buildNature } from './natureza.js';
 import { makeCutting } from './corte.js';
@@ -138,6 +139,7 @@ async function main() {
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.5, haze: [40, 420, 0.9], leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
   sky.bakeEnvironments();
   const quests = new Quests(scene, city, tex.glow, ui, audio);
+  const amp = setupAmpulheta({ cidade: 'japao', quests, player, final: null }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   const artifacts = new Artifacts(scene, city, ui, audio, () => quests.complete('artefatos'));
   // a luta de katana (a mesma de Roma e do Egito: golpes que emendam, aparar, esquivar, arremessar e buscar a katana,
   // os punhos sem ela) e os duelos no dōjō da residência
@@ -300,7 +302,7 @@ async function main() {
     });
   };
 
-  window.__game = { melee, duels, cull, artifacts, seasons, mount, festas, actors, player, quests, sky, post, renderer, scene, camera, city, health, nature, world, tp: (x, z, f) => player.place(x, z, f) };
+  window.__game = { amp, melee, duels, cull, artifacts, seasons, mount, festas, actors, player, quests, sky, post, renderer, scene, camera, city, health, nature, world, tp: (x, z, f) => player.place(x, z, f) };
 
   // ---------------- laço ----------------
   const clock = new THREE.Clock();

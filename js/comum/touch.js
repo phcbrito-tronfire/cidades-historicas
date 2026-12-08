@@ -81,7 +81,8 @@ export function setupTouch(player, opts = {}) {
 
   // ☰: a folha com o resto
   const sheet = document.createElement('div'); sheet.id = 'touch-sheet';
-  const items = opts.menu || MENU;
+  const items = [...(opts.menu || MENU)];
+  if (document.getElementById('btn-home')?.dataset.amp) { const i = items.findIndex(([k]) => k === 'Escape'); items.splice(i < 0 ? items.length : i, 0, ['Ampulheta', 'Virar a ampulheta (partir)']); } // (js/comum/ampulheta.js ouve essa "tecla")
   sheet.innerHTML = `<div class="box">${items.map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('')}<button class="x">Voltar ao jogo</button></div>`;
   document.body.appendChild(sheet);
   on(root.querySelector('.menu-btn'), 'touchstart', () => sheet.classList.add('on'));

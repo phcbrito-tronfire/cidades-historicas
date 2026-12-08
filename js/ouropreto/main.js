@@ -16,6 +16,7 @@ import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho
 import { detectQuality, applyQuality, saveQuality, slowWatch, qualityLabel, prFloor, PROFILE, LEVELS } from '../comum/qualidade.js';
 import { makeWaterFX } from '../comum/waterfx.js';
 import { isTouch, canTouch, setupTouch } from '../comum/touch.js';
+import { setupAmpulheta } from '../comum/ampulheta.js';
 import { buildCity } from './buildings.js';
 import { saoFrancisco, statues } from './modelos.js';
 import { arrimos } from './arrimos.js';
@@ -138,6 +139,7 @@ async function main() {
     candles.material.size = 0.2 + Math.sin(performance.now() * 0.013) * 0.015; // (a chama tremendo)
   };
   const quests = new Quests(ui, audio);
+  const amp = setupAmpulheta({ cidade: 'ouropreto', quests, player, final: null }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   setupWardrobe({ player, city: 'ouropreto', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms) });
 
   await step(0.93, 'Pondo a gente na rua...');
@@ -270,7 +272,7 @@ async function main() {
     });
   };
 
-  window.__game = { city, gente, dias, artifacts, mount, cull, player, quests, sky, post, renderer, scene, camera, health, nature, world, bridges, tp: (x, z, f) => player.place(x, z, f) };
+  window.__game = { amp, city, gente, dias, artifacts, mount, cull, player, quests, sky, post, renderer, scene, camera, health, nature, world, bridges, tp: (x, z, f) => player.place(x, z, f) };
 
   // ---------------- laço ----------------
   const clock = new THREE.Clock();

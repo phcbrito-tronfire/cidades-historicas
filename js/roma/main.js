@@ -15,6 +15,7 @@ import { makeWater } from '../comum/agua.js';
 import { makeUnderwater } from '../comum/submerso.js';
 import { Artifacts } from './artifacts.js';
 import { isTouch, canTouch, setupTouch } from '../comum/touch.js';
+import { setupAmpulheta } from '../comum/ampulheta.js';
 import { pressTerrain, buildTerrain, buildHorizon, terrainHeight, coastC, inRiver, WATER_Y, BOUNDS, FORUM, CIRCUS, PALATINE, CAPITOL, NAUMACHIA, ISOLA } from './terrain.js';
 import { COL, dOf } from './coliseu.js';
 import { buildCity } from './buildings.js';
@@ -156,6 +157,7 @@ async function main() {
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.42, leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
   sky.bakeEnvironments();
   const quests = new Quests(scene, city, tex.glow, ui, audio);
+  const amp = setupAmpulheta({ cidade: 'roma', quests, player, final: null }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   const extraLooks = []; // (a roupa de gladiador: entra na lista quando o resto de Roma estiver pronto, logo abaixo)
   const wardrobe = setupWardrobe({ player, city: 'roma', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms), extra: extraLooks }); // roupas do explorador (V)
   const artifacts = new Artifacts(scene, city, ui, audio, () => quests.complete('artefatos'));
@@ -339,7 +341,7 @@ async function main() {
     });
   };
 
-  window.__game = { melee, arena, naumachia, games, legion, races, daily, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, boats, city, health, sea, tp: (x, z, f) => player.place(x, z, f) };
+  window.__game = { amp, melee, arena, naumachia, games, legion, races, daily, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, boats, city, health, sea, tp: (x, z, f) => player.place(x, z, f) };
 
   // ---------------- laço ----------------
   const clock = new THREE.Clock();

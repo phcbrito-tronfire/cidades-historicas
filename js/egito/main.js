@@ -14,6 +14,7 @@ import { makeWaterFX } from '../comum/waterfx.js';
 import { makeUnderwater } from '../comum/submerso.js';
 import { Artifacts } from './artifacts.js';
 import { isTouch, canTouch, setupTouch } from '../comum/touch.js';
+import { setupAmpulheta } from '../comum/ampulheta.js';
 import { pressTerrain, buildTerrain, buildVegetation, buildHorizon, riverX, LAKE, terrainHeight, WORLD, setPoolWater } from './terrain.js';
 import { stillWater } from '../comum/aguaparada.js';
 import { buildCity } from './buildings.js';
@@ -184,6 +185,7 @@ async function main() {
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.22, glow: 0.7, haze: [20, 200, 0.8], leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
   sky.bakeEnvironments();
   const quests = new Quests(scene, city, city.M.gold, tex.glow, ui, audio);
+  const amp = setupAmpulheta({ cidade: 'egito', quests, player, final: 'farao' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   setupWardrobe({ player, city: 'egito', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms) }); // roupas do explorador (V)
   if (quests.pharaohUnlocked()) actors.openGate(true);
   quests.listeners.push(() => { if (quests.pharaohUnlocked() && !actors.gateOpen) actors.openGate(true); });
@@ -388,9 +390,7 @@ async function main() {
 
   function showEnding() {
     const n = quests.done.size;
-    document.getElementById('end-text').textContent =
-      `O faraó Ramsés II recebeu você em sua sala do trono. Você caminhou por Mênfis no 30º ano de seu reinado, conversou com escribas, sacerdotes, soldados e lavradores, e concluiu ${n} de ${OBJECTIVES.length} objetivos, encontrando ${quests.scarabsFound.size} de 5 escaravelhos dourados. ` +
-      'A cidade continua aberta para você — e novas cidades históricas estão a caminho.';
+    amp.fim(`Nesta viagem: ${n} de ${OBJECTIVES.length} objetivos e ${quests.scarabsFound.size} de 5 escaravelhos dourados.`);
     document.getElementById('ending').hidden = false;
     audio.chime();
   }
@@ -454,7 +454,7 @@ async function main() {
     });
   };
 
-  window.__game = { seasons, melee, festas, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, health, nile, city, tp: (x, z, f) => player.place(x, z, f) };
+  window.__game = { amp, seasons, melee, festas, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, health, nile, city, tp: (x, z, f) => player.place(x, z, f) };
 
   // ---------------- laço ----------------
   const clock = new THREE.Clock();
