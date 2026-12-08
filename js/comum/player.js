@@ -20,7 +20,7 @@ const KT_CHAIN = ['kt_desce', 'kt_forte', 'kt_baixo', 'kt_giro'];
 // encolhido. Agora o movimento vai até o fim, a emenda vem depois da extensão e o corpo avança um passo no corte)
 const KT_INFO = { kt_desce: { end: 0.96, next: 0.72, cut: [0.18, 0.5] }, kt_forte: { end: 0.95, next: 0.72, cut: [0.25, 0.55] }, kt_baixo: { end: 0.95, next: 0.7, cut: [0.3, 0.55] }, kt_giro: { end: 0.96, next: 0.78, cut: [0.25, 0.65] }, kt_salto: { end: 0.92, next: 0.75, cut: [0.35, 0.65] } };
 const KT_RATE = 1.12; // (um pouco mais rápido que o original: o golpe tem peso, mas não arrasta)
-const KT_LOCO = { idle: 'kt_guarda', andar: 'kt_andar', andar_f: 'kt_andar', trotar: 'kt_correr', correr: 'kt_correr' };
+const KT_LOCO = { idle: 'kt_guarda', andar: 'kt_andar', andar_f: 'kt_andar', trotar: 'kt_correr', correr: 'kt_correr', disparar: 'kt_correr' };
 
 // tocha na mão esquerda: nos eixos da mão +y sobe pelo antebraço e +z aponta para a frente; o cabo sai do punho
 // inclinado para a frente e para cima (~50°), sem atravessar o braço
@@ -349,7 +349,7 @@ export class Player {
 
     // aceleração e freada (nada de parar ou arrancar seco)
     let target = 0;
-    if (has) target = (this.swimming ? (run ? 4.6 : 2.9) : walk ? 1.6 : run ? 8.6 : 4.8) * (analog < 0.5 ? 0.45 : analog);
+    if (has) target = (this.swimming ? (run ? 4.6 : 2.9) : walk ? 1.6 : run ? 7.5 : 4.8) * (analog < 0.5 ? 0.45 : analog);
     if (this.wading) target *= 0.55;
     if (has && turnDiff > 1.2 && this.onGround) target *= 0.35; // meia-volta: desacelera e gira
     if (this.kat.clip) target *= this.kat.clip === 'kt_salto' ? 0.7 : 0.18; // golpeando: o passo é o do golpe

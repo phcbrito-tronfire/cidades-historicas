@@ -17,7 +17,7 @@ const EXTRA_CLIPS = ['kt_defesa', 'kg_reverencia', 'so_guarda', 'so_jab', 'so_di
 // em que fração do clipe o golpe chega (mais de um número: uma sequência de golpes no mesmo clipe)
 // a katana (Japão): os cortes do Mixamo de katana; o golpe acerta no meio da janela do corte
 export const KT_CUT = { kt_desce: [0.18, 0.5], kt_forte: [0.25, 0.55], kt_baixo: [0.3, 0.55], kt_giro: [0.25, 0.65], kt_salto: [0.35, 0.65] };
-export const KT_LOCO = { idle: 'kt_guarda', andar: 'kt_andar', andar_f: 'kt_andar', trotar: 'kt_correr', correr: 'kt_correr' };
+export const KT_LOCO = { idle: 'kt_guarda', andar: 'kt_andar', andar_f: 'kt_andar', trotar: 'kt_correr', correr: 'kt_correr', disparar: 'kt_correr' };
 export const HIT_AT = { kt_desce: [0.33], kt_forte: [0.4], kt_baixo: [0.42], kt_giro: [0.36, 0.56], kt_salto: [0.5], gl_alto: [0.42], gl_baixo: [0.4], gl_desce: [0.48], gl_combo: [0.2, 0.47, 0.74], gl_forte: [0.45], gl_cabo: [0.45], gl_chute: [0.38], espada: [0.45], so_jab: [0.55], so_direto: [0.48], so_gancho: [0.5], so_uppercut: [0.4], so_soco_forte: [0.28, 0.4, 0.52, 0.62], lanca: [0.24] }; /* (a estocada: o braço já está todo esticado aos 24%) */ // (medido: o quadro em que a mão vai mais longe à frente)
 // ritmo de cada clipe (a estocada do Mixamo é lenta para a lança: acelerada; o resto, um pouco mais rápido que o original)
 const CLIP_RATE = { kt_desce: 1.3, kt_forte: 1.25, kt_baixo: 1.3, kt_giro: 1.2, kt_salto: 1.15, lanca: 1.6, so_soco_forte: 1.25, so_uppercut: 1.2 };

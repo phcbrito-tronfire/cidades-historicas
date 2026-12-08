@@ -117,10 +117,10 @@ N.fbx = async (url, name, save = false) => {
   N.flat(c); A[name] = c;
   if (!save) return name + ' · ' + c.duration.toFixed(2) + ' s · ' + c.tracks.length + ' trilhas';
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
-  o.traverse((n) => { n.name = n.name.replace(/^mixamorig\d*:?/, 'mixamorig:'); });
-  for (const tr of c.tracks) tr.name = tr.name.replace(/^mixamorig/, 'mixamorig:');
+  // (sem os dois-pontos: com "mixamorig:Hips" o exportador não achava os ossos e gravava o arquivo sem a animação)
+  o.traverse((n) => { n.name = n.name.replace(/^mixamorig\d*:?/, 'mixamorig'); });
   const glb = await new GLTFExporter().parseAsync(o, { binary: true, animations: [c] });
-  for (const tr of c.tracks) tr.name = tr.name.replace(/^mixamorig:/, 'mixamorig');
+  { const j = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true)))); if (!(j.animations && j.animations.length && j.animations[0].channels.length > 20)) return name + ': o arquivo saiu sem a animação'; }
   const r = await fetch('/__baixado?n=' + name + '.glb', { method: 'POST', body: glb });
   return name + ' gravado ' + (glb.byteLength / 1e3).toFixed(0) + ' KB · ' + r.status;
 };

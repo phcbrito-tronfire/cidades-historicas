@@ -22,7 +22,7 @@ export const SKINS = [0xb98a68, 0xa87652, 0xc39675, 0x9a6a48, 0xb07a58, 0x8e5f40
 // (o Joe, de terno, ficou de fora: sem o paletó o tronco dele é oco)
 const MEN = ['bryce', 'brian'];
 const WOMEN = ['kate', 'megan', 'elizabeth'];
-const ANIMS = ['idle', 'andar', 'andar_f', 'trotar', 'correr', 'pular', 'caindo', 'aterrissar', 'nadar', 'boiar', 'conversar', 'pegar', 'espada', 'ajoelhado', 'sentado',
+const ANIMS = ['idle', 'andar', 'andar_f', 'trotar', 'correr', 'disparar', 'pular', 'caindo', 'aterrissar', 'nadar', 'boiar', 'conversar', 'pegar', 'espada', 'ajoelhado', 'sentado',
   'borda', 'salto_agua', 'golpe', 'desmaiar', 'beber']; // borda: "Pulling Up To A Ledge" (sair da água pelo cais); salto_agua: "Diving From A Run Pose"
 // nomes antigos usados pelo resto do jogo → animações do Mixamo
 const ALIAS = { Jump_Land: 'aterrissar', Sword_Attack: 'espada', PickUp_Table: 'pegar' };
@@ -66,7 +66,7 @@ export async function loadHumanModel(_unused, tex, onProgress) {
       if (['idle', 'conversar', 'boiar'].includes(n)) {
         for (const tr of clip.tracks) if (/Hips\.position$/.test(tr.name)) { const v = tr.values, m = v.length / 3; if (m < 2) continue;
           for (const k of [0, 2]) { const a = v[k], d = (v[(m - 1) * 3 + k] - a) / (m - 1); let mean = 0; for (let i = 0; i < m; i++) { v[i * 3 + k] -= d * i; mean += v[i * 3 + k]; } mean /= m; for (let i = 0; i < m; i++) v[i * 3 + k] += a - mean; } }
-      } else if (['andar', 'andar_f', 'trotar', 'correr', 'nadar'].includes(n)) {
+      } else if (['andar', 'andar_f', 'trotar', 'correr', 'disparar', 'nadar'].includes(n)) {
         for (const tr of clip.tracks) if (/Hips\.position$/.test(tr.name)) { const v = tr.values; const x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
       }
       // movimentos únicos em que o jogo move o corpo (subir na borda, mergulhar, cair): o quadril não sai do lugar
@@ -1066,28 +1066,32 @@ export function makeHumanoid(o = {}) {
 const LOCO = [
   { name: 'idle', speed: 0 },
   { name: 'andar', speed: 1.4 },
-  { name: 'trotar', speed: 3.4 },
-  { name: 'correr', speed: 6.5 },
+  { name: 'trotar', speed: 2.5, at: 2.8 }, // "Slow Run" do Mixamo (o trote; o "Jogging" de antes andava a 1,4 m/s e o jogo achava 3,4)
+  { name: 'correr', speed: 4.6, at: 4.8 }, // "Fast Run" (a corrida de sempre)
+  { name: 'disparar', speed: 5.0, at: 7.5 }, // "Sprint" (Shift): o corpo inclinado e os braços bombeando (escolha do Pedro, 07/12/2026)
 ];
 const LOCO_MODES = new Set(['idle', 'walk', 'run', 'wade']);
 const MODE_CLIP = { air: 'caindo', swim: 'nadar', dive: 'nadar', swimIdle: 'boiar', talk: 'conversar', work: 'ajoelhado', sit: 'sentado', guard: 'idle', torch: 'idle', dance: 'idle', push: 'idle' };
 
 function calibrateLocomotion() {
+  // a velocidade natural de cada laço, medida pela pisada: com o quadril parado, o pé apoiado no chão corre para trás na
+  // velocidade do passo. (A medida antiga, pela amplitude do pé esquerdo, errava: o trote dava 3,4 m/s e anda a 1,4 — o jogo
+  // misturava os laços na velocidade errada e acelerava as pernas demais: a "formiguinha atômica")
   const probe = SkeletonUtils.clone(BASES.explorador);
   const mixer = new THREE.AnimationMixer(probe);
-  let foot = null; probe.traverse((n) => { if (n.isBone && /LeftFoot$/.test(n.name)) foot = n; });
-  if (!foot) return;
+  const feet = []; probe.traverse((n) => { if (n.isBone && /(Left|Right)Foot$/.test(n.name)) feet.push(n); });
+  if (feet.length < 2) return;
   const v = new THREE.Vector3();
   for (const l of LOCO) {
     const clip = CLIPS[l.name]; if (!clip || l.speed === 0) continue;
-    const a = mixer.clipAction(clip); a.play();
-    let zmin = Infinity, zmax = -Infinity;
-    for (let i = 0; i <= 40; i++) { a.time = (i / 40) * clip.duration; mixer.update(0); probe.updateMatrixWorld(true); foot.getWorldPosition(v); zmin = Math.min(zmin, v.z); zmax = Math.max(zmax, v.z); }
+    const a = mixer.clipAction(clip); a.play(); const n = 120, P = feet.map(() => []);
+    for (let i = 0; i <= n; i++) { a.time = (i / n) * clip.duration; mixer.update(0); probe.updateMatrixWorld(true); feet.forEach((f, k) => { f.getWorldPosition(v); P[k].push(v.clone()); }); }
     a.stop();
-    const measured = (2 * (zmax - zmin)) / clip.duration;
+    const sp = []; for (const L of P) { const ymin = Math.min(...L.map((q) => q.y)); for (let i = 1; i < L.length; i++) if (L[i].y <= ymin + 0.03) sp.push(Math.hypot(L[i].x - L[i - 1].x, L[i].z - L[i - 1].z) / (clip.duration / n)); }
+    sp.sort((p, q) => p - q); const measured = sp.length ? sp[Math.floor(sp.length / 2)] : 0;
     if (measured > 0.5 && measured < 12) l.speed = measured;
   }
-  LOCO.sort((p, q) => p.speed - q.speed);
+  LOCO.sort((p, q) => (p.at ?? p.speed) - (q.at ?? q.speed));
   console.info('Velocidades medidas (Mixamo):', LOCO.map((l) => l.name + ' ' + l.speed.toFixed(2)).join(', '));
 }
 
@@ -1096,8 +1100,10 @@ function locoTargets(speed, walkName) {
   const T = {};
   for (let i = 0; i < LOCO.length - 1; i++) {
     const a = LOCO[i], b = LOCO[i + 1];
-    if (s < b.speed || i === LOCO.length - 2) {
-      const f = Math.min(1, Math.max(0, (s - a.speed) / (b.speed - a.speed)));
+    // (at: a velocidade do jogo em que o laço vale inteiro; speed: a passada natural dele, que dá o ritmo das pernas)
+    const sa = a.at ?? a.speed, sb = b.at ?? b.speed;
+    if (s < sb || i === LOCO.length - 2) {
+      const f = Math.min(1, Math.max(0, (s - sa) / (sb - sa)));
       const na = a.name === 'andar' ? walkName : a.name, nb = b.name === 'andar' ? walkName : b.name;
       T[na] = 1 - f; T[nb] = f;
       break;
@@ -1140,7 +1146,8 @@ export function animateHumanoid(r, dt, speed, mode, t) {
     let stride = 0, wsum = 0;
     for (const l of moving) { const nm = l.name === 'andar' ? r.walkClip : l.name; const d = r.act(nm).getClip().duration; stride += r.w[nm] * l.speed * d; wsum += r.w[nm]; }
     stride /= wsum || 1;
-    r.locoPhase = ((r.locoPhase ?? Math.random()) + (dt * speed) / Math.max(0.3, stride) + 10) % 1;
+    const vTop = LOCO[LOCO.length - 1].speed * 1.4, vEff = Math.sign(speed) * Math.min(Math.abs(speed), vTop); // (cadência humana: no máximo 1,4 vez o laço mais rápido)
+    r.locoPhase = ((r.locoPhase ?? Math.random()) + (dt * vEff) / Math.max(0.3, stride) + 10) % 1;
   }
   for (const n in r.w) {
     const a = r.act(n); if (!a) continue;
