@@ -59,11 +59,18 @@ for (const page of ['egito.html', 'atenas.html', 'roma.html', 'japao.html', 'our
   let html = readFileSync(page, 'utf8');
   html = html.replace(/<script type="importmap">[\s\S]*?<\/script>/, `<script type="importmap">\n  ${JSON.stringify({ imports }, null, 2).replace(/\n/g, '\n  ')}\n  </script>`);
   html = html.replace(/<script type="module" src="js\/([a-z]+)\/main\.js[^"]*"><\/script>/, (_, d) => `<script type="module" src="js/${d}/main.js?v=${v}"></script>`);
+  html = html.replace(/href="css\/game\.css[^"]*"/, `href="css/game.css?v=${v}"`); // (o estilo também: sem o carimbo, o navegador podia ficar com o antigo)
   const city = page.replace('.html', ''), list = await preloads(`js/${city}/main.js`);
   const links = list.map((u) => `  <link rel="modulepreload" href="${u}">`).join('\n');
   html = html.replace(/\n?\s*<!-- modulepreload -->[\s\S]*?<!-- \/modulepreload -->/, '');
   html = html.replace(/(<script type="importmap">[\s\S]*?<\/script>)/, `$1\n  <!-- modulepreload -->\n${links}\n  <!-- /modulepreload -->`);
   writeFileSync(page, html);
   console.log(page, list.length, 'módulos');
+}
+// a página inicial: o script e o estilo dela
+if (existsSync('index.html')) {
+  let h = readFileSync('index.html', 'utf8');
+  h = h.replace(/href="css\/home\.css[^"]*"/, `href="css/home.css?v=${v}"`).replace(/src="js\/home\.js[^"]*"/, `src="js/home.js?v=${v}"`);
+  writeFileSync('index.html', h); console.log('index.html carimbado');
 }
 console.log('versão', v, '· modelos', models);
