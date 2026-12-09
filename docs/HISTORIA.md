@@ -114,8 +114,9 @@ pelo mato. Silêncio: vento, pássaros, água pingando. Ninguém por perto.
 8. **A escolha da cidade.** Em vez da página "Escolher destino" de hoje, as cinco cidades aparecem como as cinco visões
    da ampulheta. O jogador escolhe uma, em qualquer ordem.
 
-**Quem já jogou o prólogo** vai direto às cinco visões; dá para rever o prólogo quando quiser **[decidir: um botão
-"Rever o começo" na página inicial]**.
+**Quem já jogou o prólogo** vai direto às cinco visões. **Decidido em 09/12:** na primeira vez o prólogo entra
+sozinho, com um botão "Pular o começo"; a página inicial ganha "Rever o começo". Plano de construção em
+[PLANO-MUSEU.md](PLANO-MUSEU.md).
 
 ---
 
@@ -284,7 +285,9 @@ São 167 linhas para as cinco cidades, **todas** (escolha do Pedro), escritas ci
 
 ## 6. O final — de volta ao museu (jogável, curto)
 
-Com os cinco grãos, a ampulheta vira sozinha, onde quer que ele esteja.
+Com os cinco grãos, a ampulheta vira sozinha. **Decidido em 09/12:** depois da última página da quinta cidade,
+aparece "A ampulheta está virando sozinha..." e ela o leva ao museu; quem escolher "Ficar mais um pouco" volta
+depois pela página inicial ("Voltar ao museu").
 
 1. Ele reaparece **na sala da vitrine vazia** da ampulheta, no museu em ruínas, com a roupa de explorador.
 2. Passa pelas salas de novo. As cinco peças agora **têm etiqueta**, escrita à mão por ele (o texto de cada partida).
