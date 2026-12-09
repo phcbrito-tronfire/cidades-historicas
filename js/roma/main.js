@@ -157,7 +157,7 @@ async function main() {
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.42, leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
   sky.bakeEnvironments();
   const quests = new Quests(scene, city, tex.glow, ui, audio);
-  const amp = setupAmpulheta({ cidade: 'roma', quests, player, final: null }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
+  const amp = setupAmpulheta({ cidade: 'roma', quests, player, final: 'prefeito' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   const extraLooks = []; // (a roupa de gladiador: entra na lista quando o resto de Roma estiver pronto, logo abaixo)
   const wardrobe = setupWardrobe({ player, city: 'roma', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms), extra: extraLooks }); // roupas do explorador (V)
   const artifacts = new Artifacts(scene, city, ui, audio, () => quests.complete('artefatos'));
@@ -236,11 +236,16 @@ async function main() {
   });
 
   // ---------------- conversas ----------------
+  let ended = quests.isDone('prefeito');
   const conversation = (k) => {
     const def = k.def;
+    if (def.id === 'macro' && !quests.finalUnlocked()) return quickLine(k, def.name, `${def.locked} (${quests.count()}/10 objetivos)`);
     k.talking = true; player.locked = true; k.read = k.read || new Set();
     ui.openDialog(def); audio.talk();
-    const close = () => { ui.closeDialog(); k.talking = false; player.locked = false; };
+    const close = () => {
+      ui.closeDialog(); k.talking = false; player.locked = false;
+      if (def.id === 'macro' && k.read.size > 0 && !ended) { ended = true; setTimeout(showEnding, 900); } // (a audiência: o grão da ampulheta)
+    };
     const topic = (i, page) => {
       const tp = def.topics[i]; k.read.add(i);
       if (def.objective) quests.complete(def.objective);
@@ -300,7 +305,11 @@ async function main() {
     }
     if (act === 'reset') { if (confirm('Apagar o progresso e recomeçar a jornada?')) { quests.reset(); travel.reset(); location.reload(); } }
   });
-  const hints = () => { const h = []; for (const o of OBJECTIVES) { if (quests.isDone(o.id)) continue; const hh = quests.hintFor(o); if (hh) h.push(hh); if (h.length >= 3) break; }
+  function showEnding() {
+    amp.fim(`Nesta viagem: ${quests.count()} de ${OBJECTIVES.length - 1} objetivos.`);
+    document.getElementById('ending').hidden = false; audio.chime();
+  }
+  const hints = () => { const h = []; for (const o of OBJECTIVES) { if (quests.isDone(o.id) || (o.id === 'prefeito' && !quests.finalUnlocked())) continue; const hh = quests.hintFor(o); if (hh) h.push(hh); if (h.length >= 3) break; }
     if (!h.length && romeDone()) { h.push([arena.guardPos.x, arena.guardPos.z]); if (races.org) h.push([races.org.rig.root.position.x, races.org.rig.root.position.z]); } // (Roma concluída: os pontos amarelos levam ao guarda do Coliseu e ao organizador das corridas)
     return h; };
 

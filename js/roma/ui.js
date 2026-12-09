@@ -76,15 +76,15 @@ export class UI {
     ul.innerHTML = '';
     const n = OBJECTIVES.filter((o) => q.isDone(o.id)).length;
     // mostra os próximos objetivos pendentes; Péricles sempre aparece no fim
-    const pending = OBJECTIVES.filter((o) => !q.isDone(o.id) && o.id !== 'pericles');
+    const pending = OBJECTIVES.filter((o) => !q.isDone(o.id) && o.id !== 'prefeito');
     const show = pending.slice(0, 5);
-    const fin = OBJECTIVES.find((o) => o.id === 'pericles'); if (fin && !q.isDone('pericles')) show.push(fin);
+    const fin = OBJECTIVES.find((o) => o.id === 'prefeito'); if (fin && !q.isDone('prefeito')) show.push(fin);
     for (const o of show) {
       const li = document.createElement('li');
       let text = o.text;
       if (o.id === 'corujas') text += ` (${q.scarabsFound.size}/5)`;
       if (o.id === 'artefatos') text += ` (${q.artifactCount || 0}/23)`;
-      if (o.id === 'pericles' && !q.finalUnlocked()) { text += ` — conclua ${FINAL_REQ} objetivos (${q.count()}/${FINAL_REQ})`; li.className = 'locked'; }
+      if (o.id === 'prefeito' && !q.finalUnlocked()) { text += ` — conclua ${FINAL_REQ} objetivos (${q.count()}/${FINAL_REQ})`; li.className = 'locked'; }
       li.textContent = text;
       ul.appendChild(li);
     }

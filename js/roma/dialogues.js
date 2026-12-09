@@ -96,6 +96,30 @@ export const NPCS = [
     ],
     bye: 'Siga em frente, e não arrume confusão na fila dos jogos!',
   },
+  // Quinto Bébio Macro (pessoa real): prefeito da cidade quando Trajano morreu, em agosto de 117. Com o imperador na
+  // guerra contra os partos, era ele quem mantinha a ordem em Roma. Provavelmente é o "Bébio Macro" a quem Plínio, o
+  // Jovem, mandou a lista dos livros do tio (Cartas 3.5). A audiência final de Roma: dá o grão da ampulheta.
+  {
+    id: 'macro', name: 'Quinto Bébio Macro', title: 'Prefeito da cidade', objective: 'prefeito',
+    look: { outfit: 'himation', base: 'brian', cloth: 0xf4efe2, border: 0x6a1a4a, beard: null, hair: 'short', hairColor: 0x9a968c, extras: ['scroll'] },
+    greet: 'Quinto Bébio Macro, prefeito da cidade. Com o imperador no Oriente, Roma é responsabilidade minha: a ordem, os tribunais, as ruas. Disseram-me que há um estrangeiro que pergunta tudo a todos. Sente-se. Seja breve, as cartas não param de chegar.',
+    locked: 'O prefeito da cidade está ocupado com os processos e as cartas do Oriente. Um secretário pede que você volte quando conhecer melhor a cidade.',
+    topics: [
+      { q: 'O que faz o prefeito da cidade?', a: [
+        'Mantenho a ordem em Roma e até cem milhas ao redor. Comando as coortes urbanas, julgo os crimes, vigio os mercados, os açougues e as associações de ofício. Quando o imperador está longe, é aqui que Roma bate à porta.',
+        'O trigo não é comigo: há um prefeito só para o abastecimento. Nem os incêndios: esses são dos vigias. Mas quando falta pão ou a cidade queima, adivinhe a quem o povo vem gritar.'] },
+      { q: 'Onde está o imperador?', a: [
+        'No Oriente. Tomou a Armênia, a Mesopotâmia, a capital dos partos, e chegou ao golfo Pérsico. Dizem que olhou o mar e lamentou já não ser jovem como Alexandre para seguir até a Índia.',
+        'Mas as terras conquistadas se revoltam atrás dele, e as notícias que chegam são de que está doente. Uma carta do Oriente leva semanas. Eu leio cada uma antes de dormir.'] },
+      { q: 'E se ele não voltar?', a: [
+        'Não diga isso em voz alta no Fórum. O parente dele, Adriano, governa a Síria e está com o exército. O Senado espera, os pretorianos esperam, e eu mantenho as ruas calmas.',
+        'Um prefeito não escolhe imperadores. Cuida para que, no dia em que a notícia chegar, Roma acorde e encontre pão no mercado e água nas fontes.'] },
+      { q: 'O senhor gosta de livros?', a: [
+        'Muito. Uma vez pedi a Plínio, o sobrinho, a lista de todos os livros do tio dele, o que morreu olhando o Vesúvio de perto. Ele me mandou: mais de cem volumes, e a História Natural em trinta e sete livros.',
+        'O tio lia até no banho e ditava enquanto viajava. Dizia que não há livro tão ruim que não tenha alguma coisa boa. Guarde isso, estrangeiro: um dia alguém vai precisar do que está escrito.'] },
+    ],
+    bye: 'Vá em paz. E se vir fumaça numa ínsula, grite pelos vigias antes de gritar por mim.',
+  },
 ];
 
 export const GUARD_LINES = {};

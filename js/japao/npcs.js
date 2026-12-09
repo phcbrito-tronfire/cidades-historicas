@@ -282,7 +282,7 @@ export class Actors {
       if (k.talking || (close && !seated)) face(k, pp, 5); else k.rig.root.rotation.y = angleLerp(k.rig.root.rotation.y, k.ry, dt * 2);
       this.anim(k.rig, dt, 0, k.talking ? 'talk' : k.mode, t);
       k.label.visible = near(k, 20);
-      k.marker.visible = !quests.isDone(k.def.objective) && near(k, 60); k.marker.position.y = 2.95 + Math.sin(t * 3) * 0.08;
+      k.marker.visible = (!quests.isDone(k.def.objective) || (k.def.id === 'daikan' && quests.finalUnlocked() && !quests.isDone('audiencia'))) && near(k, 60); k.marker.position.y = 2.95 + Math.sin(t * 3) * 0.08;
     }
     for (const a of this.agents) {
       const vis = near(a, this.viewR) && !a.rig.root.userData.off; a.rig.root.visible = vis; if (!vis) continue;

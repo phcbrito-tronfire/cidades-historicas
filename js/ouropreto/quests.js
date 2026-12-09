@@ -50,7 +50,10 @@ export const OBJECTIVES = [
   { id: 'festa_rosario', text: 'Em outubro, veja a coroação do rei e da rainha na festa do Rosário' },
   // (Etapa 8)
   { id: 'artefatos', text: 'Encontre os 20 artefatos espalhados pela vila (a coleção fica na tecla K)' },
+  // a audiência com o governador (com 10 objetivos): o grão da ampulheta
+  { id: 'governador', text: 'Seja recebido em audiência pelo governador, o Visconde de Barbacena, no Palácio' },
 ];
+export const FINAL_REQ = 10;
 const SAVE = 'cidades-historicas:ouropreto:v1';
 
 export class Quests {
@@ -67,9 +70,10 @@ export class Quests {
     this.load();
   }
   isDone(id) { return !id || this.done.has(id); }
-  count() { return this.done.size; }
+  count() { return [...this.done].filter((d) => d !== 'governador').length; }
+  finalUnlocked() { return this.count() >= FINAL_REQ; }
   hintFor(o) { const S = this.spots || {}, P2 = PLACES; if (o.id.startsWith('c_')) { const id = { c_aleijadinho: 'aleijadinho', c_tiradentes: 'tiradentes', c_gonzaga: 'gonzaga', c_marilia: 'marilia', c_claudio: 'claudio', c_macedo: 'macedo', c_juiz: 'juiz', c_faiscador: 'faiscador_bento', c_quitandeira: 'quitandeira_inacia', c_minerador: 'minerador_goncalo', c_padre: 'vigario', c_dragao: 'cabo', c_opera: 'ensaiador', c_tropeiro: 'tropeiro_joaquim' }[o.id]; return S['npc_' + id] || null; }
-    const E = { reuniao: S.npc_claudio, teatro: S.npc_ensaiador, bando: S.pelourinho, procissao: [-245, 26], prisao: S.npc_gonzaga, sinos: [-277, 14], bateia: [0, 186], mina: this.minaBoca ? [this.minaBoca.x, this.minaBoca.z] : null, vela: [-245, 26], festa_rosario: [P2.rosario.x, P2.rosario.z] }; return E[o.id] || this.hints[o.id] || null; }
+    const E = { governador: S.npc_barbacena, reuniao: S.npc_claudio, teatro: S.npc_ensaiador, bando: S.pelourinho, procissao: [-245, 26], prisao: S.npc_gonzaga, sinos: [-277, 14], bateia: [0, 186], mina: this.minaBoca ? [this.minaBoca.x, this.minaBoca.z] : null, vela: [-245, 26], festa_rosario: [P2.rosario.x, P2.rosario.z] }; return E[o.id] || this.hints[o.id] || null; }
   complete(id) {
     if (this.done.has(id) || !OBJECTIVES.find((x) => x.id === id)) return false;
     this.done.add(id);
@@ -77,6 +81,10 @@ export class Quests {
     this.ui.toast(`Objetivo concluído: ${o.text}`, 'quest');
     this.audio.chime(); this.save(); this.ui.renderObjectives(this);
     this.listeners.forEach((f) => f(id));
+    if (id !== 'governador' && this.finalUnlocked() && !this._unlockedMsg) {
+      this._unlockedMsg = true;
+      setTimeout(() => this.ui.toast('Já se fala na vila do forasteiro que pergunta tudo... O governador, que desceu da Cachoeira do Campo para despachar, aceita recebê-lo no Palácio.', 'royal'), 2500);
+    }
     return true;
   }
   update(dt, t, player, camera) {
@@ -93,6 +101,6 @@ export class Quests {
     if (camera && p.y > PLACES.praca.y + 4) { const e = camera.matrixWorld.elements, fx = -e[8], fz = -e[10], a = Math.atan2(fx, -fz) * 180 / Math.PI; if (a < -130 || a > 176) this.complete('itacolomi'); }
   }
   save() { try { localStorage.setItem(SAVE, JSON.stringify({ done: [...this.done] })); } catch (e) { /* sem armazenamento */ } }
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d) d.done.forEach((x) => this.done.add(x)); } catch (e) { /* */ } }
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d) d.done.forEach((x) => this.done.add(x)); if (this.finalUnlocked()) this._unlockedMsg = true; } catch (e) { /* */ } }
   reset() { try { localStorage.removeItem(SAVE); } catch (e) { /* */ } }
 }

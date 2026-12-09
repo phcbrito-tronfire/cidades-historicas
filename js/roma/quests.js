@@ -36,8 +36,9 @@ export const OBJECTIVES = [
   { id: 'cavalo', text: 'Monte o cavalo da cavalaria (aperte H)' },
   { id: 'naufragio', text: 'Mergulhe até o navio romano afundado diante de Óstia' },
   { id: 'artefatos', text: 'Encontre os 23 artefatos da Roma Antiga', count: 23 },
+  { id: 'prefeito', text: 'Seja recebido pelo prefeito da cidade, Bébio Macro, no Fórum' }, // (com o imperador no Oriente, quem governava Roma)
 ];
-export const FINAL_REQ = 99;
+export const FINAL_REQ = 10;
 const SAVE = 'cidades-historicas:roma:v1';
 
 export class Quests {
@@ -48,6 +49,7 @@ export class Quests {
     this.hints = {};
     const H = (id, v) => { if (v) this.hints[id] = [v.x, v.z]; };
     for (const id of ['apolodoro', 'tacito', 'cornelia', 'domicio', 'vero', 'lucio']) H(id, S['npc_' + id]);
+    H('prefeito', S.npc_macro);
     this.seenEvents = new Set();
     H('coliseu', S.colGateW); H('arena', S.colArena); H('hipogeu', S.hypogeumStair); H('podio', S.podium); H('summa', S.topRow);
     H('rostra', S.rostra); H('trajano', S.trajanColumn); H('capitolio', S.clivus); H('circo', S.circus); H('mercado', S.market); H('domus', S.domus); H('termas', S.thermae); H('panteao', S.pantheon);
@@ -55,8 +57,8 @@ export class Quests {
     this.load();
   }
   isDone(id) { return !id || this.done.has(id); }
-  count() { return this.done.size; }
-  finalUnlocked() { return false; }
+  count() { return [...this.done].filter((d) => d !== 'prefeito').length; }
+  finalUnlocked() { return this.count() >= FINAL_REQ; }
   hintFor(o) { return this.hints[o.id] || null; }
   complete(id) {
     if (this.done.has(id) || !OBJECTIVES.find((x) => x.id === id)) return false;
@@ -65,6 +67,10 @@ export class Quests {
     this.ui.toast(`Objetivo concluído: ${o.text}`, 'quest');
     this.audio.chime(); this.save(); this.ui.renderObjectives(this);
     this.listeners.forEach((f) => f(id));
+    if (id !== 'prefeito' && this.finalUnlocked() && !this._unlockedMsg) {
+      this._unlockedMsg = true;
+      setTimeout(() => this.ui.toast('Já se fala no Fórum do estrangeiro que pergunta tudo... O prefeito da cidade, Bébio Macro, aceita recebê-lo.', 'royal'), 2500);
+    }
     return true;
   }
   update(dt, t, player) {
@@ -95,6 +101,6 @@ export class Quests {
     if (R.sea?.site && player.diving && Math.hypot(p.x - R.sea.site.x, p.z - R.sea.site.z) < 16) this.complete('naufragio');
   }
   save() { try { localStorage.setItem(SAVE, JSON.stringify({ done: [...this.done] })); } catch (e) { /* sem armazenamento */ } }
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d) d.done.forEach((x) => this.done.add(x)); } catch (e) { /* */ } }
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d) d.done.forEach((x) => this.done.add(x)); if (this.finalUnlocked()) this._unlockedMsg = true; } catch (e) { /* */ } }
   reset() { try { localStorage.removeItem(SAVE); localStorage.removeItem('cidades-historicas:roma:artefatos'); } catch (e) { /* */ } }
 }

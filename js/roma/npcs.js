@@ -110,7 +110,7 @@ export class Actors {
     const S = this.city.spots, Y = COL.y;
     const P = {
       apolodoro: [-185, -50, 0], tacito: [S.curia.x + 1, S.curia.z + 3, Math.PI / 2], cornelia: [S.vesta.x, S.vesta.z, Math.PI / 2],
-      domicio: [-(COL.A + 6), 4, -Math.PI / 2], vero: [-12, 2.2, Math.PI / 2, Y - COL.hyp], lucio: [COL.A + 6, 4, Math.PI / 2],
+      macro: [S.rostra.x + 24, S.rostra.z + 5, -Math.PI / 2], domicio: [-(COL.A + 6), 4, -Math.PI / 2], vero: [-12, 2.2, Math.PI / 2, Y - COL.hyp], lucio: [COL.A + 6, 4, Math.PI / 2],
     };
     for (const def of NPCS) {
       const [x, z, ry, y] = P[def.id];
@@ -315,7 +315,7 @@ export class Actors {
       else k.rig.root.rotation.y = angleLerp(k.rig.root.rotation.y, k.ry, dt * 2);
       this.anim(k.rig, dt, 0, k.talking ? 'talk' : k.mode, t);
       k.label.visible = near(k, 20);
-      const lockedFinal = k.def.id === 'pericles' && !quests.finalUnlocked();
+      const lockedFinal = k.def.id === 'macro' && !quests.finalUnlocked();
       const carry = k.def.id === 'aspasia' && player.holding?.type === 'kylix' && !quests.isDone('kylix');
       const pending = (!quests.isDone(k.def.objective) && !lockedFinal) || carry;
       k.marker.visible = pending && near(k, 60);

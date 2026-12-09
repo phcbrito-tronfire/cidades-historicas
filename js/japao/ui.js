@@ -75,16 +75,16 @@ export class UI {
     const ul = $('#j-list');
     ul.innerHTML = '';
     const n = OBJECTIVES.filter((o) => q.isDone(o.id)).length;
-    // mostra os próximos objetivos pendentes; Péricles sempre aparece no fim
-    const pending = OBJECTIVES.filter((o) => !q.isDone(o.id) && o.id !== 'pericles');
+    // mostra os próximos objetivos pendentes; a audiência com Iwase sempre aparece no fim
+    const pending = OBJECTIVES.filter((o) => !q.isDone(o.id) && o.id !== 'audiencia');
     const show = pending.slice(0, 5);
-    const fin = OBJECTIVES.find((o) => o.id === 'pericles'); if (fin && !q.isDone('pericles')) show.push(fin);
+    const fin = OBJECTIVES.find((o) => o.id === 'audiencia'); if (fin && !q.isDone('audiencia')) show.push(fin);
     for (const o of show) {
       const li = document.createElement('li');
       let text = o.text;
       if (o.id === 'corujas') text += ` (${q.scarabsFound.size}/5)`;
       if (o.id === 'artefatos') text += ` (${q.artifactCount || 0}/${o.count})`;
-      if (o.id === 'pericles' && !q.finalUnlocked()) { text += ` — conclua ${FINAL_REQ} objetivos (${q.count()}/${FINAL_REQ})`; li.className = 'locked'; }
+      if (o.id === 'audiencia' && !q.finalUnlocked()) { text += ` — conclua ${FINAL_REQ} objetivos (${q.count()}/${FINAL_REQ})`; li.className = 'locked'; }
       li.textContent = text;
       ul.appendChild(li);
     }

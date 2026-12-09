@@ -139,7 +139,7 @@ async function main() {
     candles.material.size = 0.2 + Math.sin(performance.now() * 0.013) * 0.015; // (a chama tremendo)
   };
   const quests = new Quests(ui, audio);
-  const amp = setupAmpulheta({ cidade: 'ouropreto', quests, player, final: null }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
+  const amp = setupAmpulheta({ cidade: 'ouropreto', quests, player, final: 'governador' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   setupWardrobe({ player, city: 'ouropreto', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms) });
 
   await step(0.93, 'Pondo a gente na rua...');
@@ -233,13 +233,19 @@ async function main() {
     ui.say(txt, [{ label: '(Seguir caminho)', cb: () => { ui.closeDialog(); o.talking = false; player.locked = false; } }]);
   };
   // a conversa longa: os assuntos de cada pessoa, um por um
+  let ended = quests.isDone('governador');
   const conversa = (k) => {
-    const def = k.def; k.talking = true; player.locked = true; k.read = k.read || new Set();
+    const def = k.def;
+    if (def.id === 'barbacena' && !quests.finalUnlocked()) { k.talking = true; player.locked = true; ui.openDialog({ name: def.name, title: def.title }); audio.talk(); return ui.say(`${def.locked} (${quests.count()}/10 objetivos)`, [{ label: '(Seguir caminho)', cb: () => { ui.closeDialog(); k.talking = false; player.locked = false; } }]); }
+    k.talking = true; player.locked = true; k.read = k.read || new Set();
     ui.openDialog({ name: def.name, title: def.title }); audio.talk();
-    const close = () => { ui.closeDialog(); k.talking = false; player.locked = false; };
+    const close = () => {
+      ui.closeDialog(); k.talking = false; player.locked = false;
+      if (def.id === 'barbacena' && k.read.size > 0 && !ended) { ended = true; setTimeout(showEnding, 900); } // (a audiência: o grão da ampulheta)
+    };
     const topic = (i, page) => { const tp = def.topics[i]; k.read.add(i); quests.complete(def.objective); const last = page >= tp.a.length - 1;
       ui.say(tp.a[page], [{ label: last ? 'Voltar às perguntas' : 'Continuar...', cb: () => (last ? menu(false) : topic(i, page + 1)) }]); };
-    const menu = (first) => { const opts = def.topics.map((tp, i) => ({ label: tp.q, read: k.read.has(i), cb: () => topic(i, 0) }));
+    const menu = (first) => { const opts = def.topics.map((tp, i) => ({ tp, i })).filter(({ tp }) => !tp.days || tp.days.includes(dias.day)).map(({ tp, i }) => ({ label: tp.q, read: k.read.has(i), cb: () => topic(i, 0) })); // (alguns assuntos só existem em certos dias)
       opts.push({ label: 'Até logo.', cb: () => ui.say(def.bye, [{ label: '(Despedir-se)', cb: close }]) });
       ui.say(first ? (def.greetDay?.[dias.day] || def.greet) : ['O que mais quer saber?', 'Pergunte.', 'Mais alguma coisa?'][Math.floor(Math.random() * 3)], opts); };
     menu(true);
@@ -261,7 +267,11 @@ async function main() {
     }
     if (act === 'reset') { if (confirm('Apagar o progresso e recomeçar a jornada?')) { quests.reset(); travel.reset(); location.reload(); } }
   });
-  const hints = () => { const h = []; for (const o of OBJECTIVES) { if (quests.isDone(o.id)) continue; const hh = quests.hintFor(o); if (hh) h.push(hh); if (h.length >= 3) break; } return h; };
+  function showEnding() {
+    amp.fim(`Nesta viagem: ${quests.count()} de ${OBJECTIVES.length - 1} objetivos.`);
+    document.getElementById('ending').hidden = false; audio.chime();
+  }
+  const hints = () => { const h = []; for (const o of OBJECTIVES) { if (quests.isDone(o.id) || (o.id === 'governador' && !quests.finalUnlocked())) continue; const hh = quests.hintFor(o); if (hh) h.push(hh); if (h.length >= 3) break; } return h; };
 
   // ---------------- vida ----------------
   const onDeath = () => {

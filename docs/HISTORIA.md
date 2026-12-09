@@ -135,7 +135,7 @@ pelo mato. Silêncio: vento, pássaros, água pingando. Ninguém por perto.
   | Atenas | Ouvir Péricles na Pnyx abre com 10 | O grão vem **ao ouvir Péricles** |
   | Roma | Não há momento final | Com 10 objetivos, **audiência com o prefeito da cidade, Bébio Macro**, no Fórum. Em 117 Trajano estava no Oriente, em guerra (o jogo já diz isso pela boca de Tácito); quem governava Roma na ausência dele era o prefeito da cidade. Quinto Bébio Macro ocupava o cargo quando Trajano morreu, em agosto de 117 |
   | Japão | Não há momento final | Com 10 objetivos, **audiência com o oficial do xogunato, Iwase Danjō** (já está no jogo), na sala de audiências da residência (jin'ya). Não havia daimyô ali: as vilas do Fuji eram terra do próprio xogum, governadas por um oficial |
-  | Vila Rica | Não há momento final | Com 10 objetivos, **audiência com o governador, o Visconde de Barbacena**, no gabinete do Palácio (o guarda já diz que ele "não recebe sem audiência marcada"). **[conferir antes de escrever a cena: se em fevereiro de 1789 ele despachava no Palácio de Vila Rica ou na casa de campo de Cachoeira do Campo]** |
+  | Vila Rica | Não há momento final | Com 10 objetivos, **audiência com o governador, o Visconde de Barbacena**, no gabinete do Palácio (o guarda já diz que ele "não recebe sem audiência marcada"). Ele morava na casa de campo da Cachoeira do Campo, a umas três léguas; no jogo **desce a Vila Rica para despachar** (o guarda explica). A conversa muda com os dias: até o 5 a derrama ainda vai ser lançada; do 6 em diante ele a suspendeu; do 10 em diante, a devassa e os presos |
 
 ---
 
@@ -307,7 +307,7 @@ Com os cinco grãos, a ampulheta vira sozinha, onde quer que ele esteja.
 
 - **Decidido em 08/12 (2ª rodada):** o futuro fica vago; roupa do prólogo "tecido cru" (foto aprovada); audiências novas em
   Roma (Bébio Macro), no Japão (Iwase Danjō) e em Vila Rica (Barbacena); diário (J) com uma linha em todos os objetivos.
-- Conferir onde Barbacena despachava em fevereiro de 1789 antes de escrever a cena dele.
+- **Feito em 09/12:** as três audiências novas (Bébio Macro, Iwase Danjō, Barbacena), cada uma com 10 objetivos e o grão.
 - As etiquetas das peças: conferir cada uma com fonte antes de usar.
 - O botão "Rever o começo" na página inicial.
 - A roupa do futuro e a "Explorador de campo" têm umas marquinhas escuras na barra da camisa, acima do cinto:

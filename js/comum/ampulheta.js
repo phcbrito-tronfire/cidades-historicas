@@ -72,7 +72,7 @@ const TEXTO = {
       sensei: 'Quase duzentos anos sem guerra, e eles ainda treinam todo dia.',
     },
     partida: [
-      'O oficial do xogum me recebeu ajoelhado sobre o tatame, e eu me ajoelhei também, desajeitado. Ele cobra o imposto em arroz, cuida das estradas e da montanha, e quis saber se eu tinha vindo para subir o Fuji. Respondi que sim. Ele disse que a montanha recebe todo mundo, mas não perdoa quem sobe sem respeito.',
+      'O oficial do xogum me recebeu na sala de audiências, sobre o tatame, e me ensinou a fazer a reverência direito. Ele cobra o imposto em arroz, cuida das estradas e da montanha, e quis saber se eu tinha vindo para subir o Fuji. Respondi que sim. Ele disse que a montanha recebe todo mundo, mas não perdoa quem sobe sem respeito.',
       'A gravura do museu vai ter etiqueta: "o Fuji, a montanha sagrada, que os peregrinos subiam a pé".',
     ],
   },
@@ -85,7 +85,7 @@ const TEXTO = {
       praca: 'Falam baixo da derrama. Alguns falam baixo de outra coisa.',
     },
     partida: [
-      'O governador me recebeu no gabinete, com o mapa da capitania na parede. Falou da derrama como quem fala do tempo: uma coisa que vem e não tem jeito.',
+      'O governador mora numa casa de campo, a três léguas da vila, e desce só para despachar. Recebeu-me no gabinete, com o mapa da capitania na parede. Falou da derrama medindo cada palavra, como quem sabe mais do que diz.',
       'Sei como isso termina. Daqui a três anos, o alferes Tiradentes vai ser enforcado no Rio, a poucos quilômetros de onde, séculos depois, eu acharia a ampulheta. Eu não posso contar a ninguém. Anoto.',
       'A bateia do museu vai ter etiqueta: "bateia de madeira, Minas Gerais, século XVIII; quem garimpava era, na maior parte, gente escravizada".',
     ],
@@ -206,6 +206,9 @@ export function setupAmpulheta({ cidade, quests, player, final }) {
     a.addEventListener('click', (e) => { e.preventDefault(); partir(); });
   }
   { const back = document.querySelector('#intro a.back-link'); if (back) back.textContent = '← Virar a ampulheta e escolher outra cidade'; }
+
+  // "Continuar explorando" fecha a tela do fim (Roma, Japão e Vila Rica não tinham quem fechasse)
+  document.getElementById('btn-continue')?.addEventListener('click', () => { const en = document.getElementById('ending'); if (en) en.hidden = true; });
 
   // a tela do fim (a audiência): vira a última página dele na cidade
   function fim(numeros = '') {

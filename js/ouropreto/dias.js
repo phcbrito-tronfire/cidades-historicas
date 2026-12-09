@@ -108,6 +108,7 @@ export class Dias {
       case 'queimada': return [P.queimada.x - 6, P.queimada.z + 4, Math.PI * 0.8];
       case 'pilar': { const c = ch('pilar'), ix = -Math.sin(c.ry), iz = -Math.cos(c.ry); return [c.door[0] - ix * 2.4 - iz * 2.2, c.door[1] - iz * 2.4 + ix * 2.2, Math.atan2(-ix, -iz)]; }
       case 'palacio': return [S.palacio[0] + 5, S.palacio[1] - 1.2, 0.3];
+      case 'gabinete': { const g = S.palacioGabinete, x = g[0] - 1.45, z = g[1] - 0.2; return [x, z, 0.35, groundAt(x, z, P.palacio.y + 7)]; } // (o governador, de pé ao lado da secretária, no andar nobre)
       case 'opera': { const h = this.houseNear(-100, 121.5); return doorOf(h, 1.4); }
       case 'contos_largo': return [P.contos.x + 3, P.contos.z - 4, -1.2];
     }
@@ -324,7 +325,7 @@ export class Dias {
       const vis = near(k, G.viewR + 15) && !k.rig.root.userData.off; k.rig.root.visible = vis; if (!vis) continue;
       if (k.talking || near(k, 5)) k.rig.root.rotation.y = angleLerp(k.rig.root.rotation.y, Math.atan2(pp.x - k.pos.x, pp.z - k.pos.z), Math.min(1, dt * 5)); else k.rig.root.rotation.y = angleLerp(k.rig.root.rotation.y, k.ry, dt * 2);
       G.anim(k.rig, dt, 0, k.talking ? 'talk' : near(k, 5) ? 'idle' : k.mode, t);
-      k.label.visible = near(k, 20); k.marker.visible = !this.quests.isDone(k.def.objective) && near(k, 60); k.marker.position.y = 2.95 + Math.sin(t * 3) * 0.08;
+      k.label.visible = near(k, 20); k.marker.visible = !this.quests.isDone(k.def.objective) && (k.def.id !== 'barbacena' || this.quests.finalUnlocked()) && near(k, 60); k.marker.position.y = 2.95 + Math.sin(t * 3) * 0.08;
     }
     // os figurantes dos acontecimentos
     for (const e of this.ev) if (e.r && !e.moving) { const vis = near(e, 70); e.r.root.visible = vis; if (vis) G.anim(e.r, dt, 0, e.mode, t); }

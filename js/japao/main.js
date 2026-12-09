@@ -139,7 +139,7 @@ async function main() {
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.5, haze: [40, 420, 0.9], leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
   sky.bakeEnvironments();
   const quests = new Quests(scene, city, tex.glow, ui, audio);
-  const amp = setupAmpulheta({ cidade: 'japao', quests, player, final: null }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
+  const amp = setupAmpulheta({ cidade: 'japao', quests, player, final: 'audiencia' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   const artifacts = new Artifacts(scene, city, ui, audio, () => quests.complete('artefatos'));
   // a luta de katana (a mesma de Roma e do Egito: golpes que emendam, aparar, esquivar, arremessar e buscar a katana,
   // os punhos sem ela) e os duelos no dōjō da residência
@@ -213,11 +213,24 @@ async function main() {
   });
 
   // ---------------- conversas ----------------
+  let ended = quests.isDone('audiencia');
   const conversation = (k) => {
     const def = k.def;
     k.talking = true; player.locked = true; k.read = k.read || new Set();
     ui.openDialog(def); audio.talk();
     const close = () => { ui.closeDialog(); k.talking = false; player.locked = false; };
+    // a audiência com Iwase (com 10 objetivos): o grão da ampulheta
+    const AUD = [
+      'Primeiro a reverência. Mais baixo... as mãos junto ao corpo... Basta. Os peregrinos e o oshi falam de você: um estrangeiro que pergunta tudo e anota tudo.',
+      'Estrangeiros não andam soltos por esta terra. Os holandeses ficam na ilha de Dejima, em Nagasaki, e só sobem a Edo uma vez por ano, vigiados. Você não parece holandês. Não vou perguntar de onde vem: a resposta talvez me obrigasse a escrever um relatório.',
+      'Diga só isto: veio para subir a montanha?',
+      'A montanha recebe todo mundo, mas não perdoa quem sobe sem respeito. Suba devagar, descanse nas estações e desça antes do fim do sétimo mês, quando a trilha fecha. A audiência terminou.',
+    ];
+    const audiencia = (p) => ui.say(AUD[p], [{ label: p === 2 ? 'Sim, vim subir o Fuji.' : p === 3 ? '(Reverência, e sair de costas)' : 'Continuar...', cb: () => {
+      if (p < 3) return audiencia(p + 1);
+      quests.complete('audiencia'); close();
+      if (!ended) { ended = true; setTimeout(showEnding, 900); }
+    } }]);
     const topic = (i, page) => {
       const tp = def.topics[i]; k.read.add(i);
       if (def.objective) quests.complete(def.objective);
@@ -226,6 +239,7 @@ async function main() {
     };
     const menu = (first) => {
       const opts = def.topics.map((tp, i) => ({ label: tp.q, read: k.read.has(i), cb: () => topic(i, 0) }));
+      if (def.id === 'daikan' && quests.finalUnlocked() && !quests.isDone('audiencia')) opts.unshift({ label: 'Venho para a audiência que o senhor pediu.', special: true, cb: () => audiencia(0) });
       if (def.id === 'sensei' && !duels.on) opts.push({ label: 'Quero duelar com os da casa.', special: true, cb: () => { close(); duels.talk(); } }); // (os duelos do dōjō, duelo.js)
       opts.push({ label: 'Até logo.', cb: () => ui.say(def.bye, [{ label: '(Despedir-se com uma reverência)', cb: close }]) });
       ui.say(first ? def.greet : ['O que mais quer saber?', 'Pergunte, viajante.', 'Mais alguma curiosidade?'][Math.floor(Math.random() * 3)], opts);
@@ -271,7 +285,11 @@ async function main() {
     }
     if (act === 'reset') { if (confirm('Apagar o progresso e recomeçar a jornada?')) { quests.reset(); travel.reset(); location.reload(); } }
   });
-  const hints = () => { const h = []; for (const o of OBJECTIVES) { if (quests.isDone(o.id)) continue; const hh = quests.hintFor(o); if (hh) h.push(hh); if (h.length >= 3) break; } return h; };
+  function showEnding() {
+    amp.fim(`Nesta viagem: ${quests.count()} de ${OBJECTIVES.length - 1} objetivos.`);
+    document.getElementById('ending').hidden = false; audio.chime();
+  }
+  const hints = () => { const h = []; for (const o of OBJECTIVES) { if (quests.isDone(o.id) || (o.id === 'audiencia' && !quests.finalUnlocked())) continue; const hh = quests.hintFor(o); if (hh) h.push(hh); if (h.length >= 3) break; } return h; };
 
   // ---------------- nome do lugar ----------------
   const placeName = () => {

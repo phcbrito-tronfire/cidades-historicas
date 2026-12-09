@@ -1,5 +1,5 @@
 // Interface: carregamento, HUD, diário, diálogos, cartão de item, minimapa e mapa grande
-import { OBJECTIVES } from './quests.js';
+import { OBJECTIVES, FINAL_REQ } from './quests.js';
 import { startLoadingScreen } from '../comum/carregando.js';
 import { breath } from '../comum/util.js';
 import { terrainHeight, forestAt, mineAt, STREAMS, STREETS, PLACES, inPlace } from './terrain.js';
@@ -75,13 +75,15 @@ export class UI {
     const ul = $('#j-list');
     ul.innerHTML = '';
     const n = OBJECTIVES.filter((o) => q.isDone(o.id)).length;
-    // mostra os próximos objetivos pendentes
-    const pending = OBJECTIVES.filter((o) => !q.isDone(o.id));
+    // mostra os próximos objetivos pendentes; a audiência com o governador sempre aparece no fim
+    const pending = OBJECTIVES.filter((o) => !q.isDone(o.id) && o.id !== 'governador');
     const show = pending.slice(0, 5);
+    const fin = OBJECTIVES.find((o) => o.id === 'governador'); if (fin && !q.isDone('governador')) show.push(fin);
     for (const o of show) {
       const li = document.createElement('li');
       let text = o.text;
       if (o.id === 'artefatos') text += ` (${q.artifactCount || 0}/${o.count})`;
+      if (o.id === 'governador' && !q.finalUnlocked()) { text += ` — conclua ${FINAL_REQ} objetivos (${q.count()}/${FINAL_REQ})`; li.className = 'locked'; }
       li.textContent = text;
       ul.appendChild(li);
     }

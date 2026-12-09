@@ -46,8 +46,9 @@ export const OBJECTIVES = [
   { id: 'neve_vila', text: 'Ande pela rua da vila coberta de neve, no inverno' },
   { id: 'estacoes', text: 'Passe pelas quatro estações do ano (aperte T)' },
   { id: 'himatsuri', text: 'Veja a festa do fogo à noite, com as tochas acesas na rua' },
+  { id: 'audiencia', text: 'Seja recebido em audiência por Iwase Danjō, o oficial do xogum, na residência' },
 ];
-export const FINAL_REQ = 99;
+export const FINAL_REQ = 10;
 const SAVE = 'cidades-historicas:japao:v1';
 
 export class Quests {
@@ -62,9 +63,9 @@ export class Quests {
     this.load();
   }
   isDone(id) { return !id || this.done.has(id); }
-  count() { return this.done.size; }
-  finalUnlocked() { return false; }
-  hintFor(o) { const v = this.city.spots['npc_' + o.id]; return this.hints[o.id] || (v ? [v.x, v.z] : null); }
+  count() { return [...this.done].filter((d) => d !== 'audiencia').length; }
+  finalUnlocked() { return this.count() >= FINAL_REQ; }
+  hintFor(o) { const v = this.city.spots['npc_' + (o.id === 'audiencia' ? 'daikan' : o.id)]; return this.hints[o.id] || (v ? [v.x, v.z] : null); }
   complete(id) {
     if (this.done.has(id) || !OBJECTIVES.find((x) => x.id === id)) return false;
     this.done.add(id);
@@ -72,6 +73,10 @@ export class Quests {
     this.ui.toast(`Objetivo concluído: ${o.text}`, 'quest');
     this.audio.chime(); this.save(); this.ui.renderObjectives(this);
     this.listeners.forEach((f) => f(id));
+    if (id !== 'audiencia' && this.finalUnlocked() && !this._unlockedMsg) {
+      this._unlockedMsg = true;
+      setTimeout(() => this.ui.toast('Na vila já se fala do estrangeiro que pergunta tudo... O oficial do xogum, Iwase Danjō, manda chamá-lo à residência.', 'royal'), 2500);
+    }
     return true;
   }
   update(dt, t, player) {
@@ -100,6 +105,6 @@ export class Quests {
       if (SE.seen.size >= 4) this.complete('estacoes'); }
   }
   save() { try { localStorage.setItem(SAVE, JSON.stringify({ done: [...this.done] })); } catch (e) { /* sem armazenamento */ } }
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d) d.done.forEach((x) => this.done.add(x)); } catch (e) { /* */ } }
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d) d.done.forEach((x) => this.done.add(x)); if (this.finalUnlocked()) this._unlockedMsg = true; } catch (e) { /* */ } }
   reset() { try { localStorage.removeItem(SAVE); } catch (e) { /* */ } }
 }

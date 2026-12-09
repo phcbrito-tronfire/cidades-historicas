@@ -209,9 +209,35 @@ export const NPCS = [
     bye: 'Vá em paz, e que Nossa Senhora do Pilar o acompanhe pelas ladeiras.',
   },
   {
+    // o governador: mora na casa de campo da Cachoeira do Campo e desce a Vila Rica para despachar; recebe com 10 objetivos (o grão da ampulheta)
+    id: 'barbacena', name: 'Visconde de Barbacena', title: 'Governador e capitão-general das Minas Gerais', objective: 'governador', where: 'gabinete',
+    look: { outfit: 'casaca', coat: 0x1e2a4a, vest: 0xc9a23a, vestPattern: 'kasuri', legs: 0x1e2a4a, stockings: 0xf4f0e6, hair: 'rabicho', hairColor: 0xd8d4cc, skin: 0xe0bea0 },
+    locked: 'O senhor governador mora na Cachoeira do Campo e só desce a Vila Rica para despachar. O secretário anota o seu nome e pede que volte quando for mais conhecido na vila.',
+    greet: 'Luís Antônio Furtado de Mendonça, Visconde de Barbacena, governador e capitão-general das Minas Gerais. Desci da Cachoeira do Campo para despachar, e me disseram que um forasteiro de muito longe pedia para me ver. Fale. Tenho cartas para o Reino que não esperam.',
+    greetDay: Object.fromEntries([10, 11, 12, 13, 14].map((d) => [d, 'Sente-se, e seja breve: a devassa me toma os dias e as noites. Disseram-me que o senhor vem de muito longe. Hoje em dia, quem vem de longe é olhado duas vezes.'])),
+    topics: [
+      { q: 'Por que o senhor mora na Cachoeira do Campo?', a: [
+        'Os governadores têm ali uma casa de campo, a umas três léguas daqui: o ar é mais limpo, há menos poeira de lavra e menos gente à porta pedindo favor. Este Palácio é para o despacho e para as cerimônias.',
+        'Desço quando há o que assinar: sentenças, nomeações, as contas do quinto, as cartas para Lisboa. Que nunca são poucas.'] },
+      { q: 'E a derrama?', days: [1, 2, 3, 4, 5], a: [
+        'Trouxe de Lisboa as instruções do ministro Martinho de Melo e Castro: a capitania deve à Coroa o quinto de muitos anos. Cem arrobas de ouro por ano era a conta combinada, e há anos não se chega perto disso.',
+        'Lançar a derrama é cobrar de uma vez o que falta, de todos, rico e pobre. Sei o que se diz nas ruas. Ainda não decidi o dia.'] },
+      { q: 'Por que o senhor suspendeu a derrama?', days: [6, 7, 8, 9, 10, 11, 12, 13, 14], a: [
+        'Porque um governador às vezes sabe das coisas antes do povo, e às vezes é mais prudente esperar. Não me pergunte mais do que isso.',
+        'O ouro do quinto continua faltando. Mas há coisas que custam mais caro que ouro.'] },
+      { q: 'O que vai acontecer com os presos?', days: [10, 11, 12, 13, 14], a: [
+        'Isso quem decide é a justiça da rainha, não eu. A devassa ouve as testemunhas, junta os papéis, e os autos e os presos vão para o Rio de Janeiro.',
+        'Um conselho, forasteiro: não repita na rua o que ouviu nesta sala. Nem nesta sala o que ouviu na rua.'] },
+      { q: 'O que é aquele mapa na parede?', a: [
+        'A carta da capitania de Minas Gerais. Veja o tamanho: é maior que o Reino de Portugal inteiro. As comarcas, os rios, os registros onde se cobra a passagem do ouro.',
+        'Em Lisboa eu era da Academia das Ciências; gosto de saber o que há debaixo da terra que governo. Ferro, salitre, pedras. Mas aqui todos só querem saber de ouro.'] },
+    ],
+    bye: 'Vá com Deus. E não ande pelas estradas à noite: os tempos andam estranhos.',
+  },
+  {
     id: 'cabo', name: 'Cabo Antônio Ribeiro', title: 'Cabo do Regimento de Cavalaria de Minas', objective: 'c_dragao', where: 'palacio',
     look: { outfit: 'dragao', coat: 0x1f2b52, vest: 0xc9a23a, facing: 0xc9a23a, legs: 0xd8c89a, boots: 0x16100c, hair: 'tricorne', trim: 0xd8b04a, skin: 0xb48662, extras: ['espingarda'] },
-    greet: 'Alto lá. Cabo Antônio Ribeiro, da guarda do Palácio. O senhor governador não recebe sem audiência marcada. Mas conversar pode.',
+    greet: 'Alto lá. Cabo Antônio Ribeiro, da guarda do Palácio. O senhor governador mora na Cachoeira do Campo, a umas três léguas daqui, e só desce para despachar; não recebe sem audiência marcada. Mas conversar pode.',
     greetDay: { 7: 'Dobraram a guarda. Ordem do governador. Não me pergunte por quê, que eu também não sei.', 12: 'Devassa aberta. Estamos revistando casas. Se o senhor tem papel suspeito, queime antes que a gente chegue — não, esquece que eu disse isso.' },
     topics: [
       { q: 'O que fazem os dragões?', a: [
