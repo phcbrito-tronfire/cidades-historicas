@@ -60,8 +60,11 @@ const ART = {
 
 // a ampulheta do viajante (js/comum/ampulheta.js grava a mesma chave): os grãos já ganhos e se a primeira página foi lida
 const AMP_KEY = 'cidades-historicas:ampulheta';
-const ampLer = () => { try { const v = JSON.parse(localStorage.getItem(AMP_KEY) || '{}'); return { graos: Array.isArray(v.graos) ? v.graos : [], primeira: !!v.primeira }; } catch { return { graos: [], primeira: false }; } };
+const ampLer = () => { try { const v = JSON.parse(localStorage.getItem(AMP_KEY) || '{}'); return { graos: Array.isArray(v.graos) ? v.graos : [], primeira: !!v.primeira, prologo: v.prologo || null }; } catch { return { graos: [], primeira: false, prologo: null }; } };
+const ampMarcar = (campos) => { try { localStorage.setItem(AMP_KEY, JSON.stringify({ ...ampLer(), ...campos })); } catch { /* sem espaço: segue */ } };
 const GRAOS = ampLer().graos;
+// quem já começou (viu ou pulou o prólogo, leu a primeira página ou já tem um grão) vai direto às cidades
+const COMECOU = (() => { const v = ampLer(); return !!(v.prologo || v.primeira || v.graos.length); })();
 
 function card(c) {
   const el = document.createElement(c.open ? 'a' : 'div');
@@ -80,7 +83,7 @@ function card(c) {
 const grid = document.getElementById('grid');
 CITIES.forEach((c) => grid.appendChild(card(c)));
 
-// ---- a primeira página do diário do viajante (até o prólogo no museu ficar pronto, a história começa aqui)
+// ---- a primeira página do diário do viajante (no prólogo do museu ela vem ao pegar a ampulheta; aqui, para quem pula o começo)
 const PRIMEIRA = [
   'Não sei se alguém vai ler isto. No meu tempo, quase ninguém lê mais nada; não sobrou o que ler.',
   'Tudo o que se sabia estava guardado em arquivos que se apagaram de uma vez, num único inverno. Sobraram ruínas, nomes soltos e objetos que ninguém sabe explicar.',
@@ -95,10 +98,21 @@ let depois = null;
 const abrirPrimeira = (fn) => { depois = fn; amp.hidden = false; document.body.style.overflow = 'hidden'; };
 document.getElementById('amp-ok').addEventListener('click', () => {
   amp.hidden = true; document.body.style.overflow = '';
-  try { const v = ampLer(); v.primeira = true; localStorage.setItem(AMP_KEY, JSON.stringify(v)); } catch { /* sem espaço: segue */ }
+  ampMarcar({ primeira: true });
   const fn = depois; depois = null; if (fn) fn();
 });
-// na primeira vez, "Escolher destino" ou o cartão de uma cidade abrem antes a primeira página
+// na primeira vez, "Começar" leva ao prólogo no museu; "Pular o começo" e o cartão de uma cidade abrem antes a primeira página
+{ const cta = document.querySelector('.hero a.cta');
+  if (cta && !COMECOU) {
+    cta.textContent = 'Começar'; cta.href = 'museu.html';
+    const p = document.createElement('a'); p.href = '#cidades'; p.className = 'pular'; p.textContent = 'Pular o começo e escolher uma cidade';
+    p.addEventListener('click', (e) => { e.preventDefault(); ampMarcar({ prologo: 'pulou' }); abrirPrimeira(() => document.querySelector('#cidades')?.scrollIntoView({ behavior: 'smooth' })); });
+    cta.after(p);
+  } }
+// depois do começo, a escolha vira as cinco visões da ampulheta
+if (COMECOU) { const h = document.querySelector('#cidades .section-head h2'), p = document.querySelector('#cidades .section-head h2 + p');
+  if (h) h.textContent = 'As cinco visões';
+  if (p) p.textContent = 'Os cinco lugares que a ampulheta mostrou ao viajante. Ela leva a qualquer um deles, em qualquer ordem.'; }
 document.addEventListener('click', (e) => {
   if (ampLer().primeira) return;
   const a = e.target.closest('a.cta[href="#cidades"], a.card.open'); if (!a) return;
@@ -108,7 +122,7 @@ document.addEventListener('click', (e) => {
 // os grãos da ampulheta, debaixo do título da escolha
 { const head = document.querySelector('#cidades .section-head');
   if (head) { const n = GRAOS.length, d = document.createElement('p'); d.className = 'amp-linha';
-    d.innerHTML = `<span class="amp-graos">${['egito', 'atenas', 'roma', 'japao', 'ouropreto'].map((c) => `<i class="${GRAOS.includes(c) ? 'on' : ''}"></i>`).join('')}</span> ${n ? `A ampulheta já deu ${n} de 5 grãos de areia dourada.` : 'A ampulheta dá um grão de areia dourada em cada cidade em que o viajante é recebido por quem governa.'} <a href="#" id="amp-reler">Reler a primeira página</a>`;
+    d.innerHTML = `<span class="amp-graos">${['egito', 'atenas', 'roma', 'japao', 'ouropreto'].map((c) => `<i class="${GRAOS.includes(c) ? 'on' : ''}"></i>`).join('')}</span> ${n >= 5 ? 'O viajante tem os cinco grãos de areia dourada.' : n ? `A ampulheta já deu ${n} de 5 grãos de areia dourada.` : 'A ampulheta dá um grão de areia dourada em cada cidade em que o viajante é recebido por quem governa.'} <a href="#" id="amp-reler">Reler a primeira página</a> <a href="museu.html" id="amp-rever">Rever o começo</a>${n >= 5 ? ' <a href="museu.html?fim=1" id="amp-voltar">Voltar ao museu</a>' : ''}`;
     head.appendChild(d); d.querySelector('#amp-reler').addEventListener('click', (e) => { e.preventDefault(); abrirPrimeira(null); }); } }
 
 // céu: do anoitecer ao dourado, estrelas e poeira dourada flutuando

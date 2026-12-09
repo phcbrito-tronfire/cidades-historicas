@@ -22,13 +22,13 @@ const CSS = `
 `;
 
 // textura de brilho redondo (as partículas de luz)
-function glowTexture() {
+export function glowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.3, 'rgba(255,220,140,0.8)'); g.addColorStop(1, 'rgba(255,180,60,0)');
   x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // textura da coluna: some nas pontas de cima e de baixo, com faixas verticais suaves
-function beamTexture() {
+export function beamTexture() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
   for (let i = 0; i < 64; i++) { const a = 0.35 + 0.65 * Math.pow(Math.sin((i / 64) * Math.PI * 6) * 0.5 + 0.5, 2); x.fillStyle = `rgba(255,${200 + ((i * 7) % 40)},120,${a})`; x.fillRect(i, 0, 1, 128); }
   const m = x.createLinearGradient(0, 0, 0, 128); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.25, 'rgba(0,0,0,0)'); m.addColorStop(0.85, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,0.6)');

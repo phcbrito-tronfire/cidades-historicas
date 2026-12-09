@@ -166,6 +166,38 @@ function buckle(fit, mat, at, w = 0.05, h = 0.04) {
   fit.solid(mat, placeOn(new THREE.ExtrudeGeometry(fr, { depth: 0.004, bevelEnabled: false }).translate(0, 0, 0.006), at), at);
 }
 
+// alisa a camisa da cintura para baixo: a malha original tem dobras amassadas logo acima da barra, que se cruzam e
+// aparecem como lascas e rasgos (mais ainda com a cor lisa das roupas novas, sem a sombra pintada da textura de origem).
+// Suaviza a superfície (laplaciano simples: o pouco que ela encolhe ajuda a entrar na calça) só abaixo de y1, sumindo
+// aos poucos em cima (as dobras de cima ficam); os vértices
+// repetidos nas costuras da textura andam juntos, para não abrir a malha.
+function alisar(me, rootInv, y1, ramp, iters) {
+  const g = me.geometry.clone(), pa = g.attributes.position, idx = g.index, n = pa.count, sk = me.skeleton, si = g.attributes.skinIndex;
+  const toModel = new THREE.Matrix4().multiplyMatrices(rootInv, me.matrixWorld), v = new THREE.Vector3();
+  const bi = si.getComponent(0, 0), A = new THREE.Matrix4().multiplyMatrices(rootInv, sk.bones[bi].matrixWorld).multiply(sk.boneInverses[bi]).multiply(me.bindMatrix), Ai = A.clone().invert();
+  const id = new Int32Array(n), key = new Map(), P = [];
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pa, i); me.applyBoneTransform(i, v); v.applyMatrix4(toModel);
+    const k = Math.round(v.x * 2000) + ',' + Math.round(v.y * 2000) + ',' + Math.round(v.z * 2000);
+    let j = key.get(k); if (j === undefined) { j = P.length / 3; key.set(k, j); P.push(v.x, v.y, v.z); } id[i] = j;
+  }
+  const m = P.length / 3, viz = Array.from({ length: m }, () => new Set());
+  for (let t = 0; t < idx.count; t += 3) { const a = id[idx.getX(t)], b = id[idx.getX(t + 1)], c = id[idx.getX(t + 2)]; viz[a].add(b).add(c); viz[b].add(a).add(c); viz[c].add(a).add(b); }
+  const w = new Float32Array(m); for (let j = 0; j < m; j++) { const y = P[j * 3 + 1]; w[j] = y >= y1 ? 0 : y <= y1 - ramp ? 1 : (y1 - y) / ramp; }
+  let Q = Float32Array.from(P), N = new Float32Array(Q.length);
+  for (let it = 0; it < iters; it++) {
+    const f = 0.5;
+    for (let j = 0; j < m; j++) {
+      if (!w[j] || !viz[j].size) { N[j * 3] = Q[j * 3]; N[j * 3 + 1] = Q[j * 3 + 1]; N[j * 3 + 2] = Q[j * 3 + 2]; continue; }
+      let x = 0, y = 0, z = 0; for (const o of viz[j]) { x += Q[o * 3]; y += Q[o * 3 + 1]; z += Q[o * 3 + 2]; } const c = viz[j].size, k = f * w[j];
+      N[j * 3] = Q[j * 3] + k * (x / c - Q[j * 3]); N[j * 3 + 1] = Q[j * 3 + 1] + k * (y / c - Q[j * 3 + 1]); N[j * 3 + 2] = Q[j * 3 + 2] + k * (z / c - Q[j * 3 + 2]);
+    }
+    [Q, N] = [N, Q];
+  }
+  for (let i = 0; i < n; i++) { const j = id[i]; if (!w[j]) continue; v.set(Q[j * 3], Q[j * 3 + 1], Q[j * 3 + 2]).applyMatrix4(Ai); pa.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); me.geometry = g;
+}
+
 // camisa para dentro da calça: corta a barra abaixo de yCut e aperta o tecido em volta do eixo do quadril logo acima
 // (as malhas vêm quantizadas: a posição "crua" é levada à pose T, mexida e trazida de volta pela mesma transformação)
 function tuck(me, rootInv, yCut, yBlend, k, cx, cz) {
@@ -196,6 +228,7 @@ function dressFuturo(ctx, cores) {
         for (let i = 0; i < W.length; i++) if ((W[i].LeftArm || 0) + (W[i].RightArm || 0) + (W[i].Spine2 || 0) > 0.3) u.setXY(i, u0, v0);
         u.needsUpdate = true; body.geometry = g; } } }
   const by = hips.y;
+  if (shirt) alisar(shirt, ctx.rootInv, by + 0.28, 0.1, 22);
   if (shirt) tuck(shirt, ctx.rootInv, by + 0.01, 0.1, 0.84, hips.x, hips.z);
   const fit = fitterFor(ctx, /Shirt|Pants|Body/), fitP = fitterFor(ctx, /Pants/);
   const canvas = M(0xffffff, { map: clothTex('#7d7462', { weave: 0.1 }), roughness: 0.95 }), leather = M(0xffffff, { map: leatherTex('#3a2a1c'), roughness: 0.65 });
@@ -234,6 +267,7 @@ function dressDrake(ctx, desert) {
         for (let i = 0; i < W.length; i++) if ((W[i].LeftArm || 0) + (W[i].RightArm || 0) + (W[i].Spine2 || 0) > 0.3) u.setXY(i, u0, v0);
         u.needsUpdate = true; body.geometry = g; } } }
   const by = hips.y; // cinto: logo abaixo do cós da calça, com a camisa para dentro
+  if (shirt) alisar(shirt, ctx.rootInv, by + 0.28, 0.1, 22);
   if (shirt) tuck(shirt, ctx.rootInv, by + 0.01, 0.1, 0.84, hips.x, hips.z);
   const fit = fitterFor(ctx, /Shirt|Pants|Body/), fitP = fitterFor(ctx, /Pants/);
   const leather = M(0xffffff, { map: leatherTex(desert ? '#5a3820' : '#4a2c18'), roughness: 0.6 });

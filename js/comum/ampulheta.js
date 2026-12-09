@@ -16,10 +16,12 @@ const KEY = 'cidades-historicas:ampulheta';
 export const CIDADES = ['egito', 'atenas', 'roma', 'japao', 'ouropreto'];
 
 export function lerAmpulheta() {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); return { graos: Array.isArray(s.graos) ? s.graos : [], primeira: !!s.primeira }; }
-  catch { return { graos: [], primeira: false }; }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); return { graos: Array.isArray(s.graos) ? s.graos : [], primeira: !!s.primeira, prologo: s.prologo || null, final: s.final || null }; }
+  catch { return { graos: [], primeira: false, prologo: null, final: null }; }
 }
 function salvar(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* navegador sem espaço: segue sem salvar */ } }
+// grava só os campos dados (o prólogo do museu: prologo 'visto' ou 'pulou', primeira = a primeira página já lida)
+export function marcarAmpulheta(campos) { salvar({ ...lerAmpulheta(), ...campos }); }
 
 // ---- as palavras dele, por cidade
 const TEXTO = {
@@ -108,7 +110,7 @@ const CSS = `
 #btn-home.amp .amp-l { font: 600 0.82rem Cinzel, Georgia, serif; letter-spacing: 0.04em; }
 #btn-home.amp.pulse svg { animation: amp-pulse 1.4s ease 3; }
 @keyframes amp-pulse { 50% { filter: drop-shadow(0 0 10px rgba(255,210,110,1)); transform: scale(1.18); } }
-#amp-pensa { position: fixed; left: 50%; bottom: 19%; transform: translateX(-50%); z-index: 25; pointer-events: none; max-width: min(560px, 86vw);
+#amp-pensa { position: fixed; left: 50%; bottom: 29%; transform: translateX(-50%); z-index: 25; pointer-events: none; max-width: min(560px, 86vw);
   padding: 0.55em 1.1em 0.6em; border-radius: 8px; background: rgba(20, 13, 6, 0.62); color: #fbf0d8; text-align: center;
   font: italic 500 1.32rem/1.35 'Cormorant Garamond', Georgia, serif; text-shadow: 0 1px 2px rgba(0,0,0,0.6);
   opacity: 0; transition: opacity 0.9s ease; }
@@ -122,16 +124,37 @@ const CSS = `
 `;
 
 // a ampulheta desenhada: duas ampolas de vidro numa armação de madeira, com a areia dourada em cima (ela sobe)
-const SVG = `<svg viewBox="0 0 22 30" aria-hidden="true"><rect x="2" y="1" width="18" height="3" rx="1" fill="#6a4524"/><rect x="2" y="26" width="18" height="3" rx="1" fill="#6a4524"/>
+export const SVG = `<svg viewBox="0 0 22 30" aria-hidden="true"><rect x="2" y="1" width="18" height="3" rx="1" fill="#6a4524"/><rect x="2" y="26" width="18" height="3" rx="1" fill="#6a4524"/>
 <path d="M5 4 C5 11 10 13 10 15 C10 17 5 19 5 26 H17 C17 19 12 17 12 15 C12 13 17 11 17 4 Z" fill="rgba(230,240,255,0.22)" stroke="rgba(255,240,210,0.8)" stroke-width="0.9"/>
 <path d="M7 5 C7 9 10.2 11.5 11 13.2 C11.8 11.5 15 9 15 5 Z" fill="#f2c45a"/><path d="M10.6 14 L11.4 14 L11.2 24 L10.8 24 Z" fill="#f6d27a" opacity="0.85"/>
 <path d="M7.5 25.5 C8.5 23.8 13.5 23.8 14.5 25.5 Z" fill="#e8b440" opacity="0.6"/></svg>`;
+
+function injetarCSS() { if (document.getElementById('amp-css')) return; const style = document.createElement('style'); style.id = 'amp-css'; style.textContent = CSS; document.head.appendChild(style); }
+
+// os pensamentos dele: uma frase curta na tela, como quem pensa alto (uma de cada vez, em fila). Também no museu.
+let pensarUnico = null;
+export function pensador() {
+  if (pensarUnico) return pensarUnico; injetarCSS();
+  const pensa = document.createElement('div'); pensa.id = 'amp-pensa'; document.body.appendChild(pensa);
+  const fila = []; let ocupado = false;
+  const proximo = () => {
+    if (ocupado || !fila.length) return; ocupado = true; pensa.textContent = fila.shift(); pensa.classList.add('on');
+    const dur = 4200 + pensa.textContent.length * 45;
+    setTimeout(() => { pensa.classList.remove('on'); setTimeout(() => { ocupado = false; proximo(); }, 1100); }, dur);
+  };
+  pensarUnico = (t) => { fila.push(t); proximo(); };
+  pensarUnico.livre = () => !ocupado && !fila.length; // (nada na tela nem na fila)
+  return pensarUnico;
+}
 
 export function setupAmpulheta({ cidade, quests, player, final }) {
   const T = TEXTO[cidade]; if (!T) return { fim() {}, partir() {}, pensar() {} };
   const st = lerAmpulheta();
   const tem = () => lerAmpulheta().graos.includes(cidade);
-  const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
+  // com os cinco grãos (e o final ainda não visto), a ampulheta vira sozinha e o leva de volta ao museu (js/museu/final.js)
+  const cinco = () => { const s = lerAmpulheta(); return s.graos.length >= 5 && s.final !== 'visto'; };
+  const SOZINHA = 'A ampulheta está virando sozinha...';
+  injetarCSS();
 
   // ---- o ícone no canto
   const home = document.getElementById('btn-home');
@@ -148,14 +171,7 @@ export function setupAmpulheta({ cidade, quests, player, final }) {
   if (final && quests?.isDone?.(final) && !st.graos.includes(cidade)) { st.graos.push(cidade); salvar(st); desenhar(); }
 
   // ---- os pensamentos
-  const pensa = document.createElement('div'); pensa.id = 'amp-pensa'; document.body.appendChild(pensa);
-  const fila = []; let ocupado = false;
-  const proximo = () => {
-    if (ocupado || !fila.length) return; ocupado = true; pensa.textContent = fila.shift(); pensa.classList.add('on');
-    const dur = 4200 + pensa.textContent.length * 45;
-    setTimeout(() => { pensa.classList.remove('on'); setTimeout(() => { ocupado = false; proximo(); }, 1100); }, dur);
-  };
-  const pensar = (t) => { fila.push(t); proximo(); };
+  const pensar = pensador();
   if (quests && typeof quests.complete === 'function') {
     const orig = quests.complete.bind(quests);
     quests.complete = (id, ...rest) => {
@@ -185,15 +201,16 @@ export function setupAmpulheta({ cidade, quests, player, final }) {
   const virar = () => {
     let fl = document.getElementById('amp-flash'); if (!fl) { fl = document.createElement('div'); fl.id = 'amp-flash'; document.body.appendChild(fl); }
     requestAnimationFrame(() => fl.classList.add('on'));
-    setTimeout(() => { location.href = 'index.html#cidades'; }, 900);
+    setTimeout(() => { location.href = cinco() ? 'museu.html?fim=1' : 'index.html#cidades'; }, 900);
   };
   function partir() {
     if (!page.hidden) return;
     const com = tem();
     const ps = com ? paginaPartida() : [`Ainda não vi o bastante ${T.de}. A ampulheta me leva, mas eu volto.`, 'O que já vi fica anotado.'];
+    if (com && cinco()) ps.push(SOZINHA);
     page.innerHTML = `<div class="scroll diario-pagina"><div class="eyebrow">${com ? 'Última página ' + T.em : 'Diário do viajante'}</div>
       <h2>${com ? 'Hora de partir' : 'Virar a ampulheta?'}</h2>${ps.map((p) => `<p class="diario">${p}</p>`).join('')}
-      <button class="gold-btn" data-a="virar">Virar a ampulheta</button><button class="ghost-btn" data-a="ficar">Ficar mais um pouco</button></div>`;
+      <button class="gold-btn" data-a="virar">${com && cinco() ? 'Deixar a ampulheta me levar' : 'Virar a ampulheta'}</button><button class="ghost-btn" data-a="ficar">Ficar mais um pouco</button></div>`;
     page.hidden = false; if (player) { player.locked = true; player.keys?.clear?.(); }
     escondidas = []; for (const el of ['pause', 'ending']) { const e = document.getElementById(el); if (e && !e.hidden) { e.hidden = true; escondidas.push(e); } }
   }
@@ -203,7 +220,7 @@ export function setupAmpulheta({ cidade, quests, player, final }) {
   // os outros caminhos de volta passam pela ampulheta: o menu de pausa, a tela do fim e o cartão de chegada
   for (const a of document.querySelectorAll('#pause a[href^="index.html"], #ending a[href^="index.html"]')) {
     a.textContent = a.closest('#ending') ? '⧗ Virar a ampulheta' : 'Virar a ampulheta (partir)';
-    a.addEventListener('click', (e) => { e.preventDefault(); partir(); });
+    a.addEventListener('click', (e) => { e.preventDefault(); if (a.closest('#ending') && cinco()) virar(); else partir(); }); // (a última página da quinta cidade: ela leva direto)
   }
   { const back = document.querySelector('#intro a.back-link'); if (back) back.textContent = '← Virar a ampulheta e escolher outra cidade'; }
 
@@ -217,7 +234,12 @@ export function setupAmpulheta({ cidade, quests, player, final }) {
     const eb = en.querySelector('.eyebrow'), h = en.querySelector('h2'), tx = document.getElementById('end-text');
     if (eb) eb.textContent = 'Última página ' + T.em;
     if (h) h.textContent = 'Um grão de areia dourada';
-    if (tx) tx.innerHTML = paginaPartida().map((p) => `<span class="diario">${p}</span>`).join('') + (numeros ? `<span class="numeros">${numeros}</span>` : '');
+    if (tx) tx.innerHTML = paginaPartida().map((p) => `<span class="diario">${p}</span>`).join('') + (cinco() ? `<span class="diario">${SOZINHA}</span>` : '') + (numeros ? `<span class="numeros">${numeros}</span>` : '');
+    if (cinco()) { // a quinta cidade: o botão de partir vira o de deixar a ampulheta levar; dá para ficar mais um pouco
+      const a = en.querySelector('a[href^="index.html"]'), c = document.getElementById('btn-continue');
+      if (c) { c.textContent = 'Ficar mais um pouco'; c.className = 'ghost-btn'; }
+      if (a) { a.textContent = '⧗ Deixar a ampulheta me levar'; a.className = 'gold-btn'; if (c) c.before(a); }
+    }
   }
 
   return { fim, partir, pensar, ganhar, tem };
