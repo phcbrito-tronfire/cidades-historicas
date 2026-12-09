@@ -41,7 +41,7 @@ const TEXTO = {
     pensamentos: {
       partenos: 'Colorido. Também nunca me disseram que era colorido.',
       socrates: 'Ele não responde nada. Só pergunta. E eu saio sabendo menos e pensando mais.',
-      calias: 'Barro vermelho, figuras pretas. Cada vaso conta uma história que alguém achou que valia contar.',
+      calias: 'Barro laranja, figuras vermelhas num fundo preto. Cada vaso conta uma história que alguém achou que valia contar.',
       sofocles: 'Milhares de pessoas sentadas na pedra para ouvir uma história. No meu tempo não sobrou uma peça inteira.',
     },
     partida: [

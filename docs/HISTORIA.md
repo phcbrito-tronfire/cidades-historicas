@@ -278,7 +278,7 @@ Os cartões de chegada de hoje ("Você é um explorador que atravessou os sécul
 
 Hoje o diário lista os objetivos. A proposta: os objetivos continuam lá, iguais, e **cada objetivo cumprido ganha uma
 linha dele**, curta, como as de cima ("Provei o pão de Merit. Duro por fora, doce de tâmara por dentro.").
-São cerca de 160 linhas para as cinco cidades, **todas** (escolha do Pedro), escritas cidade por cidade e mostradas a ele.
+São 167 linhas para as cinco cidades, **todas** (escolha do Pedro), escritas cidade por cidade e aprovadas por ele (09/12). Ficam em js/comum/diario.js; o diário do canto mostra os **3 últimos objetivos cumpridos**, riscados, com a linha dele embaixo, antes dos que faltam.
 
 ---
 

@@ -1,4 +1,5 @@
 // Interface: carregamento, HUD, diário, diálogos, cartão de item, minimapa e mapa grande
+import { diarioFeitos } from '../comum/diario.js';
 import { OBJECTIVES, FINAL_REQ } from './quests.js';
 import { startLoadingScreen } from '../comum/carregando.js';
 import { breath } from '../comum/util.js';
@@ -73,6 +74,7 @@ export class UI {
   renderObjectives(q) {
     const ul = $('#j-list');
     ul.innerHTML = '';
+    diarioFeitos('atenas', q, OBJECTIVES, ul); // (os últimos cumpridos, com a linha do viajante)
     const n = OBJECTIVES.filter((o) => q.isDone(o.id)).length;
     // mostra os próximos objetivos pendentes; Péricles sempre aparece no fim
     const pending = OBJECTIVES.filter((o) => !q.isDone(o.id) && o.id !== 'pericles');
