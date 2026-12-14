@@ -7,3 +7,13 @@ assets/mixamo/
 
 # downloads originais e referências (não vão para o site)
 _arquivos/
+
+# segredos: nunca vão para o repositório (ele é público)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore

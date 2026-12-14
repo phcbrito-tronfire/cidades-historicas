@@ -7,7 +7,12 @@ const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 8123;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
+// Quem pode gravar arquivos por aqui: o próprio jogo local e os sites de onde os modelos são trazidos. Sem isso, qualquer
+// página aberta no navegador conseguiria gravar em _arquivos/.
+const GRAVA = /^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/([\w-]+\.)?(mixamo|sketchfab)\.com)$/;
+
 http.createServer((req, res) => {
+  if (req.method === 'POST' && req.headers.origin && !GRAVA.test(req.headers.origin)) { res.writeHead(403); return res.end(); }
   // (testes) POST /__shot?n=nome com o corpo "data:image/...;base64,..." grava _arquivos/shots/nome.png|jpg —
   // imagem do jogo para conferir mesmo com o navegador de teste escondido. Só no servidor local.
   if (req.method === 'POST' && req.url.startsWith('/__shot')) {
@@ -34,13 +39,13 @@ http.createServer((req, res) => {
     return;
   }
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Private-Network': 'true' }); return res.end(); }
-  let p = decodeURIComponent(req.url.split('?')[0]);
+  let p; try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
   if (p.endsWith('/')) p += 'index.html';
   const file = path.join(ROOT, path.normalize(p).replace(/^([/\\])+/, ''));
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+  if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Não encontrado'); }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(data);
   });
-}).listen(PORT, () => console.log(`Cidades Históricas em http://localhost:${PORT}`));
+}).listen(PORT, process.env.HOST || 'localhost', () => console.log(`Cidades Históricas em http://localhost:${PORT}`)); // (só este computador; para testar no celular pela rede: HOST=0.0.0.0)
