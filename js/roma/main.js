@@ -160,7 +160,7 @@ async function main() {
   await step(0.9, 'Acendendo as tochas do ambulacro...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: city.lights });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.42, leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
-  setupAmbiente(sky, PRESETS); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
+  setupAmbiente(sky, PRESETS, { fill: { manha: 1.7 }, env: { manha: 4.8 }, tint: { manha: [0.8, 1.04, 1.1] } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   const quests = new Quests(scene, city, tex.glow, ui, audio);
   const amp = setupAmpulheta({ cidade: 'roma', quests, player, final: 'prefeito' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   const extraLooks = []; // (a roupa de gladiador: entra na lista quando o resto de Roma estiver pronto, logo abaixo)

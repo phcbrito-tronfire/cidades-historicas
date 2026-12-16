@@ -40,7 +40,7 @@ rodadas alternadas; a variação entre rodadas chega a 2 ms).
 | Vila Rica, praça / Pilar / largo | 12,6 / 12,8 / 13,6 | 13,0 / 14,1 / 14,6 |
 | Museu | 12,5 | 14,0 |
 
-Leve e celular: iguais ao original, dentro da variação da medida. O teste automático passou nas cinco cidades nos níveis
+Leve (1366×768) e celular emulado: iguais ao original, dentro da variação da medida. O teste automático passou nas cinco cidades nos níveis
 alto, leve e mínimo (167 verificações em cada).
 
 ## Decisões
@@ -53,7 +53,7 @@ alto, leve e mínimo (167 verificações em cada).
   desceria de nível sempre. Ficou o vigia que já existia (média acima de 32 ms por 4 s).
 - **Pessoas a mais de 80 m:** quem anda na rua já aparecia só até 60 m. O corte das demais ficou em 110 m no alto (55 a 75 m
   nos outros níveis), porque a 80 m ainda se nota alguém sumindo.
-- **Miudezas:** no alto deixa de ser desenhado o que teria menos de 3 pixels na tela. Em Roma são mil desenhos a menos.
+- **Miudezas:** no alto deixa de ser desenhado o que teria menos de 3 pixels na tela. Na Meta Sudans, em Roma, os desenhos por quadro caem pela metade (1691 para 850, com o corte e o LOD).
 - **Versão simples de longe (LOD):** gerada pelo próprio jogo, em segundo plano, com erro de até 1 pixel na distância da
   troca (150 m nos prédios, 90 m nas árvores). Nenhum modelo novo para baixar.
 - **Legendas:** as conversas já são texto. "Ligar e desligar legendas" virou **legendas dos sons**, com o lado de onde vem
