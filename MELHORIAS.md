@@ -1,7 +1,7 @@
-# Melhorias de dezembro de 2026 (ramo `melhorias-2026-12`)
+# Melhorias de dezembro de 2026
 
 Trabalho em oito fases sobre a versão publicada em 14/12/2026 (`d5a650e`, marcada com a etiqueta `original-2026-12-16`).
-Nada disto está no site: para voltar ao original basta ficar no ramo `main`.
+Publicado em 16/12/2026. Para voltar ao original, a etiqueta marca o ponto exato.
 
 Sem bibliotecas novas. Nenhuma função pública mudou de nome (`setQuality` continua valendo, agora como apelido de
 `setPostQuality`). O sistema que desce a qualidade sozinho (`slowWatch`) não foi mexido.
