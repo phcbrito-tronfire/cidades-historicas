@@ -6,6 +6,7 @@ import { getTextures, setAniso, loadPBR, buildPhotoComposites, labelTexture } fr
 import { loadHieroFont } from './hieroglifos.js';
 import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
+import { setupAmbiente } from '../comum/ambiente.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
 import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho.js';
@@ -25,7 +26,7 @@ registerSculptures('assets/models/estatuas/', {
   esfinge_giza: { yaw: Math.PI / 2, rough: 0.88 },
   esfinge_avenida: { rot: [Math.PI, 0, Math.PI], yaw: Math.PI / 2, layer: 3 },
   // fit 'y': o tamanho pedido é a altura (estátuas em pé)
-  anubis: { yaw: Math.PI / 2, rough: 0.45, fit: 'y', tint: [2.4, 2.25, 2.1], env: 1.2 }, // textura muito escura: clareia (granito preto, mas com o entalhe visível)
+  anubis: { yaw: Math.PI / 2, rough: 0.42, fit: 'y', tint: [0.8, 0.76, 0.72], env: 0.9 }, // granito preto polido, com o entalhe visível
   barco: { yaw: Math.PI / 2, rough: 0.85 }, // barquinho de papiro com toldo
   trono: { yaw: Math.PI / 2, rough: 0.4, fit: 'y', keepMetal: true },
   navio: { yaw: Math.PI / 2 },
@@ -38,7 +39,7 @@ import { Actors } from './npcs.js';
 import { Player } from '../comum/player.js';
 import { Quests, OBJECTIVES } from './quests.js';
 import { setupWardrobe } from '../comum/roupas.js';
-import { TimeOfDay } from './sky.js';
+import { TimeOfDay, PRESETS } from './sky.js';
 import { Items } from './items.js';
 import { UI } from './ui.js';
 import { AudioFX } from './audio.js';
@@ -183,7 +184,7 @@ async function main() {
   await step(0.88, 'Acendendo as tochas e afinando as harpas...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water: world.water, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: city.lights });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.22, glow: 0.7, haze: [20, 200, 0.8], leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
-  sky.bakeEnvironments();
+  setupAmbiente(sky, PRESETS, { tint: { manha: [0.64, 1.03, 1.28], tarde: [0.86, 0.99, 1.12] } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   const quests = new Quests(scene, city, city.M.gold, tex.glow, ui, audio);
   const amp = setupAmpulheta({ cidade: 'egito', quests, player, final: 'farao' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   setupWardrobe({ player, city: 'egito', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms) }); // roupas do explorador (V)

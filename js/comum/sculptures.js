@@ -37,6 +37,10 @@ async function loadModel(L, name) {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true;
     o.layers.set(def.layer);
+    // modelos que vieram "sem luz" (unlit) e sem normais: não recebiam sol nem sombra, e a oclusão de ambiente, sem
+    // normal para ler, os pintava de preto puro (os Anúbis da porta do templo de Ptah)
+    if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+    if (o.material.isMeshBasicMaterial) { const b = o.material; o.material = new THREE.MeshStandardMaterial({ name: b.name, map: b.map, color: b.color, side: b.side, transparent: b.transparent, alphaTest: b.alphaTest, opacity: b.opacity, vertexColors: b.vertexColors }); }
     const m = o.material; if (!def.keepMetal) { m.roughness = def.rough; m.metalness = def.metal ?? 0; } m.envMapIntensity = def.env ?? 0.6;
     if (def.tint) m.color.setRGB(...def.tint);
   });

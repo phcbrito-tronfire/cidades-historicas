@@ -7,6 +7,7 @@ const FRAME = { n: 0 };
 import { getTextures, setAniso, loadPBR } from './textures.js';
 import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
+import { setupAmbiente } from '../comum/ambiente.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
 import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho.js';
@@ -28,7 +29,7 @@ import { loadHumanModel } from '../comum/mixamo.js';
 import { Player } from '../comum/player.js';
 import { Quests, OBJECTIVES } from './quests.js';
 import { setupWardrobe } from '../comum/roupas.js';
-import { TimeOfDay } from './sky.js';
+import { TimeOfDay, PRESETS } from './sky.js';
 import { UI } from './ui.js';
 import { AudioFX } from './audio.js';
 import { Health, faint } from '../comum/vida.js';
@@ -137,7 +138,7 @@ async function main() {
   await step(0.9, 'Acendendo as lanternas...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: city.lights });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.5, haze: [40, 420, 0.9], leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
-  sky.bakeEnvironments();
+  setupAmbiente(sky, PRESETS, { windows: 0.42 }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   const quests = new Quests(scene, city, tex.glow, ui, audio);
   const amp = setupAmpulheta({ cidade: 'japao', quests, player, final: 'audiencia' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   const artifacts = new Artifacts(scene, city, ui, audio, () => quests.complete('artefatos'));

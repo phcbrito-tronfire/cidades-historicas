@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
+import { setupAmbiente } from '../comum/ambiente.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho.js';
 import { detectQuality, applyQuality, saveQuality, qualityLabel, prFloor, PROFILE, LEVELS } from '../comum/qualidade.js';
@@ -12,7 +13,7 @@ import { loadHumanModel } from '../comum/mixamo.js';
 import { Player } from '../comum/player.js';
 import { nextFrame } from '../comum/util.js';
 import { setAniso, loadPBR, toTexture } from '../ouropreto/textures.js';
-import { TimeOfDay } from '../ouropreto/sky.js';
+import { TimeOfDay, PRESETS } from '../ouropreto/sky.js';
 import { buildTerrain, buildHorizon, placeName, BOUNDS, PY } from './terreno.js';
 import { buildPalacio } from './palacio.js';
 import { buildSaguao } from './saguao.js';
@@ -106,7 +107,7 @@ async function main() {
   await step(0.9, 'Acertando o céu do Rio...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water: null, materials: palacio.M, torches: [], glowTex: tex.glow, lightsDef: [] });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.45, haze: [40, 420, 0.85], leve: quality !== 'alto' }); sky.apply(sky.state);
-  sky.bakeEnvironments();
+  setupAmbiente(sky, PRESETS); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
 
   ui.setTime('Rio de Janeiro · muito tempo depois');
   const post = await createPost(renderer, scene, camera);

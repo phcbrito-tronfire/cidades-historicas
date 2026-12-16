@@ -10,6 +10,7 @@ const FRAME = { n: 0 };
 import { getTextures, setAniso, loadPBR } from './textures.js';
 import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
+import { setupAmbiente } from '../comum/ambiente.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
 import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho.js';
@@ -33,7 +34,7 @@ import { Artifacts } from './artifacts.js';
 import { Mount } from '../comum/montaria.js';
 import { Quests, OBJECTIVES } from './quests.js';
 import { setupWardrobe } from '../comum/roupas.js';
-import { TimeOfDay } from './sky.js';
+import { TimeOfDay, PRESETS } from './sky.js';
 import { UI } from './ui.js';
 import { AudioFX } from './audio.js';
 import { Health, faint } from '../comum/vida.js';
@@ -127,7 +128,7 @@ async function main() {
   await step(0.9, 'Acendendo as lamparinas...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water: null, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: [] });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.55, haze: [30, 360, 0.9], leve: quality !== 'alto' }); sky.apply(sky.state);
-  sky.bakeEnvironments();
+  setupAmbiente(sky, PRESETS); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   // as velas dos altares (as chamas, sempre acesas) e a luz de dentro das igrejas: duas luzes quentes que vão para a
   // igreja onde o explorador está (o número de luzes nunca muda: trocar a quantidade recompilaria todos os materiais)
   const candles = (() => { const g = new THREE.BufferGeometry(); g.setFromPoints(city.candles); const m = new THREE.PointsMaterial({ map: tex.glow, color: 0xffb860, size: 0.22, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); const p = new THREE.Points(g, m); p.frustumCulled = false; scene.add(p); return p; })();
