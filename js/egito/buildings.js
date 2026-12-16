@@ -328,6 +328,7 @@ export function buildCity(scene, tex) {
   const M = createMaterials(tex);
   const B = new Batcher();
   B.ground = terrainHeight; // bases apoiadas no chão descem até o terreno nos cantos (nada flutuando em declive)
+  const ghost = new Batcher(); // (piloto de realismo: o que avenida.js refaz vai para cá e não é desenhado; as colisões ficam)
   const floors = []; B.onFloor = (r) => floors.push(r); // lajes de piso: o terreno fica por baixo delas
   const out = { torches: [], flags: [], animated: [], exclusions: [], zones: {}, spots: {}, M, lights: [] };
   const plants = out.plants = { sycamores: [], doums: [], shrubs: [], pots: [] }; // (desenhadas junto com a vegetação, em terrain.js)
@@ -420,7 +421,7 @@ export function buildCity(scene, tex) {
     addBox(15, z, 2.6, 2.6, -2, TY + 22);
   }
   // avenida de esfinges
-  for (let x = 24; x < quayX - 4; x += 9) for (const s of [-1, 1]) miniSphinx(B, M, x, TY - 0.05, s * 6.2, s > 0 ? Math.PI / 2 : -Math.PI / 2);
+  for (let x = 24; x < quayX - 4; x += 9) for (const s of [-1, 1]) { const ry = s > 0 ? Math.PI / 2 : -Math.PI / 2, av = tex.avenue && x > 40; miniSphinx(av ? ghost : B, M, x, TY - 0.05, s * 6.2, ry); if (av) (out.pedestals ||= []).push({ x, y: TY - 0.05, z: s * 6.2, ry }); }
 
   // pátio com colunatas
   const wallH = 8;
@@ -925,7 +926,7 @@ export function buildCity(scene, tex) {
         for (let x0 = bx; x0 < bx + BW - 3.5;) {
           let lw = rr(5.5, 8.5); if (bx + BW - (x0 + lw) < 4.5) lw = bx + BW - x0; // (sobra pequena: a última casa estica até a esquina)
           const x1 = x0 + lw, cxx = (x0 + x1) / 2, czz = (z0 + z1) / 2;
-          if (!blockedByExcl(x0, x1, z0, z1) && x1 < riverX(czz) - 56) { const y = G(cxx, czz); if (y > 0.7 && y < 1.6) rowHouse(B, M, x0, x1, z0, z1, row ? 1 : -1, y, out, x0 <= bx + 0.01 && x1 >= bx + BW - 0.01 ? 2 : x0 <= bx + 0.01 ? -1 : x1 >= bx + BW - 0.01 ? 1 : 0); }
+          if (!blockedByExcl(x0, x1, z0, z1) && x1 < riverX(czz) - 56) { const y = G(cxx, czz); if (y > 0.7 && y < 1.6) rowHouse(tex.avenue && z0 === 11 && x0 > 60 ? ghost : B, M, x0, x1, z0, z1, row ? 1 : -1, y, out, x0 <= bx + 0.01 && x1 >= bx + BW - 0.01 ? 2 : x0 <= bx + 0.01 ? -1 : x1 >= bx + BW - 0.01 ? 1 : 0); }
           x0 = x1;
         }
       }

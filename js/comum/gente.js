@@ -66,7 +66,7 @@ export function skirtShader(mat, idx, knee) {
 }
 
 const LINEN = {};
-function clothMaterial(mat, pleats) {
+export function clothMaterial(mat, pleats) {
   const k = pleats ? 'linho_pregas' : 'linho_liso', L = (LINEN[k] ||= { n: tile(`assets/textures/${k}/nor.jpg`, [1, 1]), d: tile(`assets/textures/${k}/diff.jpg`, [1, 1], true) });
   mat.map = L.d; mat.normalMap = L.n; mat.normalScale.set(0.9, 0.9); mat.side = THREE.DoubleSide; mat.metalness = 0; mat.roughness = 0.92; mat.envMapIntensity = 1;
 }

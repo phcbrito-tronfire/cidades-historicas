@@ -38,7 +38,7 @@ registerSculptures('assets/models/estatuas/', {
   anubis_deitado: { rot: [Math.PI / 2, 0, 0], yaw: Math.PI, rough: 0.6, tint: [1.5, 1.45, 1.4] },
 });
 import { Festivals } from './festas.js';
-import { loadAvenue, buildAvenue } from './avenida.js';
+import { loadAvenue, buildAvenue, avenueHeight, loadHouses, buildHouses, loadPlants, buildPlants } from './avenida.js';
 import { loadPeople } from '../comum/gente.js';
 import { loadHumanModel, makeHumanoid, animateHumanoid, playOnce, makeStatue } from '../comum/mixamo.js';
 import { Actors } from './npcs.js';
@@ -58,7 +58,7 @@ import { buildNileRuins } from './ruinas.js';
 import { Health, faint } from '../comum/vida.js';
 import { Mount } from '../comum/montaria.js';
 import { nextFrame, pick, rr, rand } from '../comum/util.js';
-import { groundAt, waterAt } from '../comum/collision.js';
+import { groundAt, waterAt, addBox, setTerrain } from '../comum/collision.js';
 
 const ui = new UI();
 const audio = new AudioFX();
@@ -130,14 +130,16 @@ async function main() {
   { const w = world.water, rb = w.onBeforeRender; w.onBeforeRender = function (...a) { const ev = PROFILE[quality].reflEvery; if (FRAME.n % (FRAME.far ? ev + 1 : ev)) return; rb.apply(this, a); }; } // reflexo a cada 2 quadros (3 longe da água; mais espaçado nos gráficos leves): com a ondulação, não se nota
   const horizon = buildHorizon(scene, tex);
   await step(0.35, 'Erguendo o templo de Ptah e as pirâmides de Gizé...');
-  if (quality === 'alto') try { tex.avenue = await loadAvenue(); } catch (e) { console.warn('Sem o chão detalhado da avenida; segue o comum', e); }
+  if (quality === 'alto' && pbr) try { const [av, hs, pl] = await Promise.all([loadAvenue(), loadHouses(), loadPlants()]); tex.avenue = av; av.houses = hs; av.plants = { ...pl, stone: av.stone, earth: av.earth }; } catch (e) { console.warn('Sem o chão detalhado da avenida; segue o comum', e); }
   const city = buildCity(scene, tex);
-  if (tex.avenue) buildAvenue(scene, tex.avenue, groundHeight);
+  const avenueY = tex.avenue ? avenueHeight(tex.avenue, groundHeight) : null;
+  if (avenueY) { buildAvenue(scene, tex.avenue, groundHeight); setTerrain(avenueY); buildHouses(scene, tex.avenue.houses, { planks: pbr.weathered_planks, ground: avenueY, addBox }); }
   { const n = pressTerrain(world.terrain, city.floors); console.info('lajes de piso:', city.floors.length, '· vértices do chão rebaixados:', n); }
   const ruins = buildNileRuins(scene, city);
   if (city.pool) { const pw = world.calmWater.clone(); pw.transparent = true; pw.opacity = 0.72; pw.color.set(0x2a8a96); pw.depthWrite = false; stillWater(pw, { scale: 0.5, strength: 0.35 }); city.pool.children.forEach((m) => (m.material = pw)); scene.add(city.pool); setPoolWater(city.poolRects); } // (água de verdade: vê-se o fundo de azulejos)
   await step(0.55, 'Plantando palmeiras, papiros e campos de cevada...');
   const veg = buildVegetation(scene, tex, city.exclusions, city.plants);
+  if (tex.avenue) buildPlants(scene, tex.avenue.plants, tex.avenue.houses, { ...veg.avenue, pedestals: city.pedestals || [], ground: avenueY });
   await placeSculptures(scene, city.sculptures);
   for (const st of city.statues) { const o = makeStatue({ h: st.h, painted: st.painted }); o.position.set(st.x, st.y, st.z); o.rotation.y = st.ry; scene.add(o); }
   const flags = makeFlags(scene, city.flags);

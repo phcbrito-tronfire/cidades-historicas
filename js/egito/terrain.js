@@ -390,8 +390,8 @@ export function buildVegetation(scene, tex, exclusions, extra = {}) {
   // palmeiras: três feitios (alta e esguia, média, baixa e curvada), cada uma inclinada e girada do seu jeito, com a
   // copa num tom próprio (antes eram todas a mesma árvore, em fila)
   const kinds = [palmGeometry(9.5, 1.3, 15), palmGeometry(8, 0.9, 13), palmGeometry(6.2, 0.55, 11)];
-  const byKind = [[], [], []];
-  palmPts.forEach((p) => { const k = Math.floor(rand() * 3); byKind[k].push({ x: p.x, y: p.y - 0.1, z: p.z, s: p.s, ry: rand() * Math.PI * 2, rx: rr(-0.06, 0.06), rz: rr(-0.06, 0.06) }); addCircle(p.x, p.z, 0.35 * p.s, -10, p.y + 8); });
+  const byKind = [[], [], []], avenue = { palms: [], pots: [] }, inAv = (p) => tex.avenue && p.x > 8 && p.x < 112 && Math.abs(p.z) < 17; // (piloto de realismo: as da avenida são as de avenida.js)
+  palmPts.forEach((p) => { const k = Math.floor(rand() * 3); (inAv(p) ? avenue.palms : byKind[k]).push({ x: p.x, y: p.y - 0.1, z: p.z, s: p.s, ry: rand() * Math.PI * 2, rx: rr(-0.06, 0.06), rz: rr(-0.06, 0.06) }); addCircle(p.x, p.z, 0.35 * p.s, -10, p.y + 8); });
   kinds.forEach((g, k) => { if (!byKind[k].length) return;
     plantInstances(scene, g.trunk, trunkMat, byKind[k]);
     plantInstances(scene, g.crown, frondMat, byKind[k], { depth: frondDepth, tint: () => [0.14 + rand() * 0.05, 0.3 + rand() * 0.25, 0.75 + rand() * 0.2] });
@@ -500,11 +500,12 @@ export function buildVegetation(scene, tex, exclusions, extra = {}) {
   // palmeirinhas de vaso: as folhas novas saem da terra do vaso (antes a copa grande encolhida ficava torta e enterrada)
   for (const p of extra.pots || []) if (!blocked(p[0], p[1], p[2], 0.4)) potPts2.push(p);
   const potList = potPts2.map(([x, z, y]) => ({ x, y, z, s: 1, ry: rand() * 6 }));
-  plantInstances(scene, kit.pot.geo, kit.pot.mat, potList);
-  plantInstances(scene, kit.pot.plant, kit.pot.plantMat, potList.map((p) => ({ ...p, s: rr(0.85, 1.2) })), { depth: frondDepth });
+  avenue.pots = potList.filter(inAv); const potOld = potList.filter((p) => !inAv(p));
+  plantInstances(scene, kit.pot.geo, kit.pot.mat, potOld);
+  plantInstances(scene, kit.pot.plant, kit.pot.plantMat, potOld.map((p) => ({ ...p, s: rr(0.85, 1.2) })), { depth: frondDepth });
   potList.forEach((p) => addCircle(p.x, p.z, 0.4, -5, p.y + 1.5));
 
-  return { palms: palmPts, wheat };
+  return { palms: palmPts, wheat, avenue };
 }
 
 // Montanhas e escarpas distantes no horizonte (silhuetas enevoadas, deixam o vale do Nilo aberto)
