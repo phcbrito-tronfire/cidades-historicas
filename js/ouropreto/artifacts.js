@@ -122,6 +122,8 @@ export class Artifacts {
   get open() { return !this.card.hidden || !this.col.hidden; }
   showCard(def, fresh) { const c = this.card; c.querySelector('.tag').textContent = fresh ? `Artefato descoberto · ${this.found.size}/${ARTIFACTS.length}` : 'Coleção'; c.querySelector('h2').textContent = def.name; c.querySelector('.era').textContent = def.era; c.querySelector('.st').textContent = def.story; c.querySelector('.mus').textContent = def.museum; c.querySelector('button').textContent = fresh ? 'Guardar na coleção (Enter)' : 'Fechar (Enter)'; c.hidden = false; }
   closeCard() { this.card.hidden = true; }
+  // ficha genérica (as inscrições que se leem com E)
+  showInfo({ tag, name, era, story, foot }) { const c = this.card; c.querySelector('.tag').textContent = tag; c.querySelector('h2').textContent = name; c.querySelector('.era').textContent = era || ''; c.querySelector('.st').textContent = story; c.querySelector('.mus').textContent = foot || ''; c.querySelector('button').textContent = 'Continuar (Enter)'; c.hidden = false; }
   toggleCollection() {
     if (!this.col.hidden) { this.col.hidden = true; return; }
     const cells = ARTIFACTS.map((d, i) => (this.found.has(d.id) ? `<div class="it" data-i="${i}"><b>${d.name}</b>${d.era}</div>` : '<div class="it no"><b>???</b>Ainda não encontrado</div>')).join('');

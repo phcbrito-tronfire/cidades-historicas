@@ -158,3 +158,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 #guia.side { border-color: rgba(185, 162, 255, 0.6); } #guia.side i { background: #b9a2ff; } #guia.side b { color: #ddd0ff; }
 body.touch-on #guia { top: 10px; max-width: 40vw; font-size: 0.85rem; padding: 3px 10px; }
 body.pad-on #prompt kbd:first-of-type::after { content: ' · Ⓧ'; }
+
+/* ---------- missões da cidade, no diário do canto ---------- */
+#j-list li.side-head { margin-top: 8px; padding: 8px 0 2px; border-top: 1px solid var(--line); font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.04em; color: #c9b8ff; }
+#j-list li.side-head::before { content: none !important; }
+#j-list li.side::before { content: '◆' !important; color: #b9a2ff; font-size: 0.8rem; }

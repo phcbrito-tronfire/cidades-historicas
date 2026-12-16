@@ -9,6 +9,7 @@ import { upgradeSky } from '../comum/ceu.js';
 import { setupAmbiente } from '../comum/ambiente.js';
 import { setupWind } from '../comum/vento.js';
 import { setupExtras } from '../comum/extras.js';
+import * as side from './secundarias.js';
 import { setupGround } from '../comum/superficie.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
@@ -224,7 +225,7 @@ async function main() {
   await modelsSettled(); // barcos, peixes, golfinhos... todos em cena antes de compilar (senão travava na beira do mar)
   const wind = setupWind(scene); // folhas, capim e palmeiras ao vento (comum/vento.js)
   setupGround(BOUNDS, [0.6, 0.55, 0.47, 0.75]); // sujeira no pé das paredes (comum/superficie.js)
-  const extras = setupExtras({ city: 'roma', scene, camera, player, ui, quests, audio, health, post, renderer, sky, objectives: OBJECTIVES, finalId: 'prefeito', fight: () => melee.right || arena.running || races.driving }); // opções, controle, 1ª pessoa, bússola e marcador do objetivo (comum/extras.js)
+  const extras = setupExtras({ city: 'roma', scene, camera, player, ui, quests, audio, health, post, renderer, sky, objectives: OBJECTIVES, finalId: 'prefeito', fight: () => melee.right || arena.running || races.driving, artifacts, M: city.M, glowMap: tex.glow, actorsOf: () => actors.key, side }); // opções, controle, 1ª pessoa, bússola e marcador do objetivo (comum/extras.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob;
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
@@ -261,8 +262,9 @@ async function main() {
     };
     const menu = (first) => {
       const opts = def.topics.map((tp, i) => ({ label: tp.q, read: k.read.has(i), cb: () => topic(i, 0) }));
+      opts.unshift(...extras.missions.options(def, () => menu(false))); // (missões secundárias, comum/missoes.js)
       opts.push({ label: 'Até logo.', cb: () => ui.say(def.bye, [{ label: '(Despedir-se)', cb: close }]) });
-      ui.say(first ? def.greet : ['O que mais você quer saber?', 'Pergunte, viajante.', 'Mais alguma curiosidade?'][Math.floor(Math.random() * 3)], opts);
+      ui.say(first ? extras.missions.greet(def, def.greet) : ['O que mais você quer saber?', 'Pergunte, viajante.', 'Mais alguma curiosidade?'][Math.floor(Math.random() * 3)], opts);
     };
     menu(true);
   };

@@ -8,6 +8,7 @@ import { upgradeSky } from '../comum/ceu.js';
 import { setupAmbiente } from '../comum/ambiente.js';
 import { setupWind } from '../comum/vento.js';
 import { setupExtras } from '../comum/extras.js';
+import * as side from './secundarias.js';
 import { setupGround } from '../comum/superficie.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
@@ -230,7 +231,7 @@ async function main() {
   await modelsSettled(); // barcos, peixes, golfinhos... todos em cena antes de compilar (senão travava na beira do mar)
   const wind = setupWind(scene); // folhas, capim e palmeiras ao vento (comum/vento.js)
   setupGround(BOUNDS, [0.7, 0.62, 0.5, 0.6]); // sujeira no pé das paredes (comum/superficie.js)
-  const extras = setupExtras({ city: 'atenas', scene, camera, player, ui, quests, audio, health, post, renderer, sky, objectives: OBJECTIVES, finalId: 'pericles' }); // opções, controle, 1ª pessoa, bússola e marcador do objetivo (comum/extras.js)
+  const extras = setupExtras({ city: 'atenas', scene, camera, player, ui, quests, audio, health, post, renderer, sky, objectives: OBJECTIVES, finalId: 'pericles', artifacts, M: city.M, glowMap: tex.glow, actorsOf: () => actors.key, side }); // opções, controle, 1ª pessoa, bússola e marcador do objetivo (comum/extras.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob; // compila e sobe tudo agora (inclusive o que só aparece à noite): nada trava depois
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
@@ -279,8 +280,9 @@ async function main() {
         } });
       }
       if (def.id === 'glauco' || def.id === 'formiao') opts.push({ label: def.id === 'glauco' ? 'Onde está o seu barco?' : 'Posso subir na Páralos?', cb: () => ui.say(def.id === 'glauco' ? 'Logo ali, na água rasa. Chegue perto dele e aperte E para embarcar; seta para cima rema, para baixo dá ré, e as laterais viram o leme. E de novo para descer.' : 'Pode! Chegue perto do casco, aqui no cais, e aperte E. Com as setas você leva a Páralos pela baía — os 170 remadores obedecem. E para descer quando quiser.', [{ label: 'Voltar às perguntas', cb: () => menu(false) }]) });
+      opts.unshift(...extras.missions.options(def, () => menu(false))); // (missões secundárias, comum/missoes.js)
       opts.push({ label: 'Até logo.', cb: bye });
-      let text = first ? def.greet : pick(['O que mais você quer saber?', 'Pergunte, estrangeiro.', 'Mais alguma curiosidade?']);
+      let text = first ? extras.missions.greet(def, def.greet) : pick(['O que mais você quer saber?', 'Pergunte, estrangeiro.', 'Mais alguma curiosidade?']);
       if (first && def.id === 'mirrina' && player.holding?.food) text = 'Já comendo, é? Então prove também os meus figos! ' + text;
       if (first && def.id === 'demon' && player.holding?.type === 'lanca') text = 'Ei, essa lança é da guarda! ...Tudo bem, segure com cuidado. ' + text;
       ui.say(text, opts);

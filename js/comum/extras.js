@@ -4,10 +4,14 @@
 import { OPT, onOption, optionsPanel, cycleOption } from './opcoes.js';
 import { setupGamepad } from './controle.js';
 import { setupNavigation } from './navegacao.js';
+import { createGameState } from './estado.js';
+import { setupInteractions } from './interacao.js';
+import { setupMissions } from './missoes.js';
 
 const shown = (id) => { const e = document.getElementById(id); return !!e && !e.hidden; };
 
-// g: { city, scene, camera, player, ui, quests, audio, health, post, objectives, finalId, fight }
+// g: { city, scene, camera, player, ui, quests, audio, health, post, objectives, finalId, fight,
+//      artifacts, M (materiais da cidade), glowMap, actorsOf (quem conversa), side: { PLACES, DATA } de js/<cidade>/secundarias.js }
 export function setupExtras(g) {
   const { player, ui, quests } = g, body = document.body.classList;
   const hasMap = !!ui.drawMinimap && !!document.getElementById('minimap');
@@ -29,6 +33,14 @@ export function setupExtras(g) {
   const main = () => (g.objectives || []).filter((o) => !quests.isDone(o.id) && (o.id !== g.finalId || (quests.finalUnlocked || quests.pharaohUnlocked).call(quests)))
     .map((o) => { const h = quests.hintFor(o); return h && { id: o.id, text: o.text, x: h[0], z: h[1] }; }).filter(Boolean);
   const sources = [main];
+  // ---- as escolhas guardadas, as coisas com que se interage e as missões secundárias (estado.js, interacao.js, missoes.js)
+  let state = null, interactions = null, missions = null;
+  if (g.side) {
+    state = createGameState(g.city);
+    interactions = setupInteractions({ ...g, state, places: g.side.PLACES }); interactions.playing = playing;
+    missions = setupMissions({ ...g, state, data: g.side.DATA, interactions });
+    interactions.objects.build(); sources.push(missions.source);
+  }
   const nav = hasMap && quests ? setupNavigation({ ...g, sources }) : null;
 
   // ---- teclas: X visão, Z orientação, N próximo objetivo
@@ -47,7 +59,7 @@ export function setupExtras(g) {
   });
 
   const pad = setupGamepad(player, { ui });
-  const game = { nav, pad, panel, sources, playing, updaters: [], get opt() { return OPT; } };
+  const game = { nav, pad, panel, sources, playing, state, interactions, missions, updaters: interactions ? [interactions.update] : [], get opt() { return OPT; } };
   let last = performance.now(), t = 0;
   const loop = () => {
     requestAnimationFrame(loop);
