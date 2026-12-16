@@ -37,7 +37,9 @@ const SKIRT = /* glsl */`
   float leg = dot( skinWeight, isLeg );
   vec4 wRest = skinWeight * ( 1.0 - isLeg );
   mat4 mRest = getBoneMatrix( skinIndex.x ) * wRest.x + getBoneMatrix( skinIndex.y ) * wRest.y + getBoneMatrix( skinIndex.z ) * wRest.z + getBoneMatrix( skinIndex.w ) * wRest.w;
-  float kn = smoothstep( uKnee + 0.10, uKnee - 0.16, position.y ) * 0.75;
+  // atrás, a panturrilha leva o pano todo, logo abaixo do joelho; na frente ele pende do joelho para baixo
+  float back = smoothstep( 0.05, -0.05, position.z );
+  float kn = mix( smoothstep( uKnee - 0.02, uKnee - 0.30, position.y ) * 0.55, smoothstep( uKnee + 0.10, uKnee - 0.10, position.y ), back );
   mat4 mL = getBoneMatrix( SK_LUP ) * ( 1.0 - kn ) + getBoneMatrix( SK_LLEG ) * kn;
   mat4 mR = getBoneMatrix( SK_RUP ) * ( 1.0 - kn ) + getBoneMatrix( SK_RLEG ) * kn;
   vec3 pH = ( mH * bv ).xyz, pL = ( mL * bv ).xyz, pR = ( mR * bv ).xyz;
@@ -65,6 +67,30 @@ export function skirtShader(mat, idx, knee) {
   return mat;
 }
 
+// a pessoa inteira numa malha só, com a cor em cada ponto: um desenho em vez de quinze, para quem está longe (e para a sombra)
+const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); // (só faz sombra)
+function farMesh(o, idx, knee) {
+  const m = o.material; m.side = THREE.DoubleSide; m.vertexColors = true; m.metalness = 0; skirtShader(m, idx, knee); m.customProgramCacheKey = () => 'longe'; o.receiveShadow = true; o.castShadow = true; o.visible = false;
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, knee); o.customDepthMaterial = d;
+}
+const FAR_TINT = new Map();
+// o tom de pele e de linho de cada um vai na própria cor dos pontos (uv.x diz o que é: pele, linho ou o resto)
+function farGeometry(g, skin, linen) {
+  const k = g.uuid + skin + '/' + linen; if (FAR_TINT.has(k)) return FAR_TINT.get(k);
+  const n = new THREE.BufferGeometry(); for (const a in g.attributes) n.setAttribute(a, g.attributes[a]); n.setIndex(g.index); n.boundingBox = g.boundingBox; n.boundingSphere = g.boundingSphere;
+  const c = g.attributes.color.clone(), uv = g.attributes.uv, A = new THREE.Color(skin || 0xffffff), B = new THREE.Color(linen || 0xffffff);
+  for (let i = 0; i < c.count; i++) { const t = uv.getX(i) < 0.25 ? A : uv.getX(i) < 0.5 ? B : null; if (t) c.setXYZ(i, c.getX(i) * t.r, c.getY(i) * t.g, c.getZ(i) * t.b); }
+  n.setAttribute('color', c); FAR_TINT.set(k, n); return n;
+}
+// perto: as peças todas; a mais de 13 m: só a malha de longe. De 5 a 13 m ela continua ali, sem aparecer, fazendo a sombra de uma vez
+export function personDetail(rig, d2, shadowR2) {
+  const P = (rig.parts ||= (() => { const near = [], props = []; let far = null; rig.root.traverse((o) => { if (!o.isMesh) return; if (o.name === 'Longe') far = o; else if (o.isSkinnedMesh) near.push({ o, s: o.castShadow, hair: /Cilios|Sobrancelha/.test(o.name) }); else props.push(o); }); return { near, props, far, solid: far && far.material, state: '' }; })());
+  if (!P.far) return; const full = d2 < 169, close = d2 < 25, sh = d2 < shadowR2, st = `${+full}${+close}${+sh}${+(d2 < 64)}`; if (st === P.state) return; P.state = st;
+  for (const e of P.near) { e.o.visible = full && (!e.hair || d2 < 64); e.o.castShadow = close && e.s; }
+  P.far.visible = !full || (sh && !close); P.far.material = full ? GHOST : P.solid; P.far.castShadow = sh && !close;
+  for (const o of P.props) if (o.material && !o.isSprite) o.castShadow = sh;
+}
+
 const LINEN = {};
 export function clothMaterial(mat, pleats) {
   const k = pleats ? 'linho_pregas' : 'linho_liso', L = (LINEN[k] ||= { n: tile(`assets/textures/${k}/nor.jpg`, [1, 1]), d: tile(`assets/textures/${k}/diff.jpg`, [1, 1], true) });
@@ -78,19 +104,37 @@ export async function loadPeople(names) {
     sc.traverse((o) => { if (o.isSkinnedMesh) sk = o.skeleton; });
     const idx = {}, pos = {}; sk.bones.forEach((b, i) => { const k = b.name.replace(/^mixamorig\d*:?/, ''); idx[k] = i; pos[k] = new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()); });
     sc.traverse((o) => {
-      if (!o.isSkinnedMesh) return; const m = o.material; o.castShadow = !/Cilios|Sobrancelha|Olhos/.test(o.name); o.receiveShadow = true;
+      if (!o.isSkinnedMesh) return; const m = o.material; if (o.name === 'Longe') { farMesh(o, idx, pos.LeftLeg.y); return; } o.castShadow = !/Cilios|Sobrancelha|Olhos/.test(o.name); o.receiveShadow = true;
       if (m.map) m.map.anisotropy = 8;
       if (o.name === 'Pele') skinMaterial(m);
       if (/^Saia|^Cinto/.test(o.name)) { o.material = m.clone(); }
-      if (/^Saia|^Linho|^Vestido|^Cinto/.test(o.name)) clothMaterial(o.material, /Pregas/.test(o.name));
+      if ((/^Saia|^Linho|^Vestido|^Cinto/.test(o.name) && !/Couro|Leopardo/.test(m.name)) || m.name === 'PanoTouca') clothMaterial(o.material, /Pregas/.test(o.name));
       if (/^Saia/.test(o.name)) { skirtShader(o.material, idx, pos.LeftLeg.y); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, pos.LeftLeg.y); o.customDepthMaterial = d; o.userData.depth = d; }
     });
     PEOPLE[n] = sc;
   }));
+  shareSkin();
 }
 export const hasPerson = (n) => !!PEOPLE[n];
-export function personModel(n) {
+// as fotos de relevo e brilho da pele são as mesmas para todos: só um arquivo as leva, e os outros as tomam emprestadas
+function shareSkin() {
+  const src = Object.values(PEOPLE).map((sc) => sc.getObjectByName('Pele')?.material).find((m) => m && m.normalMap); if (!src) return;
+  for (const sc of Object.values(PEOPLE)) { const m = sc.getObjectByName('Pele')?.material; if (m && !m.normalMap) { m.normalMap = src.normalMap; m.roughnessMap = src.roughnessMap; m.metalnessMap = src.metalnessMap; m.roughness = src.roughness; m.needsUpdate = true; } }
+}
+// a mesma pessoa com outro tom de pele e de linho (o material é repartido entre os que têm o mesmo tom)
+const TINTED = new Map();
+function tinted(mat, color, key) {
+  const k = mat.uuid + key; if (TINTED.has(k)) return TINTED.get(k);
+  const m = mat.clone(); m.color.copy(mat.color).multiply(new THREE.Color(color)); m.defines = { ...mat.defines }; m.onBeforeCompile = mat.onBeforeCompile; m.customProgramCacheKey = mat.customProgramCacheKey; TINTED.set(k, m); return m;
+}
+export function personModel(n, skin, linen) {
   const model = SkeletonUtils.clone(PEOPLE[n]);
-  model.traverse((o) => { if (o.isSkinnedMesh && /^Saia/.test(o.name)) { let src = null; PEOPLE[n].traverse((q) => { if (q.name === o.name) src = q; }); o.customDepthMaterial = src.customDepthMaterial; } });
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    if (o.name === 'Longe') { o.customDepthMaterial = PEOPLE[n].getObjectByName('Longe').customDepthMaterial; if (skin || linen) o.geometry = farGeometry(o.geometry, skin, linen); return; }
+    if (/^Saia/.test(o.name)) o.customDepthMaterial = PEOPLE[n].getObjectByName(o.name)?.customDepthMaterial;
+    if (skin && o.name === 'Pele') o.material = tinted(o.material, skin, skin);
+    if (linen && o.material.name !== 'CintoCor' && o.material.name !== 'Leopardo' && /^Saia|^Cinto/.test(o.name)) o.material = tinted(o.material, linen, linen);
+  });
   return model;
 }

@@ -41,6 +41,7 @@ import { Festivals } from './festas.js';
 import { loadAvenue, buildAvenue, avenueHeight, loadHouses, buildHouses, loadPlants, buildPlants } from './avenida.js';
 import { loadCity, dressGround } from './cidade_alta.js';
 import { loadPeople } from '../comum/gente.js';
+import { CAST, cast } from './elenco.js';
 import { loadHumanModel, makeHumanoid, animateHumanoid, playOnce, makeStatue } from '../comum/mixamo.js';
 import { Actors } from './npcs.js';
 import { Player } from '../comum/player.js';
@@ -161,7 +162,7 @@ async function main() {
   });
 
   await step(0.68, 'Chamando o povo de Mênfis...');
-  if (quality === 'alto') try { await loadPeople(['escriba', 'mulher', 'trabalhador']); } catch (e) { console.warn('Sem as pessoas detalhadas; seguem as comuns', e); } // (piloto: avenida das esfinges)
+  if (quality === 'alto') try { await loadPeople(CAST); } catch (e) { console.warn('Sem as pessoas detalhadas; seguem as comuns', e); } // (piloto: avenida das esfinges)
   const actors = new Actors(scene, city);
   actors.camera = camera;
   actors.spawnKeyNPCs();
@@ -660,7 +661,7 @@ function makeBoats(scene, city) {
       }
     });
     for (let i = 0; i < crew; i++) {
-      const r = makeHumanoid({ outfit: 'worker', hair: pick(['short', 'khat', 'bald']), collar: null });
+      const r = makeHumanoid(cast({ outfit: 'worker', hair: pick(['short', 'khat', 'bald']), collar: null }));
       r.root.position.set(-1 + i * 1.6, DECK, (i % 2 ? -0.6 : 0.6)); r.root.rotation.y = Math.PI / 2 * (i % 2 ? 1 : -1);
       g.add(r.root); people.push(r);
     }

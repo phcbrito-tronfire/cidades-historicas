@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { makeBird } from '../comum/animals.js';
 import { makeAnimal, animateAnimal } from '../comum/animals.js';
 import { makeHumanoid, animateHumanoid, rigDetail } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { NPCS, VILLAGER_LINES, SOLDIER_LINES, WORKER_LINES, FARMER_LINES, CHILD_LINES } from './dialogues.js';
 import { groundAt, moveWithCollision, terrainAt, waterAt, dryAt, blocked } from '../comum/collision.js';
 import { riverX, terrainHeight } from './terrain.js';
@@ -29,7 +30,7 @@ export class Actors {
   }
 
   addHuman(look, x, z, ry = 0, y) {
-    const rig = makeHumanoid(look);
+    const rig = makeHumanoid(cast(look));
     // o piso é procurado a partir da superfície da água (cais e plataformas sobre o rio ou o mar ficam ao alcance)
     const pos = new V3(x, y ?? groundAt(x, z, Math.max(terrainAt(x, z), waterAt(x, z)) + 1.6), z);
     rig.root.position.copy(pos);
@@ -131,7 +132,7 @@ export class Actors {
         const look = looks();
         if (region === 'avenida' && i < 2) Object.assign(look, i ? { person: 'trabalhador', extras: [] } : { person: 'mulher', female: true, scale: 0.95, extras: [] }); // (piloto de realismo, só no gráfico alto)
         const h = this.addHuman(look, p.x, p.z, rand() * 6);
-        this.agents.push({ ...h, kind: 'villager', region: regions[region], speed: rr(1.0, 1.5), wait: rr(0, 4), lines: VILLAGER_LINES, mode: 'idle', carrying: look.extras && look.extras.length });
+        this.agents.push({ ...h, kind: 'villager', region: regions[region], speed: rr(1.0, 1.5) * (h.rig.stride ? 0.72 : 1), wait: rr(0, 4), lines: VILLAGER_LINES, mode: 'idle', carrying: look.extras && look.extras.length });
       }
     };
     villager('norte', 7); villager('sul', 6); villager('avenida', 4); villager('mercado', 6); villager('patio', 2);
@@ -249,7 +250,7 @@ export class Actors {
     rig._acc = (rig._acc || 0) + dt;
     const p = rig.root.position;
     const d2 = (p.x - this.pp.x) ** 2 + (p.z - this.pp.z) ** 2;
-    castsShadow(rig.root, d2 < (this.shadowR ?? 40) ** 2); rigDetail(rig, d2); // (sombra só de quem está perto; cílios só bem de perto)
+    if (!rig.person) castsShadow(rig.root, d2 < (this.shadowR ?? 40) ** 2); rigDetail(rig, d2, (this.shadowR ?? 40) ** 2); // (sombra só de quem está perto; cílios só bem de perto)
     let every = 0;
     if (this.camera) {
       this._s.center.set(p.x, p.y + 0.95, p.z); this._s.radius = 1.6;

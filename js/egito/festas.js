@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { makeCrowd } from '../comum/plateia.js';
 import { makeHumanoid, animateHumanoid } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { creature } from '../comum/fauna.js';
 import { groundAt, terrainAt } from '../comum/collision.js';
 import { rr, rand, angleLerp } from '../comum/util.js';
@@ -55,7 +56,7 @@ export class Festivals {
       for (const s of [-1, 1]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 5.6, 6), wood); pole.rotation.z = Math.PI / 2; pole.position.set(0, -0.25, s * 0.75); bark.add(pole); }
       bark.traverse((o) => { if (o.isMesh) o.castShadow = true; }); bark.visible = false; scene.add(bark); }
     this.bark = bark;
-    const priest = () => { const r = makeHumanoid({ outfit: 'longkilt', hair: 'bald', collar: null }); r.root.visible = false; scene.add(r.root); return r; };
+    const priest = () => { const r = makeHumanoid(cast({ outfit: 'longkilt', hair: 'bald', collar: null })); r.root.visible = false; scene.add(r.root); return r; };
     this.bearers = []; for (let i = 0; i < 8; i++) this.bearers.push({ r: priest(), lx: -1.8 + (i % 4) * 1.2, lz: i < 4 ? -0.75 : 0.75 });
     this.leaders = []; for (let i = 0; i < 6; i++) this.leaders.push({ r: priest(), off: 6 + i * 1.6, side: i % 2 ? 0.8 : -0.8 }); // vão na frente, com incenso
     // Ápis

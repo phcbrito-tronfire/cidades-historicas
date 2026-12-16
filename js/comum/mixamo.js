@@ -11,7 +11,8 @@ import { rr, rand, pick, ver } from './util.js';
 import { mergeSiblings } from './merge.js';
 import { dress, graftHead, LOOKS, dressMinas } from './roupas.js';
 import { clothTex } from './vestir.js';
-import { hasPerson, personModel } from './gente.js';
+import { hasPerson, personModel, personDetail } from './gente.js';
+import { giveProps } from './gente_objetos.js';
 
 const BASES = {};
 export const _BASES = BASES; // (depuração)
@@ -340,19 +341,26 @@ function meshAt(geo, mat, x, y, z, rot) {
 }
 
 // gente de verdade (comum/gente.js, só no gráfico alto): devolve a mesma estrutura do makeHumanoid, com as mesmas animações
+const PERSON_H = (model) => { let h = 1.7; model.traverse((n) => { if (n.name === 'Pele' && n.isSkinnedMesh) { n.geometry.boundingBox || n.geometry.computeBoundingBox(); h = n.geometry.boundingBox.max.y; } }); return h; };
 function makePerson(o) {
-  const root = new THREE.Group(), model = personModel(o.person), bones = {}; root.add(model); model.updateMatrixWorld(true);
+  const root = new THREE.Group(), model = personModel(o.person, o.tint, o.linenTint), bones = {}; root.add(model); model.updateMatrixWorld(true);
   model.traverse((n) => { if (n.isBone) bones[n.name.replace(/^mixamorig\d*:?/, '')] = n; });
   const hand = (side, dx, rz) => { const g = new THREE.Group(), b = bones[side + 'Hand']; if (!b) return g;
     g.position.setFromMatrixPosition(b.matrixWorld).add(new THREE.Vector3(dx, -0.01, 0.02)); g.rotation.z = rz; g.updateMatrixWorld(); g.applyMatrix4(b.matrixWorld.clone().invert()); b.add(g); return g; };
   const handR = hand('Right', -0.07, -Math.PI / 2), handL = hand('Left', 0.07, Math.PI / 2);
-  for (const e of o.extras || []) if (e === 'scroll') handL.add(meshAt(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 12), m(0xd8c79a, { roughness: 0.95 }), 0, 0, 0.03, [0, 0, Math.PI / 2]));
-  root.scale.setScalar(o.scale || 1);
+  // (o alto da cabeça, no espaço do modelo em pé: onde vão o cesto e o jarro)
+  let top = 1.7; model.traverse((n) => { if (n.isSkinnedMesh && n.name === 'Pele') { n.geometry.boundingBox || n.geometry.computeBoundingBox(); top = n.geometry.boundingBox.max.y; } });
+  const wig = model.getObjectByName('Peruca') || model.getObjectByName('Touca'); if (wig) { wig.geometry.boundingBox || wig.geometry.computeBoundingBox(); top = Math.max(top, wig.geometry.boundingBox.max.y); }
+  const place = (bone, obj, pos, rot = [0, 0, 0]) => { const b = bones[bone]; if (!b) return; obj.position.set(...pos); obj.rotation.set(...rot); obj.updateMatrix(); obj.matrix.premultiply(b.matrixWorld.clone().invert()).decompose(obj.position, obj.quaternion, obj.scale); obj.traverse((c) => { if (c.isMesh) c.castShadow = true; }); b.add(obj); };
+  // (o meio da cabeça: o cesto vai equilibrado sobre ela, não sobre a testa)
+  let mid = 0; { const p = (wig || model.getObjectByName('Pele')).geometry.attributes.position; let a = 9, b = -9; for (let i = 0; i < p.count; i++) if (p.getY(i) > top - 0.09) { a = Math.min(a, p.getZ(i)); b = Math.max(b, p.getZ(i)); } mid = (a + b) / 2; }
+  giveProps(o.extras, { handR, handL, place, top, mid });
+  root.scale.setScalar(o.scale || (o.height ? o.height / PERSON_H(model) : 1));
   model.traverse((n) => { if (n.isSkinnedMesh) { n.frustumCulled = true; n.boundingSphere = BODY_SPHERE; } });
   root.traverse((n) => { n.layers.set(2); n.layers.enable(0); }); // (na camada 0 também: entram na sombra de contato, senão a do chão de trás aparecia por cima da roupa)
   const mixer = new THREE.AnimationMixer(model), actions = {};
   const act = (name) => { name = ALIAS[name] || name; if (!actions[name]) { const c = CLIPS[name]; if (!c) return null; actions[name] = mixer.clipAction(c); } return actions[name]; };
-  return { root, model, mixer, act, handR, handL, armR: { hand: handR }, bones, tail: null, skirt: null, holding: false, pose: o.pose || null, walkClip: o.female ? 'andar_f' : 'andar', once: null, person: o.person };
+  return { root, model, mixer, act, handR, handL, armR: { hand: handR }, bones, tail: null, skirt: null, holding: false, pose: o.pose || null, walkClip: o.female ? 'andar_f' : 'andar', once: null, person: o.person, stride: o.female || o.person === 'sacerdote' ? 0.6 : 0 };
 }
 
 export function makeHumanoid(o = {}) {
@@ -1165,7 +1173,7 @@ export function animateHumanoid(r, dt, speed, mode, t) {
     for (const l of moving) { const nm = l.name === 'andar' ? r.walkClip : l.name; const d = r.act(nm).getClip().duration; stride += r.w[nm] * l.speed * d; wsum += r.w[nm]; }
     stride /= wsum || 1;
     const vTop = LOCO[LOCO.length - 1].speed * 1.4, vEff = Math.sign(speed) * Math.min(Math.abs(speed), vTop); // (cadência humana: no máximo 1,4 vez o laço mais rápido)
-    r.locoPhase = ((r.locoPhase ?? Math.random()) + (dt * vEff) / Math.max(0.3, stride) + 10) % 1;
+    r.locoPhase = ((r.locoPhase ?? Math.random()) + (dt * vEff) / Math.max(0.3, stride * (r.stride ? r.stride + 0.08 : 1)) + 10) % 1; // (passada curta: mais passos para o mesmo chão)
   }
   for (const n in r.w) {
     const a = r.act(n); if (!a) continue;
@@ -1179,6 +1187,24 @@ export function animateHumanoid(r, dt, speed, mode, t) {
     else if (!isOnce) a.timeScale = n === 'nadar' ? Math.max(0.6, Math.min(3, Math.abs(speed) * 0.8)) : 1; // ritmo da braçada acompanha a velocidade (~1,1 m por braçada)
   }
   r.mixer.update(dt);
+  if (r.stride && moving.length) shortStride(r, moving.reduce((q, l) => q + (r.w[l.name === 'andar' ? r.walkClip : l.name] || 0), 0) / (sum || 1));
+}
+// o vestido comprido e justo não deixa abrir a passada: as pernas balançam menos em torno do meio do passo,
+// e o corpo desce o que for preciso para o pé continuar tocando o chão
+const LEGS = ['LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg'], _mid = {}, _qa = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _va = new THREE.Vector3(), _vb = new THREE.Vector3();
+function midStride(clip) {
+  if (_mid[clip.name]) return _mid[clip.name]; const M = (_mid[clip.name] = {});
+  for (const t of clip.tracks) { const m = /([A-Za-z]+)\.quaternion$/.exec(t.name), b = m && m[1].replace(/^mixamorig\d*/, ''); if (!LEGS.includes(b)) continue;
+    const q = new THREE.Vector4(), v = t.values, o = new THREE.Vector4(v[0], v[1], v[2], v[3]); for (let i = 0; i < v.length; i += 4) { const p = new THREE.Vector4(v[i], v[i + 1], v[i + 2], v[i + 3]); if (p.dot(o) < 0) p.negate(); q.add(p); } q.normalize(); M[b] = new THREE.Quaternion(q.x, q.y, q.z, q.w); }
+  return M;
+}
+function footLow(r) { // altura do pé mais baixo, a partir do quadril
+  let y = 9; for (const S of ['Left', 'Right']) { const u = r.bones[S + 'UpLeg'], l = r.bones[S + 'Leg'], f = r.bones[S + 'Foot']; if (!f) return 0; _va.copy(f.position).applyQuaternion(l.quaternion).add(l.position).applyQuaternion(u.quaternion).add(u.position).applyQuaternion(r.bones.Hips.quaternion); y = Math.min(y, _va.y); } return y;
+}
+function shortStride(r, w) {
+  const c = r.act(r.walkClip); if (!c || w < 0.01) return; const M = midStride(c.getClip()), k = (1 - r.stride) * w, a = footLow(r);
+  for (const n of LEGS) if (M[n] && r.bones[n]) { _qa.copy(M[n]); r.bones[n].quaternion.slerp(_qa, k); }
+  r.bones.Hips.position.y += a - footLow(r);
 }
 
 // Estátua: corpo congelado em pé, em granito escuro (ou pintado), com ouro
@@ -1351,8 +1377,9 @@ function lodGeometry(g) {
   if (g.boundingSphere) ng.boundingSphere = g.boundingSphere; ng.boundingBox = g.boundingBox;
   _lod.set(g, ng); return ng;
 }
-export function rigDetail(rig, d2) {
-  const near = d2 < 64, far = d2 > 14 * 14 && !rig.person, ud = rig.root.userData;
+export function rigDetail(rig, d2, shadowR2 = 1600) {
+  if (rig.person) { personDetail(rig, d2, shadowR2); return; }
+  const near = d2 < 64, far = d2 > 14 * 14, ud = rig.root.userData;
   if (!ud.parts) { ud.parts = []; ud.lashes = []; rig.root.traverse((o) => { if (!o.isSkinnedMesh) return; if (/eyelash|eyebrow|Cilios|Sobrancelha/i.test(o.name)) ud.lashes.push(o); else ud.parts.push({ o, hi: o.geometry }); }); }
   if (ud.near !== near) { ud.near = near; for (const o of ud.lashes) o.visible = near; }
   if (ud.far !== far) { ud.far = far; for (const e of ud.parts) { if (e.o.geometry !== e.hi && e.o.geometry !== _lod.get(e.hi)) e.hi = e.o.geometry; e.o.geometry = far ? lodGeometry(e.hi) : e.hi; } } // (se a roupa trocou de malha, a nova vira a de perto)
