@@ -1,14 +1,13 @@
 // Versão simples das peças pesadas quando estão longe (LOD): quadras de prédios, estátuas e grupos de árvores. Ninguém
 // modela nada: um trabalhador em segundo plano (Web Worker) junta os vértices que, daquela distância, cairiam no mesmo
-// pixel e meio, e devolve só a lista de triângulos que sobra. Os vértices são os mesmos da peça original (nada é copiado
-// na placa de vídeo) e a troca é só de geometry, com folga para não ficar indo e voltando. Como a cena é desenhada várias
+// pixel, e devolve só os vértices e triângulos que sobram. A troca é só de geometry, com folga para não ficar indo
+// e voltando. Como a cena é desenhada várias
 // vezes por quadro (sombra, oclusão, reflexo), cada triângulo poupado conta três ou quatro vezes.
 import * as THREE from 'three';
 
-const PX = 1.4; // erro máximo na tela, em pixels de uma tela de 1080 linhas
+const PX = 1.0; // erro máximo na tela, em pixels de uma tela de 1080 linhas
 
-// roda no trabalhador: agrupa por célula (posição), direção da face e textura; em cada célula os vértices escolhidos são
-// os mais perto do mesmo ponto, para não abrir frestas. card: folhagem de cartões — aí o que se corta são cartões inteiros
+// roda no trabalhador: agrupa por célula (posição), direção da face e textura. card: folhagem de cartões — aí o que se corta são cartões inteiros
 function work() {
   const find = (p, a) => { while (p[a] !== a) { p[a] = p[p[a]]; a = p[a]; } return a; };
   self.onmessage = ({ data: { id, pos, nor, uv, col, idx, cell, card } }) => {
@@ -27,23 +26,24 @@ function work() {
       for (let i = 0; i < tri; i += 3) if (keep(find(par, at(i)))) out.push(at(i), at(i + 1), at(i + 2));
       const index = new Uint32Array(out); self.postMessage({ id, index, pos: p2 }, [index.buffer, p2.buffer]); return;
     }
-    const inv = 1 / cell, rep = new Map(), groups = new Map(), map = new Uint32Array(n);
+    const inv = 1 / cell, rep = new Map(), groups = new Map(), map = new Uint32Array(n), at0 = new Uint32Array(n);
     for (let i = 0; i < n; i++) {
       const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], c = Math.round(x * inv) * 73856093 + Math.round(y * inv) * 19349663 * 4096 + Math.round(z * inv) * 83492791;
       let r = rep.get(c); if (r === undefined) rep.set(c, (r = i));
       let k = c * 7; if (nor) k += (Math.round(nor[i * 3] * 1.5) + 2) * 25 + (Math.round(nor[i * 3 + 1] * 1.5) + 2) * 5 + Math.round(nor[i * 3 + 2] * 1.5) + 2;
       const u = (uv ? Math.round(uv[i * 2] * 0.5) * 31 + Math.round(uv[i * 2 + 1] * 0.5) : 0) + (col ? Math.round(col[i * 3] * 4) * 7001 + Math.round(col[i * 3 + 1] * 4) * 9001 : 0), key = k + ':' + u;
-      const d = (x - pos[r * 3]) ** 2 + (y - pos[r * 3 + 1]) ** 2 + (z - pos[r * 3 + 2]) ** 2, g = groups.get(key);
-      if (!g) groups.set(key, { v: i, d, all: [i] }); else { g.all.push(i); if (d < g.d) { g.d = d; g.v = i; } }
+      const g = groups.get(key); if (g === undefined) { groups.set(key, i); map[i] = i; } else map[i] = g; at0[i] = r;
     }
-    for (const g of groups.values()) for (const i of g.all) map[i] = g.v;
-    const same = (a, b) => pos[a * 3] === pos[b * 3] && pos[a * 3 + 1] === pos[b * 3 + 1] && pos[a * 3 + 2] === pos[b * 3 + 2];
-    for (let i = 0; i < tri; i += 3) { const a = map[at(i)], b = map[at(i + 1)], c = map[at(i + 2)]; if (a !== b && b !== c && a !== c && !same(a, b) && !same(b, c) && !same(a, c)) out.push(a, b, c); }
-    const index = new Uint32Array(out); self.postMessage({ id, index }, [index.buffer]);
+    // todos os vértices de uma célula vão para o mesmo ponto exato: é o que não deixa abrir fresta entre as faces
+    const ids = [], num = new Int32Array(n).fill(-1), put = (v) => { if (num[v] < 0) { num[v] = ids.length; ids.push(v); } return num[v]; };
+    for (let i = 0; i < tri; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2), A = at0[a], B = at0[b], D = at0[c]; if (A !== B && B !== D && A !== D) out.push(put(map[a]), put(map[b]), put(map[c])); }
+    const p2 = new Float32Array(ids.length * 3); ids.forEach((v, i) => { const r = at0[v] * 3; p2[i * 3] = pos[r]; p2[i * 3 + 1] = pos[r + 1]; p2[i * 3 + 2] = pos[r + 2]; });
+    const use = new Uint32Array(ids), index = new Uint32Array(out); self.postMessage({ id, index, pos: p2, use }, [index.buffer, p2.buffer, use.buffer]);
   };
 }
 
 const flat = (a) => { if (!a) return null; if (!a.isInterleavedBufferAttribute && a.array instanceof Float32Array) return a.array.slice(); const n = a.count, k = a.itemSize, o = new Float32Array(n * k); for (let i = 0; i < n; i++) { o[i * k] = a.getX(i); o[i * k + 1] = a.getY(i); if (k > 2) o[i * k + 2] = a.getZ(i); } return o; };
+const gather = (a, ids) => { const k = a.itemSize, T = a.isInterleavedBufferAttribute ? a.data.array.constructor : a.array.constructor, src = a.isInterleavedBufferAttribute ? a.data.array : a.array, step = a.isInterleavedBufferAttribute ? a.data.stride : k, off = a.offset || 0, o = new T(ids.length * k); for (let i = 0; i < ids.length; i++) for (let c = 0; c < k; c++) o[i * k + c] = src[ids[i] * step + off + c]; return new THREE.BufferAttribute(o, k, a.normalized); };
 const trisOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
 export function setupLod(scene, camera, skip) {
@@ -59,7 +59,7 @@ export function setupLod(scene, camera, skip) {
       if (!g.boundingSphere) g.computeBoundingSphere(); if (inst && !o.boundingSphere) o.computeBoundingSphere();
       const scale = o.matrixWorld.getMaxScaleOnAxis(), s = inst ? scale * new THREE.Matrix4().fromArray(o.instanceMatrix.array, 0).getMaxScaleOnAxis() : scale, r = (inst ? o.boundingSphere : g.boundingSphere).radius * scale;
       if (r > (inst ? 260 : 160)) return; // (o chão e o horizonte não entram: a câmera está sempre em cima deles)
-      const far = inst ? 90 : 150, cell = (PX * far * tan) / 1080 / s; // a célula vale pixel e meio na distância da troca
+      const far = inst ? 90 : 150, cell = (PX * far * tan) / 1080 / s; // a célula vale um pixel na distância da troca
       const job = jobs.get(g) || { g, cell, card: inst && m.alphaTest > 0, t, w: 0, low: null }; job.cell = Math.min(job.cell, cell); job.w += t * (inst ? o.count : 1); jobs.set(g, job); list.push({ o, job, far, r, hi: g, isLow: false });
     });
     queue = [...jobs.values()].filter((j) => !j.low && !j.done).sort((a, b) => b.w - a.w); stats.pieces = list.length;
@@ -72,7 +72,7 @@ export function setupLod(scene, camera, skip) {
   const got = ({ data }) => {
     const j = busy; j.done = true;
     if (data.index && data.index.length && data.index.length / 3 < j.t * 0.72) { // (se quase nada sai, não vale a troca)
-      const low = new THREE.BufferGeometry(); for (const n in j.g.attributes) low.setAttribute(n, j.g.attributes[n]);
+      const low = new THREE.BufferGeometry(); for (const n in j.g.attributes) low.setAttribute(n, data.use ? gather(j.g.attributes[n], data.use) : j.g.attributes[n]);
       if (data.pos) low.setAttribute('position', new THREE.BufferAttribute(data.pos, 3));
       low.setIndex(new THREE.BufferAttribute(data.index, 1)); low.boundingSphere = j.g.boundingSphere; low.boundingBox = j.g.boundingBox; j.low = low; stats.high += j.t; stats.low += data.index.length / 3;
     }
