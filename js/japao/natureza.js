@@ -106,6 +106,7 @@ export function buildNature(scene, tex, quality = 'leve', avoid = () => false, e
   const pineM = new THREE.MeshStandardMaterial({ color: 0x6a8a52, map: leafTex('#5e7a48', ['rgba(30,50,24,0.55)', 'rgba(120,150,80,0.5)', 'rgba(180,200,130,0.45)']), roughness: 0.92, vertexColors: true });
   const broadM = new THREE.MeshStandardMaterial({ color: 0x7aa05a, map: leafTex('#6e9450', ['rgba(36,60,26,0.55)', 'rgba(130,170,80,0.5)', 'rgba(190,215,130,0.45)']), roughness: 0.9, vertexColors: true });
   const bambooM = new THREE.MeshStandardMaterial({ map: culmTex(), roughness: 0.45 }); // (a casca lisa e brilhante, com os nós)
+  bambooM.userData.wind = true; // (o colmo é fino: balança junto com as folhas)
   const bambooLeaf = new THREE.MeshStandardMaterial({ map: bambooLeafTex(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
   const mapleM = new THREE.MeshStandardMaterial({ color: 0x7aa05a, map: broadM.map, roughness: 0.9, vertexColors: true });
   const sakuraM = new THREE.MeshStandardMaterial({ color: 0xf2c4d4, map: leafTex('#e8b4c4', ['rgba(200,120,150,0.5)', 'rgba(255,230,238,0.6)', 'rgba(255,250,252,0.55)']), roughness: 0.85, vertexColors: true });

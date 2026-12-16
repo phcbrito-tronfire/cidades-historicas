@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { fbm } from './util.js';
 import { QS } from './qualidade.js';
+import { installDetail, markDetail } from './superficie.js';
 
 // Variação de tom nas superfícies (paredes, pisos, telhados): uma textura de 3 m repetida numa parede de 40 m parece
 // papel de parede. Aqui a cor de cada ponto é multiplicada por manchas largas e suaves tiradas da posição no mundo
@@ -26,6 +27,7 @@ import { QS } from './qualidade.js';
 		diffuseColor.rgb *= 0.76 + 0.48 * mv;
 	}
 #endif`;
+  installDetail(); // sujeira no pé das paredes, rugosidade e frestas (superficie.js, gráficos altos)
 }
 
 const V3 = THREE.Vector3, Q = THREE.Quaternion, E = THREE.Euler;
@@ -206,7 +208,7 @@ export class Batcher {
     for (const [mat, cells] of this.groups) for (const list of cells.values()) {
       const merged = mergeGeometries(list);
       merged.computeBoundingSphere();
-      if (QS.level !== 'minimo' && QS.level !== 'celular' && mat.isMeshStandardMaterial && !mat.userData.noMacro && !(mat.defines && 'MACRO_VAR' in mat.defines)) { mat.defines = { ...(mat.defines || {}), MACRO_VAR: '' }; mat.needsUpdate = true; }
+      if (QS.level !== 'minimo' && QS.level !== 'celular' && mat.isMeshStandardMaterial && !mat.userData.noMacro && !(mat.defines && 'MACRO_VAR' in mat.defines)) { mat.defines = { ...(mat.defines || {}), MACRO_VAR: '' }; markDetail(mat); mat.needsUpdate = true; }
       const mesh = new THREE.Mesh(merged, mat);
       mesh.castShadow = !mat.userData.noShadow;
       mesh.receiveShadow = true;

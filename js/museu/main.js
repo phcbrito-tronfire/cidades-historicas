@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
 import { setupAmbiente } from '../comum/ambiente.js';
+import { setupWind } from '../comum/vento.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho.js';
 import { detectQuality, applyQuality, saveQuality, qualityLabel, prFloor, PROFILE, LEVELS } from '../comum/qualidade.js';
@@ -121,6 +122,7 @@ async function main() {
   });
   ui.progress(1, 'Quase pronto...');
   await modelsSettled();
+  const wind = setupWind(scene); // folhas, capim e palmeiras ao vento (comum/vento.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t));
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
@@ -179,7 +181,7 @@ async function main() {
     t += dt;
     player.night = sky.state.night;
     if (started) { if (!prologo.controla?.(dt, t)) player.update(dt, t); } else player.updateCamera(dt);
-    sky.update(dt, t, player.pos);
+    sky.update(dt, t, player.pos); wind.update(t);
     jardim.update(dt, t); salas.update(dt, t); prologo.update(dt, t, started);
     if (started) ui.setPlace(placeName(player.pos.x, player.pos.z));
     scene.updateMatrixWorld();

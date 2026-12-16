@@ -6,6 +6,8 @@ import { getTextures, setAniso, loadPBR, labelTexture } from './textures.js';
 import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
 import { setupAmbiente } from '../comum/ambiente.js';
+import { setupWind } from '../comum/vento.js';
+import { setupGround } from '../comum/superficie.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
 import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho.js';
@@ -225,6 +227,8 @@ async function main() {
   ui.onMapDrawn = (ctx, toPx) => travel.draw(ctx, toPx);
   ui.progress(1, 'Recebendo os últimos modelos...');
   await modelsSettled(); // barcos, peixes, golfinhos... todos em cena antes de compilar (senão travava na beira do mar)
+  const wind = setupWind(scene); // folhas, capim e palmeiras ao vento (comum/vento.js)
+  setupGround(BOUNDS, [0.7, 0.62, 0.5, 0.6]); // sujeira no pé das paredes (comum/superficie.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob; // compila e sobe tudo agora (inclusive o que só aparece à noite): nada trava depois
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
@@ -524,7 +528,7 @@ async function main() {
     if (started) lifeUpdate(dt);
     items.update(t, player.pos);
     quests.update(dt, t, player);
-    sky.update(dt, t, player.pos);
+    sky.update(dt, t, player.pos); wind.update(t);
     water.material.uniforms.time.value += dt * 0.6;
     { const u = water.material.uniforms.uSwim.value; u.set(player.pos.x, 0, player.pos.z, player.swimming ? Math.min(1, u.w + dt * 2) : Math.max(0, u.w - dt * 2)); }
     world.mat.userData.U.uTime.value = t;

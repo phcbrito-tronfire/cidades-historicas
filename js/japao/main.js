@@ -8,6 +8,8 @@ import { getTextures, setAniso, loadPBR } from './textures.js';
 import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
 import { setupAmbiente } from '../comum/ambiente.js';
+import { setupWind } from '../comum/vento.js';
+import { setupGround } from '../comum/superficie.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
 import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho.js';
@@ -196,6 +198,8 @@ async function main() {
   ui.onMapDrawn = (ctx, toPx) => travel.draw(ctx, toPx);
   ui.progress(1, 'Recebendo os últimos modelos...');
   await modelsSettled(); // barcos, peixes, golfinhos... todos em cena antes de compilar (senão travava na beira do mar)
+  const wind = setupWind(scene); // folhas, capim e palmeiras ao vento (comum/vento.js)
+  setupGround(BOUNDS, [0.58, 0.5, 0.4, 0.7]); // sujeira no pé das paredes (comum/superficie.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob;
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
@@ -370,7 +374,7 @@ async function main() {
     if (started) artifacts.update(dt, t, player);
     if (quests.artifactCount !== artifacts.count) { quests.artifactCount = artifacts.count; ui.renderObjectives(quests); }
     quests.update(dt, t, player);
-    sky.update(dt, t, player.pos);
+    sky.update(dt, t, player.pos); wind.update(t);
     nature.update(dt); nature.cull(camera, dt); cutting.update(dt);
     for (const a of city.animated) { if (a.fn) { a.fn(dt, t); continue; } if (a.spin) a.g.rotation.z += a.spin * dt; if (a.bob) a.g.position.y = 0.12 + Math.sin(t * 1.1 + a.g.position.x) * 0.05; } // o moinho girando e os barcos balançando
     water.material.uniforms.time.value += dt * 0.4;

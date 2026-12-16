@@ -1,6 +1,6 @@
 // Texturas procedurais desenhadas em canvas (nada de arquivos externos)
 import * as THREE from 'three';
-import { fbm, vnoise, mulberry32, clamp } from '../comum/util.js';
+import { fbm, vnoise, mulberry32, clamp, fitText } from '../comum/util.js';
 import { hieroOk, templeWall, palaceBand, cartouche, TXT } from './hieroglifos.js';
 
 let maxAniso = 8;
@@ -493,8 +493,8 @@ export function labelTexture(name, title) {
   const c = makeCanvas(512, 128); const ctx = c.getContext('2d');
   ctx.font = '600 50px Cinzel, Georgia, serif'; ctx.textAlign = 'center';
   ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 10;
-  ctx.fillStyle = '#ffd87a'; ctx.fillText(name, 256, 58);
-  if (title) { ctx.font = 'italic 32px Georgia, serif'; ctx.fillStyle = '#f3e6c8'; ctx.fillText(title, 256, 102); }
+  ctx.fillStyle = '#ffd87a'; fitText(ctx, name, 256, 58, ['600', 'Cinzel, Georgia, serif'], 50, 490);
+  if (title) { ctx.fillStyle = '#f3e6c8'; fitText(ctx, title, 256, 102, ['italic', 'Georgia, serif'], 32, 490); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }

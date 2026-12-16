@@ -11,6 +11,8 @@ import { getTextures, setAniso, loadPBR } from './textures.js';
 import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
 import { setupAmbiente } from '../comum/ambiente.js';
+import { setupWind } from '../comum/vento.js';
+import { setupGround } from '../comum/superficie.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
 import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho.js';
@@ -128,7 +130,7 @@ async function main() {
   await step(0.9, 'Acendendo as lamparinas...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water: null, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: [] });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.55, haze: [30, 360, 0.9], leve: quality !== 'alto' }); sky.apply(sky.state);
-  setupAmbiente(sky, PRESETS); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
+  setupAmbiente(sky, PRESETS, { fill: { tarde: 1.35 }, env: { tarde: 3.9 } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   // as velas dos altares (as chamas, sempre acesas) e a luz de dentro das igrejas: duas luzes quentes que vão para a
   // igreja onde o explorador está (o número de luzes nunca muda: trocar a quantidade recompilaria todos os materiais)
   const candles = (() => { const g = new THREE.BufferGeometry(); g.setFromPoints(city.candles); const m = new THREE.PointsMaterial({ map: tex.glow, color: 0xffb860, size: 0.22, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); const p = new THREE.Points(g, m); p.frustumCulled = false; scene.add(p); return p; })();
@@ -192,6 +194,8 @@ async function main() {
   ui.onMapDrawn = (ctx, toPx) => travel.draw(ctx, toPx);
   ui.progress(1, 'Quase pronto...');
   await modelsSettled();
+  const wind = setupWind(scene); // folhas, capim e palmeiras ao vento (comum/vento.js)
+  setupGround(BOUNDS, [0.66, 0.46, 0.34, 0.85]); // sujeira no pé das paredes (comum/superficie.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob;
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
@@ -327,7 +331,7 @@ async function main() {
     if (naMina()) { const f = city.mina.fim; if (Math.hypot(player.pos.x - f[0], player.pos.z - f[1]) < 3.5) quests.complete('mina'); } // (chegou à frente de trabalho)
     if (started) health.update(dt, player);
     quests.update(dt, t, player, camera);
-    sky.update(dt, t, player.pos);
+    sky.update(dt, t, player.pos); wind.update(t);
     nature.update(dt); nature.cull(camera, dt);
     interiorLight(dt, player.pos);
     gente.update(dt, t, player, sky.state.night); dias.update(dt, t, player);

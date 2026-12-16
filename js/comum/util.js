@@ -66,3 +66,9 @@ export function fbm(x, y, oct = 4, period = 0) {
 const breathCh = new MessageChannel(), breathQ = []; breathCh.port1.onmessage = () => breathQ.shift()?.();
 export const breath = () => new Promise((r) => { breathQ.push(r); breathCh.port2.postMessage(0); }); /* deixa a página respirar, mesmo com a aba em segundo plano */
 export const nextFrame = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
+
+// escreve um texto centrado no canvas, diminuindo a letra até caber (nomes compridos saíam cortados nas etiquetas)
+export function fitText(ctx, text, x, y, style, px, max) {
+  do { ctx.font = `${style[0]} ${px}px ${style[1]}`; px -= 2; } while (px > 14 && ctx.measureText(text).width > max);
+  ctx.fillText(text, x, y);
+}
