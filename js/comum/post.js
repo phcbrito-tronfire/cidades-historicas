@@ -82,11 +82,11 @@ class FocusPass extends Pass {
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null }, uNight: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uUnder: { value: 0 }, uUnderCol: { value: new THREE.Color(0.1, 0.45, 0.5) }, uWarm: { value: 1 }, uSat: { value: 1.12 },
-    uFxaa: { value: 0 }, uSharp: { value: 0.35 },
+    uFxaa: { value: 0 }, uSharp: { value: 0.35 }, uContrast: { value: 0 },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float uNight; uniform float uTime; uniform vec2 uRes; uniform float uUnder; uniform vec3 uUnderCol; uniform float uWarm; uniform float uSat; uniform float uFxaa; uniform float uSharp;
+    uniform sampler2D tDiffuse; uniform float uNight; uniform float uTime; uniform vec2 uRes; uniform float uUnder; uniform vec3 uUnderCol; uniform float uWarm; uniform float uSat; uniform float uFxaa; uniform float uSharp; uniform float uContrast;
     varying vec2 vUv;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime) * 43758.5453); }
     float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -127,6 +127,13 @@ const GradeShader = {
       vec3 dayTint = mix(vec3(1.0), mix(vec3(1.0, 0.97, 0.95), vec3(1.07, 1.0, 0.86), smoothstep(0.15, 0.75, l)), uWarm);
       vec3 nightTint = vec3(0.86, 0.94, 1.12);
       c *= mix(dayTint, nightTint, uNight);
+      // alto contraste (acessibilidade): clareia a sombra, separa os tons e risca de escuro o contorno das coisas
+      if (uContrast > 0.5) {
+        vec2 e = px * 1.5; float a = luma(texture2D(tDiffuse, uv + vec2(e.x, 0.0)).rgb), b = luma(texture2D(tDiffuse, uv - vec2(e.x, 0.0)).rgb), d = luma(texture2D(tDiffuse, uv + vec2(0.0, e.y)).rgb), g = luma(texture2D(tDiffuse, uv - vec2(0.0, e.y)).rgb);
+        float edge = length(vec2(sqrt(a) - sqrt(b), sqrt(d) - sqrt(g)));
+        c = pow(max(c, 0.0), vec3(0.72)); float m = luma(c); c = mix(vec3(m), c, 1.25); c = mix(c, c * c * (3.0 - 2.0 * c), 0.55) + 0.02;
+        c *= 1.0 - 0.75 * smoothstep(0.1, 0.32, edge);
+      }
       // debaixo d'água: verde-azulado, menos contraste, luz vinda de cima
       c = mix(c, c * uUnderCol * 2.2 + uUnderCol * 0.08 * (0.6 + vUv.y), uUnder * 0.85);
       // vinheta

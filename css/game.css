@@ -163,3 +163,20 @@ body.pad-on #prompt kbd:first-of-type::after { content: ' · Ⓧ'; }
 #j-list li.side-head { margin-top: 8px; padding: 8px 0 2px; border-top: 1px solid var(--line); font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.04em; color: #c9b8ff; }
 #j-list li.side-head::before { content: none !important; }
 #j-list li.side::before { content: '◆' !important; color: #b9a2ff; font-size: 0.8rem; }
+
+/* ---------- acessibilidade (js/comum/opcoes.js, efeitos.js) ---------- */
+#legendas { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 31; pointer-events: none; display: grid; gap: 4px; justify-items: center; }
+#legendas div { padding: 3px 12px; border-radius: 4px; background: rgba(0, 0, 0, 0.82); color: #fff; font: 600 1.05rem system-ui, sans-serif; white-space: nowrap; }
+html.letra-grande { font-size: 122%; }
+html.letra-grande #journal { width: 400px; }
+html.letra-grande #loc-place { font-size: 1.23rem; } html.letra-grande #loc-time { font-size: 0.86rem; } /* (o canto de cima tem a vida logo embaixo: fica no tamanho de sempre) */
+body.contraste { --panel: rgba(0, 0, 0, 0.92); --line: #ffe08a; --gold: #ffd65c; --gold-2: #ffe9a8; --papyrus: #fffaf0; --papyrus-2: #fff3d6; --ink: #000; color: #fff; }
+body.contraste :is(#journal, #prompt, .toast, #guia, #hand, #itemcard, #btn-home, #legendas div) { background: rgba(0, 0, 0, 0.92); color: #fff; border: 2px solid #ffe08a; backdrop-filter: none; }
+body.contraste :is(#loc, #keys, #loc-time) { opacity: 1; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 2px #000; color: #fff; }
+body.contraste :is(#j-list li, .j-foot, .tip, .bm-foot) { opacity: 1 !important; }
+body.contraste :is(#j-list li.diario-li .j-linha, #j-list li.locked) { color: #ffeec0; }
+body.contraste :is(.scroll, .d-box, .bm-box) { background: #fffaf0; color: #000; border: 3px solid #000; box-shadow: 0 0 0 3px #ffd65c, 0 20px 60px #000; }
+body.contraste :is(.scroll h2, .scroll p, .scroll .eyebrow, .op-grupo, .op-linha, #d-name, #d-title, #d-text, .bm-title, .controls) { color: #000; }
+body.contraste :is(.ghost-btn, #d-options button, .quiz-opt) { background: #fff; color: #000; border: 2px solid #000; opacity: 1; }
+body.contraste :is(.ghost-btn.op.on, #d-options button:hover, #d-options button:focus, #d-options button.special) { background: #ffe08a; }
+body.contraste #mini-wrap { border: 4px solid #ffd65c; }

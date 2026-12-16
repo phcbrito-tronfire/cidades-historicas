@@ -7,6 +7,7 @@ import { setupNavigation } from './navegacao.js';
 import { createGameState } from './estado.js';
 import { setupInteractions } from './interacao.js';
 import { setupMissions } from './missoes.js';
+import { setupEffects } from './efeitos.js';
 
 const shown = (id) => { const e = document.getElementById(id); return !!e && !e.hidden; };
 
@@ -23,7 +24,7 @@ export function setupExtras(g) {
     if (k === 'sens') player.sens = v;
     if (k === 'invertY') player.invertY = v;
     if (k === 'view') player.firstPerson = v === 'primeira';
-    if (k === 'bigText') body.toggle('letra-grande', v);
+    if (k === 'bigText') document.documentElement.classList.toggle('letra-grande', v);
     if (k === 'contrast') body.toggle('contraste', v);
   });
   // com arma na mão (ou na arena) a câmera fica por trás: em primeira pessoa não se veria o golpe
@@ -43,6 +44,8 @@ export function setupExtras(g) {
   }
   const nav = hasMap && quests ? setupNavigation({ ...g, sources }) : null;
 
+  const effects = g.scene ? setupEffects({ ...g, interactions, missions }) : null;
+
   // ---- teclas: X visão, Z orientação, N próximo objetivo
   addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || !playing()) return;
@@ -59,7 +62,7 @@ export function setupExtras(g) {
   });
 
   const pad = setupGamepad(player, { ui });
-  const game = { nav, pad, panel, sources, playing, state, interactions, missions, updaters: interactions ? [interactions.update] : [], get opt() { return OPT; } };
+  const game = { nav, pad, panel, audio: g.audio, sources, playing, state, interactions, missions, effects, updaters: [interactions?.update, effects?.update].filter(Boolean), get opt() { return OPT; } };
   let last = performance.now(), t = 0;
   const loop = () => {
     requestAnimationFrame(loop);

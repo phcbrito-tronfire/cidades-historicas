@@ -595,6 +595,7 @@ export class Player {
     }
     this.camera.position.copy(this.camPos);
     const look = this.camTarget.clone(), fp = this.firstView(dt, snap, look, wl);
+    if (this.shake > 0.002 && this.noShake) this.shake = 0;
     if (this.shake > 0.002) { const k = this.shake; this.camera.position.x += (Math.random() - 0.5) * k; this.camera.position.y += (Math.random() - 0.5) * k; this.camera.position.z += (Math.random() - 0.5) * k; this.shake *= Math.pow(0.0015, Math.min(dt, 0.1)); } /* o tremor do impacto */
     this.camera.lookAt(look);
     if (fp > 0.6) { this.ghost(true); return; }

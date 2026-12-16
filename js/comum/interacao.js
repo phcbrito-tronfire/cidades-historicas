@@ -102,6 +102,7 @@ export function setupInteractions({ city, scene, player, ui, audio, sky, M, arti
     e.stopImmediatePropagation(); e.preventDefault(); best.fn();
   }, true);
 
+  let wasAll = false;
   const free = () => !player.locked && !player.riding1 && !player.swimming && !player.climb;
   api.update = (dt, t, on) => {
     let b = null, bd = 1e9; const p = player.pos;
@@ -110,7 +111,9 @@ export function setupInteractions({ city, scene, player, ui, audio, sky, M, arti
       if (d < o.r * o.r && d < bd && Math.abs(o.pos.y - p.y) < 1.6) { bd = d; b = o; }
     }
     if (b !== best) { if (best?.mesh) best.mesh.visible = false; best = b; }
-    if (best?.mesh) { best.mesh.visible = shown; objects.outline.opacity = 0.55 + Math.sin(t * 3.4) * 0.25; }
+    // alto contraste: o contorno aparece em tudo o que responde, até 25 m
+    if (api.showAll !== wasAll || api.showAll) { wasAll = api.showAll; for (const o of list) if (o.mesh) o.mesh.visible = !!api.showAll && !o.off?.() && Math.abs(o.pos.x - p.x) < 25 && Math.abs(o.pos.z - p.z) < 25; }
+    if (best?.mesh) { best.mesh.visible = shown || !!api.showAll; objects.outline.opacity = 0.55 + Math.sin(t * 3.4) * 0.25; }
     fireTime.value = t; objects.glowMat.opacity = 0.16 + 0.5 * (sky.torchI || 0); // (de dia o clarão quase não aparece)
     for (const f of fires) if (f.lit) { const k = f.k * (0.88 + Math.sin(t * 13 + f.seed) * 0.08 + Math.sin(t * 23 + f.seed * 2) * 0.06); f.fire.scale.set(f.k, k, f.k); }
   };
