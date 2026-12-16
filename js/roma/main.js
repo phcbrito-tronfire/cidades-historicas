@@ -8,6 +8,7 @@ import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
 import { setupAmbiente } from '../comum/ambiente.js';
 import { setupWind } from '../comum/vento.js';
+import { setupExtras } from '../comum/extras.js';
 import { setupGround } from '../comum/superficie.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
@@ -223,6 +224,7 @@ async function main() {
   await modelsSettled(); // barcos, peixes, golfinhos... todos em cena antes de compilar (senão travava na beira do mar)
   const wind = setupWind(scene); // folhas, capim e palmeiras ao vento (comum/vento.js)
   setupGround(BOUNDS, [0.6, 0.55, 0.47, 0.75]); // sujeira no pé das paredes (comum/superficie.js)
+  const extras = setupExtras({ city: 'roma', scene, camera, player, ui, quests, audio, health, post, renderer, sky, objectives: OBJECTIVES, finalId: 'prefeito', fight: () => melee.right || arena.running || races.driving }); // opções, controle, 1ª pessoa, bússola e marcador do objetivo (comum/extras.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob;
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
@@ -355,7 +357,7 @@ async function main() {
     });
   };
 
-  window.__game = { amp, melee, arena, naumachia, games, legion, races, daily, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, boats, city, health, sea, tp: (x, z, f) => player.place(x, z, f) };
+  window.__game = { extras, amp, melee, arena, naumachia, games, legion, races, daily, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, boats, city, health, sea, tp: (x, z, f) => player.place(x, z, f) };
 
   // ---------------- laço ----------------
   const clock = new THREE.Clock();

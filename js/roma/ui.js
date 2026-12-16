@@ -1,6 +1,7 @@
 // Interface: carregamento, HUD, diário, diálogos, cartão de item, minimapa e mapa grande
 import { diarioFeitos } from '../comum/diario.js';
 import { OBJECTIVES, FINAL_REQ } from './quests.js';
+import { textStep } from '../comum/opcoes.js';
 import { startLoadingScreen } from '../comum/carregando.js';
 import { breath } from '../comum/util.js';
 import { terrainHeight, WATER_Y } from './terrain.js';
@@ -125,7 +126,7 @@ export class UI {
     st.finish = () => { clearInterval(st.typing); st.typing = null; el.textContent = text; showOptions(); };
     el.textContent = '';
     st.typing = setInterval(() => {
-      i += 2;
+      i += textStep(); // (a velocidade do texto é escolhida nas opções)
       el.textContent = text.slice(0, i);
       if (i >= text.length) st.finish();
     }, 14);

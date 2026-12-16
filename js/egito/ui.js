@@ -1,6 +1,7 @@
 // Interface: carregamento, HUD, diário, diálogos, cartão de item, minimapa e mapa grande
 import { diarioFeitos } from '../comum/diario.js';
 import { OBJECTIVES, PHARAOH_REQ } from './quests.js';
+import { textStep } from '../comum/opcoes.js';
 import { startLoadingScreen } from '../comum/carregando.js';
 import { breath } from '../comum/util.js';
 import { terrainHeight, riverX, LAKE } from './terrain.js';
@@ -121,7 +122,7 @@ export class UI {
     st.finish = () => { clearInterval(st.typing); st.typing = null; el.textContent = text; showOptions(); };
     el.textContent = '';
     st.typing = setInterval(() => {
-      i += 2;
+      i += textStep(); // (a velocidade do texto é escolhida nas opções)
       el.textContent = text.slice(0, i);
       if (i >= text.length) st.finish();
     }, 14);
@@ -177,7 +178,7 @@ export class UI {
   }
   drawMinimap(player, npcs, hints, pyr) {
     const cv = $('#minimap'); const ctx = cv.getContext('2d');
-    const W = cv.width, scale = 1.25, view = W / scale;
+    const W = cv.width, scale = (this.miniScale = 1.25), view = W / scale;
     ctx.clearRect(0, 0, W, W);
     const px = player.pos.x, pz = player.pos.z;
     ctx.drawImage(this.mapBg, px + 400 - view / 2, pz + 400 - view / 2, view, view, 0, 0, W, W);

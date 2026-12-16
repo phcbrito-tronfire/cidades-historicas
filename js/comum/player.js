@@ -39,6 +39,8 @@ export class Player {
     this.keys = new Set();
     this.camYawW = this.facing + Math.PI; this.camPitch = 0.28; this.camDist = 6.5; this.camTargetDist = 6.5;
     this.lastMouse = -10; this.dragging = false;
+    // opções (comum/extras.js): sensibilidade, inverter cima/baixo e primeira pessoa (fpK: 0 = por trás, 1 = nos olhos)
+    this.sens = 1; this.invertY = false; this.firstPerson = false; this.fpK = 0; this.fpBlocked = null;
     this.camPos = new THREE.Vector3();
     this.holding = null;
     this.night = 0; // 0 = dia, 1 = noite (vem do céu a cada quadro)
@@ -267,17 +269,25 @@ export class Player {
     addEventListener('mousedown', (e) => { if (e.target.tagName === 'CANVAS') { this.dragging = true; this.lastX = e.clientX; this.lastY = e.clientY; } });
     addEventListener('mouseup', () => (this.dragging = false));
     addEventListener('mousemove', (e) => {
-      if (!this.dragging || this.locked) return;
-      const dx = e.clientX - this.lastX, dy = e.clientY - this.lastY;
+      const free = !!document.pointerLockElement; // (mouse livre: preso no jogo, gira sem arrastar)
+      if ((!this.dragging && !free) || this.locked) return;
+      const dx = free ? clamp(e.movementX, -250, 250) * 0.45 : e.clientX - this.lastX, dy = free ? clamp(e.movementY, -250, 250) * 0.45 : e.clientY - this.lastY;
       this.lastX = e.clientX; this.lastY = e.clientY;
-      this.camYawW -= dx * 0.006;
-      this.camPitch = clamp(this.camPitch + dy * 0.004, -0.25, 1.3);
-      this.lastMouse = performance.now() / 1000;
+      this.turnCamera(-dx * 0.006 * this.sens, dy * 0.004 * this.sens);
     });
     addEventListener('wheel', (e) => { if (e.target.tagName === 'CANVAS') this.camTargetDist = clamp(this.camTargetDist + Math.sign(e.deltaY) * 0.8, 2.2, 16); }, { passive: true });
     addEventListener('contextmenu', (e) => { if (e.target.tagName === 'CANVAS') e.preventDefault(); });
     void canvas;
   }
+
+  // gira a câmera (mouse, dedo e controle passam por aqui); em primeira pessoa dá para olhar bem mais para cima
+  turnCamera(dYaw, dPitch) {
+    this.camYawW += dYaw;
+    this.camPitch = clamp(this.camPitch + (this.invertY ? -dPitch : dPitch), this.inFirst ? -0.95 : -0.25, 1.3);
+    this.lastMouse = performance.now() / 1000;
+  }
+  // primeira pessoa valendo agora? (montado, no barco, escalando ou lutando, a câmera continua por trás)
+  get inFirst() { return this.firstPerson && !this.rideCam && !this.climb && !this.riding1 && !this.fpBlocked?.(); }
 
   key(...codes) { return codes.some((c) => this.keys.has(c)); }
 
@@ -323,6 +333,7 @@ export class Player {
   update(dt, t) {
     if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.06; } /* o impacto do golpe: tudo para por uma fração de segundo */
     if (this.climb) return this.updateClimb(dt, t);
+    this.riding1 = false;
     // entrada relativa à câmera (estilo Uncharted): ↑ vai para onde a câmera olha, ← → para os lados
     let f = this.locked ? 0 : (this.key('ArrowUp', 'KeyW') ? 1 : 0) - (this.key('ArrowDown', 'KeyS') ? 1 : 0);
     let s = this.locked ? 0 : (this.key('ArrowRight', 'KeyD') ? 1 : 0) - (this.key('ArrowLeft', 'KeyA') ? 1 : 0);
@@ -345,6 +356,7 @@ export class Player {
       const rate = this.swimming ? 4 : !this.onGround ? 2.5 : this.speed > 6 ? 7 : 11;
       this.facing = angleLerp(this.facing, want, 1 - Math.exp(-dt * rate));
     }
+    else if (this.fpK > 0.5 && !this.locked) this.facing = angleLerp(this.facing, this.camYawW + Math.PI, 1 - Math.exp(-dt * 12)); // (parado em primeira pessoa, o corpo acompanha o olhar)
     const omega = (((this.facing - prevFacing + Math.PI * 3) % (Math.PI * 2)) - Math.PI) / Math.max(dt, 1e-4);
 
     // aceleração e freada (nada de parar ou arrancar seco)
@@ -503,7 +515,7 @@ export class Player {
     // (andando, a câmera volta sozinha para trás de quem anda: não é preciso ficar corrigindo com o mouse;
     //  andando de frente para a câmera ela não dá a volta, e mexer o mouse suspende o ajuste por um instante)
     const idleMouse = t - this.lastMouse > 0.8;
-    if (realSpeed > 0.5 && idleMouse && !this.dragging) {
+    if (realSpeed > 0.5 && idleMouse && !this.dragging && !this.inFirst && !document.pointerLockElement) {
       const behind = this.facing + Math.PI;
       const diff = Math.abs(((behind - this.camYawW + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
       if (diff < 2.5) this.camYawW = angleLerp(this.camYawW, behind, Math.min(1, dt * 2.4 * Math.min(1.4, Math.max(0.6, realSpeed / 3))));
@@ -523,7 +535,7 @@ export class Player {
 
   // camFacing: para onde a câmera tende a olhar (o remador vai de costas para a proa, a câmera não)
   ride(dt, t, pos, facing, mode, speed = 0, cam = null, camFacing = facing) {
-    this.rideCam = cam;
+    this.rideCam = cam; this.riding1 = true;
     this.pos.copy(pos); this.facing = facing; this.rig.root.rotation.y = facing;
     this.speed = speed; this.swimming = false; this.diving = false; this.wading = false; this.onGround = true; this.vy = 0;
     this.mode = mode;
@@ -541,7 +553,7 @@ export class Player {
 
   updateCamera(dt, snap = false) {
     const R = this.rideCam;
-    if (R) { this.ghost(false); return this.updateBoatCamera(dt, R); }
+    if (R) { this.fpK = 0; this.ghost(false); return this.updateBoatCamera(dt, R); }
     this.camDist = lerp(this.camDist, this.camTargetDist + (this.speed > 6 ? 0.8 : 0), Math.min(1, dt * 3));
     // alvo levemente acima do ombro direito (enquadramento de jogo de aventura)
     // (encostado numa parede à direita, o ponto sobre o ombro cairia dentro dela: ele volta para perto da cabeça)
@@ -582,17 +594,38 @@ export class Player {
       if (back > d + 0.05 && d < this.camDist - 0.05) this.camPos.sub(this.camTarget).multiplyScalar((d + 0.05) / back).add(this.camTarget);
     }
     this.camera.position.copy(this.camPos);
+    const look = this.camTarget.clone(), fp = this.firstView(dt, snap, look, wl);
     if (this.shake > 0.002) { const k = this.shake; this.camera.position.x += (Math.random() - 0.5) * k; this.camera.position.y += (Math.random() - 0.5) * k; this.camera.position.z += (Math.random() - 0.5) * k; this.shake *= Math.pow(0.0015, Math.min(dt, 0.1)); } /* o tremor do impacto */
-    this.camera.lookAt(this.camTarget);
+    this.camera.lookAt(look);
+    if (fp > 0.6) { this.ghost(true); return; }
     // com a câmera colada no explorador (ele encostado numa parede), ela ficaria dentro da cabeça dele — via-se o chapéu
     // por baixo e os olhos soltos. Ali o corpo some e a vista fica em primeira pessoa; ao desencostar, ele volta.
     { const hx = this.pos.x - this.camPos.x, hz = this.pos.z - this.camPos.z, dd = hx * hx + hz * hz, dy = Math.abs(this.pos.y + 1.2 - this.camPos.y);
       this.ghost(this._ghost ? dd < 0.42 && dy < 1.3 : dd < 0.27 && dy < 1.2); }
   }
+  // primeira pessoa: a câmera desliza de trás para os olhos (uns 0,5 s) e volta do mesmo jeito. Devolve o quanto já
+  // entrou (0 a 1); look recebe o ponto para onde olhar
+  firstView(dt, snap, look, waterY) {
+    const to = this.inFirst ? 1 : 0;
+    if (snap) this.fpK = to; else this.fpK += clamp(to - this.fpK, -dt * 2.2, dt * 2.2);
+    if (!to && this.camPitch < -0.25) this.camPitch = Math.min(-0.25, this.camPitch + dt * 3); // (na volta, o olhar para o alto se recolhe)
+    if (this.fpK <= 0) return 0;
+    const k = this.fpK * this.fpK * (3 - 2 * this.fpK), yaw = this.camYawW, el = 0.2 - this.camPitch; // (o ângulo de descanso da câmera, por trás, vira o olhar quase reto)
+    this.bob = this.onGround && !this.swimming ? (this.bob || 0) + dt * this.speed * 1.9 : 0;
+    const eye = new THREE.Vector3(this.pos.x, this.pos.y + (this.diving ? 0.5 : this.swimming ? 0.62 : 1.63 + Math.sin(this.bob) * 0.018 * Math.min(1, this.speed / 4)), this.pos.z);
+    if (this.diving) eye.y = Math.min(eye.y, waterY - 0.3); else if (this.swimming) eye.y = Math.max(eye.y, waterY + 0.22);
+    const fwd = new THREE.Vector3(-Math.sin(yaw) * Math.cos(el), Math.sin(el), -Math.cos(yaw) * Math.cos(el));
+    this.camera.position.lerp(eye, k);
+    look.lerp(eye.addScaledVector(fwd, 4), k);
+    return this.fpK;
+  }
+
   // esconde/mostra o corpo do explorador. Só as malhas: uma luz (a tocha) nunca muda de visibilidade com o jogo rodando
   // (o navegador recompilaria todos os materiais)
   ghost(on) {
-    if (!!this._ghost === on || !this.rig?.root) return;
+    if (!this.rig?.root) return;
+    if (on && this._ghost && ++this._ghostN % 20 === 0) this.rig.root.traverse((o) => { if ((o.isMesh || o.isSprite) && o.visible) { o.visible = false; this._ghost.push(o); } }); // (trocou de roupa ou pegou algo com o corpo escondido)
+    if (!!this._ghost === on) return; this._ghostN = 0;
     if (on) { this._ghost = []; this.rig.root.traverse((o) => { if ((o.isMesh || o.isSprite) && o.visible) { o.visible = false; this._ghost.push(o); } }); }
     else { for (const o of this._ghost) o.visible = true; this._ghost = null; if (this.torch) this.torch.lit = null; } // (a tocha reaplica o aceso/apagado dela)
   }

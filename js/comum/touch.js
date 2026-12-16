@@ -14,14 +14,14 @@ export const isTouch = (() => {
 // aparelhos com tela de toque que não foram detectados: liga os controles no primeiro toque
 export const canTouch = (() => { try { return 'ontouchstart' in window || navigator.maxTouchPoints > 0; } catch (e) { return false; } })();
 
-const press = (code, key) => dispatchEvent(new KeyboardEvent('keydown', { code, key: key || code }));
-const release = (code, key) => dispatchEvent(new KeyboardEvent('keyup', { code, key: key || code }));
-const tap = (code) => { const k = code === 'Escape' ? 'Escape' : undefined; press(code, k); setTimeout(() => release(code, k), 120); };
+export const press = (code, key) => dispatchEvent(new KeyboardEvent('keydown', { code, key: key || code }));
+export const release = (code, key) => dispatchEvent(new KeyboardEvent('keyup', { code, key: key || code }));
+export const tap = (code) => { const k = code === 'Escape' ? 'Escape' : undefined; press(code, k); setTimeout(() => release(code, k), 120); };
 
 // o que o ☰ abre, se a cidade não disser outra coisa
 const MENU = [['KeyJ', 'Diário de viagem'], ['KeyM', 'Mapa'], ['KeyK', 'Artefatos'], ['KeyC', 'Mudar a hora'], ['KeyH', 'Chamar a montaria'], ['KeyV', 'Trocar de roupa'], ['Escape', 'Pausa e opções']];
 // a tecla que o aviso da tela mostra (E, H, P...) → o código dela
-const codeOf = (k) => { k = (k || '').trim(); if (/^[A-Z]$/i.test(k)) return 'Key' + k.toUpperCase(); if (/^espa/i.test(k)) return 'Space'; if (/^enter/i.test(k)) return 'Enter'; return null; };
+export const codeOf = (k) => { k = (k || '').trim(); if (/^[A-Z]$/i.test(k)) return 'Key' + k.toUpperCase(); if (/^espa/i.test(k)) return 'Space'; if (/^enter/i.test(k)) return 'Enter'; return null; };
 
 // opts.menu: [[tecla, rótulo], ...] — os itens do ☰ desta cidade
 export function setupTouch(player, opts = {}) {
@@ -149,9 +149,7 @@ export function setupTouch(player, opts = {}) {
     }
     for (const t of e.changedTouches) {
       const p = pts.get(t.identifier); if (!p) continue;
-      player.camYawW -= (t.clientX - p.x) * 0.008;
-      player.camPitch = Math.max(-0.25, Math.min(1.3, player.camPitch + (t.clientY - p.y) * 0.005));
-      player.lastMouse = performance.now() / 1000;
+      player.turnCamera(-(t.clientX - p.x) * 0.008 * player.sens, (t.clientY - p.y) * 0.005 * player.sens);
       pts.set(t.identifier, { x: t.clientX, y: t.clientY });
     }
   });

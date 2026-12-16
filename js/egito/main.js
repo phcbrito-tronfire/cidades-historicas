@@ -8,6 +8,7 @@ import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
 import { setupAmbiente } from '../comum/ambiente.js';
 import { setupWind } from '../comum/vento.js';
+import { setupExtras } from '../comum/extras.js';
 import { setupGround } from '../comum/superficie.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { makeTravel } from '../comum/viagem.js';
@@ -243,6 +244,7 @@ async function main() {
   await modelsSettled(); // barcos, peixes, golfinhos... todos em cena antes de compilar (senão travava na beira do mar)
   const wind = setupWind(scene); // folhas, capim e palmeiras ao vento (comum/vento.js)
   setupGround([-WORLD, WORLD, -WORLD, WORLD], [0.74, 0.64, 0.52, 0.7]); // sujeira no pé das paredes (comum/superficie.js)
+  const extras = setupExtras({ city: 'egito', scene, camera, player, ui, quests, audio, health, post, renderer, sky, objectives: OBJECTIVES, finalId: 'farao', fight: () => melee.right }); // opções, controle, 1ª pessoa, bússola e marcador do objetivo (comum/extras.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob; // compila e sobe tudo agora (inclusive o que só aparece à noite): nada trava depois
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
@@ -459,7 +461,7 @@ async function main() {
     });
   };
 
-  window.__game = { amp, seasons, melee, festas, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, health, nile, city, tp: (x, z, f) => player.place(x, z, f) };
+  window.__game = { extras, amp, seasons, melee, festas, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, health, nile, city, tp: (x, z, f) => player.place(x, z, f) };
 
   // ---------------- laço ----------------
   const clock = new THREE.Clock();

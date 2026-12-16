@@ -6,6 +6,7 @@ import { createPost } from '../comum/post.js';
 import { upgradeSky } from '../comum/ceu.js';
 import { setupAmbiente } from '../comum/ambiente.js';
 import { setupWind } from '../comum/vento.js';
+import { setupExtras } from '../comum/extras.js';
 import { warmUp, setLateWarm, modelsSettled } from '../comum/aquecer.js';
 import { skipHiddenMatrices, frameGate, distanceCull } from '../comum/desempenho.js';
 import { detectQuality, applyQuality, saveQuality, qualityLabel, prFloor, PROFILE, LEVELS } from '../comum/qualidade.js';
@@ -123,6 +124,7 @@ async function main() {
   ui.progress(1, 'Quase pronto...');
   await modelsSettled();
   const wind = setupWind(scene); // folhas, capim e palmeiras ao vento (comum/vento.js)
+  const extras = setupExtras({ city: 'museu', scene, camera, player, ui, post, renderer, fight: () => prologo.busy }); // opções, controle, 1ª pessoa, bússola e marcador do objetivo (comum/extras.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t));
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
@@ -152,7 +154,7 @@ async function main() {
   });
   { const qb = document.querySelector('#pause [data-act=quality]'); if (qb) qb.textContent = `Gráficos: ${qualityLabel(quality)}`; }
 
-  window.__game = { player, sky, post, renderer, scene, camera, world, palacio, saguao, salas, jardim, cull, prologo, tp: (x, z, f) => player.place(x, z, f), PY };
+  window.__game = { extras, player, sky, post, renderer, scene, camera, world, palacio, saguao, salas, jardim, cull, prologo, tp: (x, z, f) => player.place(x, z, f), PY };
 
   const clock = new THREE.Clock();
   let t = 0;
