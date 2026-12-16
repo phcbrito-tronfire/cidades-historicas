@@ -20,7 +20,7 @@ import { makeUnderwater } from '../comum/submerso.js';
 import { Artifacts } from './artifacts.js';
 import { isTouch, canTouch, setupTouch } from '../comum/touch.js';
 import { setupAmpulheta } from '../comum/ampulheta.js';
-import { pressTerrain, buildTerrain, buildVegetation, buildHorizon, riverX, LAKE, terrainHeight, WORLD, setPoolWater } from './terrain.js';
+import { pressTerrain, buildTerrain, buildVegetation, buildHorizon, riverX, LAKE, terrainHeight, groundHeight, WORLD, setPoolWater } from './terrain.js';
 import { stillWater } from '../comum/aguaparada.js';
 import { buildCity } from './buildings.js';
 import { setCharTextures } from './characters.js';
@@ -38,6 +38,8 @@ registerSculptures('assets/models/estatuas/', {
   anubis_deitado: { rot: [Math.PI / 2, 0, 0], yaw: Math.PI, rough: 0.6, tint: [1.5, 1.45, 1.4] },
 });
 import { Festivals } from './festas.js';
+import { loadAvenue, buildAvenue } from './avenida.js';
+import { loadPeople } from '../comum/gente.js';
 import { loadHumanModel, makeHumanoid, animateHumanoid, playOnce, makeStatue } from '../comum/mixamo.js';
 import { Actors } from './npcs.js';
 import { Player } from '../comum/player.js';
@@ -128,7 +130,9 @@ async function main() {
   { const w = world.water, rb = w.onBeforeRender; w.onBeforeRender = function (...a) { const ev = PROFILE[quality].reflEvery; if (FRAME.n % (FRAME.far ? ev + 1 : ev)) return; rb.apply(this, a); }; } // reflexo a cada 2 quadros (3 longe da água; mais espaçado nos gráficos leves): com a ondulação, não se nota
   const horizon = buildHorizon(scene, tex);
   await step(0.35, 'Erguendo o templo de Ptah e as pirâmides de Gizé...');
+  if (quality === 'alto') try { tex.avenue = await loadAvenue(); } catch (e) { console.warn('Sem o chão detalhado da avenida; segue o comum', e); }
   const city = buildCity(scene, tex);
+  if (tex.avenue) buildAvenue(scene, tex.avenue, groundHeight);
   { const n = pressTerrain(world.terrain, city.floors); console.info('lajes de piso:', city.floors.length, '· vértices do chão rebaixados:', n); }
   const ruins = buildNileRuins(scene, city);
   if (city.pool) { const pw = world.calmWater.clone(); pw.transparent = true; pw.opacity = 0.72; pw.color.set(0x2a8a96); pw.depthWrite = false; stillWater(pw, { scale: 0.5, strength: 0.35 }); city.pool.children.forEach((m) => (m.material = pw)); scene.add(city.pool); setPoolWater(city.poolRects); } // (água de verdade: vê-se o fundo de azulejos)
@@ -154,6 +158,7 @@ async function main() {
   });
 
   await step(0.68, 'Chamando o povo de Mênfis...');
+  if (quality === 'alto') try { await loadPeople(['escriba', 'mulher', 'trabalhador']); } catch (e) { console.warn('Sem as pessoas detalhadas; seguem as comuns', e); } // (piloto: avenida das esfinges)
   const actors = new Actors(scene, city);
   actors.camera = camera;
   actors.spawnKeyNPCs();

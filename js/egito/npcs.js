@@ -129,6 +129,7 @@ export class Actors {
       for (let i = 0; i < n; i++) {
         const p = randIn(regions[region]);
         const look = looks();
+        if (region === 'avenida' && i < 2) Object.assign(look, i ? { person: 'trabalhador', extras: [] } : { person: 'mulher', female: true, scale: 0.95, extras: [] }); // (piloto de realismo, só no gráfico alto)
         const h = this.addHuman(look, p.x, p.z, rand() * 6);
         this.agents.push({ ...h, kind: 'villager', region: regions[region], speed: rr(1.0, 1.5), wait: rr(0, 4), lines: VILLAGER_LINES, mode: 'idle', carrying: look.extras && look.extras.length });
       }

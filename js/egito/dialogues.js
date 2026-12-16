@@ -4,7 +4,7 @@
 export const NPCS = [
   {
     id: 'nebamun', name: 'Nebamun', title: 'Escriba do templo', objective: 'nebamun',
-    look: { outfit: 'longkilt', hair: 'short', extras: ['scroll'], skin: 0x9c6644 },
+    look: { outfit: 'longkilt', hair: 'short', extras: ['scroll'], skin: 0x9c6644, person: 'escriba' },
     greet: 'Que Rá ilumine seus passos, estrangeiro! Sou Nebamun, escriba do Templo de Ptah. Você está em Mênfis — Men-nefer, "a beleza duradoura" —, a cidade mais antiga das Duas Terras. Estamos no 30º ano do reinado de Ramsés II. Pelo seu calendário, por volta de 1250 a.C.',
     topics: [
       { q: 'Onde exatamente eu estou?', a: [

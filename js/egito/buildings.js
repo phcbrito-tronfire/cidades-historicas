@@ -348,7 +348,9 @@ export function buildCity(scene, tex) {
   addBox(-38, 0, 94, 44, -5, TY);
   // avenida processional até o cais
   const quayX = riverX(0) - 47;
-  B.box(M.sandstone, quayX - 8, 0.4, 9, (quayX + 8) / 2, TY - 0.45, 0);
+  // (no piloto de realismo, o trecho da frente é o chão de avenida.js: a laje antiga só dá base, 25 cm mais baixa)
+  if (tex.avenue) { B.box(M.sandstone, 32, 0.4, 9, 24, TY - 0.45, 0); B.box(M.sandstone, quayX - 40, 0.4, 9, (quayX + 40) / 2, TY - 0.7, 0); }
+  else B.box(M.sandstone, quayX - 8, 0.4, 9, (quayX + 8) / 2, TY - 0.45, 0);
   addBox((quayX + 8) / 2, 0, quayX - 8, 9, -5, TY - 0.05);
   // escadaria até a água
   for (let i = 0; i < 6; i++) {
