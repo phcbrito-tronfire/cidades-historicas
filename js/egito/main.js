@@ -556,6 +556,7 @@ async function main() {
       const dm = Math.max(0, Math.max(m[0] - player.pos.x, player.pos.x - m[1], m[2] - player.pos.z, player.pos.z - m[3]));
       audio.update(dt, { nearWater: Math.max(0, Math.min(1, 1 - (dR - 36) / 40)), night: sky.state.night > 0.5, market: Math.max(0, 1 - dm / 30) });
     }
+    post.setFocus(ui.dialogOpen ? camera.position.distanceTo(player.pos) + 1 : 0); // (nas conversas, o fundo desfoca)
     const under = underwater.update(dt, camera, player);
     scene.updateMatrixWorld(); // uma vez por quadro (a cena não se atualiza sozinha a cada render; ver acima)
     cull.update();

@@ -350,6 +350,7 @@ async function main() {
       audio.update(dt, { nearWater: nw * 0.7, night: sky.state.night > 0.5, market: 0, sea: 0 });
       audio.windGain && (audio.windGain.gain.value = 0.05 + Math.min(0.12, Math.max(0, player.pos.y - 60) / 500)); // (venta mais no alto dos morros)
     }
+    post.setFocus(ui.dialogOpen ? camera.position.distanceTo(player.pos) + 1 : 0); // (nas conversas, o fundo desfoca)
     scene.updateMatrixWorld();
     cull.update();
     post.render(dt, sky.state.night, 0);

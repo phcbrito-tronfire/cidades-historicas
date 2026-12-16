@@ -437,6 +437,7 @@ async function main() {
       const cc = coastC(player.pos.x, player.pos.z);
       audio.update(dt, { nearWater: 0, night: sky.state.night > 0.5, market: 0, sea: Math.max(0, Math.min(1, 1 - -cc / 90)) });
     }
+    post.setFocus(ui.dialogOpen ? camera.position.distanceTo(player.pos) + 1 : 0); // (nas conversas, o fundo desfoca)
     const under = underwater.update(dt, camera, player);
     scene.updateMatrixWorld();
     cull.update();

@@ -16,7 +16,7 @@ export const LEVELS = isTouch ? ['leve', 'celular'] : ['alto', 'leve', 'minimo']
 // 1920x1080: custa o mesmo que os 1,5x sem antisserrilhado de antes, e as bordas ficam lisas; 1,5x com MSAA custava
 // 3 a 5 ms a mais por quadro e derrubava de 72 para 48 quadros por segundo em vários pontos)
 export const PROFILE = {
-  alto: { pr: 1.25, aa: true, msaa: 4, shadow: 4096, shadowR: 140, soft: true, ao: true, bloom: true, refl: 512, reflEvery: 2, npcR: 60, px: 0, npcShadow: 40 },
+  alto: { pr: 1.25, aa: true, msaa: 4, shadow: 4096, shadowR: 140, soft: true, ao: true, bloom: true, dof: true, refl: 512, reflEvery: 2, npcR: 60, px: 0, npcShadow: 40 },
   leve: { pr: 1, aa: false, msaa: 0, shadow: 2048, shadowR: 80, soft: false, ao: false, bloom: false, refl: 256, reflEvery: 4, npcR: 36, px: 10, npcShadow: 18 },
   minimo: { pr: 0.7, aa: false, msaa: 0, shadow: 512, shadowR: 45, soft: false, ao: false, bloom: false, refl: 128, reflEvery: 6, npcR: 28, px: 18, npcShadow: 12, noShadow: true },
   celular: { pr: 0.85, aa: false, msaa: 0, shadow: 512, shadowR: 30, soft: false, ao: false, bloom: false, refl: 128, reflEvery: 8, npcR: 24, px: 16, npcShadow: 0, noShadow: true, maxD: 190 },
@@ -71,7 +71,7 @@ export function applyQuality(level, { renderer, sun, post, actors, cull }) {
   const c = sun.shadow.camera;
   if (sun.shadow.mapSize.x !== P.shadow) { sun.shadow.mapSize.set(P.shadow, P.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   c.left = -P.shadowR; c.right = P.shadowR; c.top = P.shadowR; c.bottom = -P.shadowR; c.updateProjectionMatrix();
-  if (post) { if (post.ao) post.ao.enabled = P.ao; post.bloom.enabled = P.bloom; post.setAA(P.msaa); } // (setAA: MSAA nos gráficos altos, FXAA nos outros; já refaz os tamanhos)
+  if (post) post.setPostQuality(level); // (oclusão, brilho, foco e antisserrilhado do nível: post.js)
   if (actors) { actors.viewR = P.npcR; actors.shadowR = P.npcShadow; } // (a sombra redesenha o boneco inteiro: nos leves, só de quem está perto)
   if (cull) cull.set(P.px, P.maxD || 0); // objetos pequenos e longe deixam de ser desenhados (no celular, tudo o que passa da vizinhança)
   return P;

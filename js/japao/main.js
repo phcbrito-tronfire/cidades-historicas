@@ -395,6 +395,7 @@ async function main() {
       audio.update(dt, { nearWater: Math.max(Math.max(0, 1 - sd / 30) * 0.6, Math.max(0, 1 - fall / 70)), night: sky.state.night > 0.5, market: 0, sea: 0 });
       audio.windGain && (audio.windGain.gain.value = 0.05 + Math.min(0.16, Math.max(0, player.pos.y - 200) / 2500)); // vento baixinho no vale, um pouco mais no alto da montanha (a música fica na frente)
     }
+    post.setFocus(ui.dialogOpen ? camera.position.distanceTo(player.pos) + 1 : 0); // (nas conversas, o fundo desfoca)
     const under = underwater.update(dt, camera, player);
     scene.updateMatrixWorld();
     cull.update();

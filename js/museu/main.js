@@ -184,6 +184,7 @@ async function main() {
     sky.update(dt, t, player.pos); wind.update(t);
     jardim.update(dt, t); salas.update(dt, t); prologo.update(dt, t, started);
     if (started) ui.setPlace(placeName(player.pos.x, player.pos.z));
+    post.setFocus(ui.dialogOpen ? camera.position.distanceTo(player.pos) + 1 : 0); // (nas conversas, o fundo desfoca)
     scene.updateMatrixWorld();
     cull.update();
     post.render(dt, sky.state.night, 0);

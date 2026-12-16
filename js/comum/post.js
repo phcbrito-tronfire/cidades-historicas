@@ -6,6 +6,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { PROFILE } from './qualidade.js';
 
 // A cena. O "antialias" do navegador não vale aqui (ele só alisa o que vai direto para a tela, e o jogo desenha
 // primeiro numa imagem intermediária): as bordas de colunas, telhados e cordas ficavam serrilhadas e tremendo. Nos
@@ -25,7 +26,7 @@ class ScenePass extends Pass {
   setSamples(n) {
     if (n === this.samples) return; this.samples = n;
     if (this.rt) { this.rt.dispose(); this.rt = null; }
-    if (n > 0) this.rt = new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, samples: n });
+    if (n > 0) this.rt = new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, samples: n, depthTexture: new THREE.DepthTexture(this.w, this.h, THREE.UnsignedIntType) }); // (a profundidade serve ao foco da câmera)
   }
   setSize(w, h) { this.w = w; this.h = h; if (this.rt) this.rt.setSize(w, h); }
   render(renderer, writeBuffer, readBuffer) {
@@ -34,6 +35,48 @@ class ScenePass extends Pass {
     if (this.rt) { this.copy.material.uniforms.t.value = this.rt.texture; renderer.setRenderTarget(readBuffer); this.copy.render(renderer); }
   }
   dispose() { if (this.rt) this.rt.dispose(); this.copy.dispose(); }
+}
+
+// Foco da câmera (profundidade de campo), só nos gráficos altos: nas conversas o fundo desfoca, como num filme, e quem
+// fala se destaca. Só o que está ATRÁS do assunto desfoca: o explorador e o personagem ficam sempre nítidos. Fora das
+// conversas o passe nem roda (custo zero).
+class FocusPass extends Pass {
+  constructor(camera, scenePass) {
+    super();
+    this.camera = camera; this.scenePass = scenePass; this.enabled = false; this.amount = 0; this.want = 0; this.dist = 5;
+    this.quad = new FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms: { t: { value: null }, tDepth: { value: null }, uPx: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2() }, uFocus: { value: 5 }, uAmount: { value: 0 } },
+      depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: /* glsl */`
+        uniform sampler2D t; uniform highp sampler2D tDepth; uniform vec2 uPx, uNF; uniform float uFocus, uAmount; varying vec2 vUv;
+        float dist(vec2 uv){ float z = texture2D(tDepth, uv).r * 2.0 - 1.0; return 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - z * (uNF.y - uNF.x)); }
+        float coc(vec2 uv){ return smoothstep(1.4, 7.0, dist(uv) / uFocus); }
+        void main(){
+          vec4 c = texture2D(t, vUv); float r = coc(vUv) * uAmount;
+          if (r < 0.02) { gl_FragColor = c; return; }
+          vec3 sum = min(c.rgb, vec3(4.0)); float w = 1.0;
+          for (int i = 1; i < 28; i++) { // espiral áurea: pontos bem espalhados num disco
+            float fi = float(i), a = fi * 2.39996; vec2 uv = vUv + vec2(cos(a), sin(a)) * sqrt(fi / 28.0) * r * uPx;
+            float k = 0.02 + coc(uv); // (o que está nítido na frente não "vaza" para o fundo)
+            sum += min(texture2D(t, uv).rgb, vec3(4.0)) * k; w += k;
+          }
+          gl_FragColor = vec4(sum / w, c.a);
+        }`,
+    }));
+  }
+  step(dt) { // a força sobe e desce devagar (uns 0,6 s), como quem puxa o foco
+    const to = this.allowed && this.scenePass.rt ? this.want : 0;
+    this.amount += Math.max(-dt * 1.7, Math.min(dt * 1.7, to - this.amount)); this.enabled = this.amount > 0.01;
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    const u = this.quad.material.uniforms, h = readBuffer.height;
+    u.t.value = readBuffer.texture; u.tDepth.value = this.scenePass.rt ? this.scenePass.rt.depthTexture : null;
+    u.uPx.value.set((h / readBuffer.width) * 0.0085, 0.0085); u.uNF.value.set(this.camera.near, this.camera.far);
+    u.uFocus.value = this.dist; u.uAmount.value = this.amount;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.render(renderer);
+  }
+  dispose() { this.quad.dispose(); }
 }
 
 const GradeShader = {
@@ -126,6 +169,8 @@ export async function createPost(renderer, scene, camera) {
     ao.restoreVisibility = () => { for (const o of pl) o.visible = o._aoVis; };
     composer.addPass(ao);
   } catch (e) { console.warn('GTAO indisponível', e); }
+  const focus = new FocusPass(camera, scenePass);
+  composer.addPass(focus);
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.28, 0.55, 0.92);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -144,7 +189,7 @@ export async function createPost(renderer, scene, camera) {
 
   let t = 0;
   return {
-    composer, ao, bloom, grade, resize, scenePass,
+    composer, ao, bloom, grade, resize, scenePass, focus,
     render(dt, night, under = 0) {
       grade.uniforms.uUnder.value = under;
       t += dt;
@@ -153,6 +198,7 @@ export async function createPost(renderer, scene, camera) {
       grade.uniforms.uTime.value = t % 10;
       bloom.strength = 0.22 + night * 0.45;
       bloom.threshold = night > 0.5 ? 0.7 : 0.92;
+      focus.step(dt);
       composer.render(dt);
     },
     // antisserrilhado: msaa = amostras por pixel da cena (0 = sem; aí entra o FXAA no passe final)
@@ -164,10 +210,17 @@ export async function createPost(renderer, scene, camera) {
       grade.uniforms.uSharp.value = n > 0 ? 0.4 : 0.22;
       resize();
     },
-    setQuality(q) {
-      if (ao) ao.enabled = q === 'alto';
-      bloom.enabled = true;
-      resize();
+    // todos os efeitos de um nível de gráfico de uma vez (tabela PROFILE do qualidade.js; quem chama é o applyQuality,
+    // que também é quem desce o nível sozinho quando o jogo fica lento)
+    setPostQuality(level) {
+      const P = PROFILE[level] || PROFILE.leve;
+      if (ao) ao.enabled = P.ao;
+      bloom.enabled = P.bloom;
+      focus.allowed = !!P.dof;
+      this.setAA(P.msaa); // (MSAA nos gráficos altos, FXAA nos outros; já refaz os tamanhos)
     },
+    setQuality(q) { this.setPostQuality(q); }, // (nome antigo)
+    // conversa aberta: o fundo desfoca a partir da distância (m) de quem fala; 0 = tudo nítido
+    setFocus(dist) { focus.want = dist > 0 ? 1 : 0; if (dist > 0) focus.dist = Math.max(2.5, dist); },
   };
 }
