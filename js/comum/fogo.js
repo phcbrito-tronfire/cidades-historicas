@@ -43,3 +43,9 @@ export function upgradeFlames(sky) {
   if (sky.flameI) { swap(sky.flameI[0]); sky.flameI[1].count = 0; }
   for (const f of sky.flameObjs || []) { swap(f.g.children[0]); f.g.children[1].scale.setScalar(0); }
 }
+// a tocha que o explorador leva na mão à noite (a lanterna de papel do Japão fica como é)
+export function upgradeHandTorch(player) {
+  const T = player.torch; if (!T || T.style === 'chochin') return;
+  const g = flameGeometry().clone(); g.scale(0.42, 0.42, 1); T.f1.geometry = g; T.f1.material = flameMaterial(); T.f1.layers.set(1); T.f1.renderOrder = 2;
+  for (const m of T.flame.children) if (m.isMesh && m !== T.f1) { m.userData.off = true; m.visible = false; }
+}

@@ -114,9 +114,12 @@ function buildTrees(scene, M, ex = [], quality = 'leve') {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
   };
   const inst = (geo, mat, list, f) => {
-    const im = new THREE.InstancedMesh(geo, mat, list.length), d = new THREE.Object3D();
-    list.forEach((p, i) => { f(d, p); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
-    im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+    // (em quadras de 200 m: o que está fora da vista não é desenhado e o que está longe troca pela versão simples — lod.js)
+    const cells = new Map(), d = new THREE.Object3D(); for (const p of list) { const k = Math.floor(p[0] / 200) + ',' + Math.floor(p[2] / 200); (cells.get(k) || cells.set(k, []).get(k)).push(p); }
+    for (const part of cells.values()) {
+      const im = new THREE.InstancedMesh(geo, mat, part.length); part.forEach((p, i) => { f(d, p); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+      im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); if (list.length > 300) im.userData.many = true; scene.add(im);
+    }
   };
   const trunk = new THREE.CylinderGeometry(0.22, 0.32, 9, 7); trunk.translate(0, 4.5, 0); trunk.rotateZ(0.06);
   // pinheiro-manso: a copa em guarda-chuva, larga e chata, feita de vários tufos

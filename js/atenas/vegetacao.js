@@ -91,7 +91,7 @@ export async function buildVegetation(scene, tex, city) {
   for (const [k, list] of Object.entries(lists)) for (const p of list) addCircle(p.x, p.z, (k === 'platano' ? 0.45 : 0.3) * p.s, p.y - 1, p.y + 4);
   // modelos do Sketchfab, se houver; senão as árvores procedurais
   // em quadras de 160 m: cada quadra é desenhada só quando está na tela
-  const cells = (list) => { const m = new Map(); for (const p of list) { const key = Math.floor(p.x / 160) + ',' + Math.floor(p.z / 160); if (!m.has(key)) m.set(key, []); m.get(key).push(p); } return [...m.values()]; };
+  const cells = (list, size = 160) => { const m = new Map(); for (const p of list) { const key = Math.floor(p.x / size) + ',' + Math.floor(p.z / size); if (!m.has(key)) m.set(key, []); m.get(key).push(p); } return [...m.values()]; };
   for (let [k, all] of Object.entries(lists)) {
     if (!all.length) continue;
     // modelo real nas árvores de destaque (as mais perto do centro da cidade); o resto do olival, a versão leve
@@ -100,7 +100,7 @@ export async function buildVegetation(scene, tex, city) {
     if (unit && HERO) {
       all.sort((p, q) => (p.hero ? -1 : 0) - (q.hero ? -1 : 0) || Math.hypot(p.x + 150, p.z + 80) - Math.hypot(q.x + 150, q.z + 80));
       const heroes = all.slice(0, HERO); all = all.slice(HERO);
-      for (const list of cells(heroes)) scene.add(instancedFromUnit(unit, list.map((p) => ({ ...p, s: p.s * (k === 'oliveira' ? 5.2 : 10) }))));
+      for (const list of cells(heroes, 80)) scene.add(instancedFromUnit(unit, list.map((p) => ({ ...p, s: p.s * (k === 'oliveira' ? 5.2 : 10) }))));
       if (!all.length) continue;
     }
     const sp = SPECIES[k]();

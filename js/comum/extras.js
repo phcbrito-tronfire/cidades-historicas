@@ -61,6 +61,10 @@ export function setupExtras(g) {
     try { e.target.requestPointerLock?.()?.catch?.(() => {}); } catch (err) { /* o navegador recusou: continua arrastando */ }
   });
 
+  // a pose de parado antes do primeiro quadro: com um cartão aberto na chegada, o explorador ficava de braços abertos, com
+  // o clarão da tocha aceso na mão
+  for (let i = 0; i < 4; i++) player.update(0.1, i * 0.1);
+
   const pad = setupGamepad(player, { ui });
   const game = { nav, pad, panel, audio: g.audio, sources, playing, state, interactions, missions, effects, updaters: [interactions?.update, effects?.update].filter(Boolean), get opt() { return OPT; } };
   let last = performance.now(), t = 0;

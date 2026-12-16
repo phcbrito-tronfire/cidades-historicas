@@ -1,5 +1,6 @@
 // Economia de processamento sem mudar nada na tela.
 import * as THREE from 'three';
+import { setupLod } from './lod.js';
 
 // A cena tem ~25 mil objetos, quase todos ossos de gente que está longe e escondida (visible = false). O three.js
 // recalcula a matriz de todos a cada quadro mesmo assim; aqui o ramo escondido fica parado e, quando volta a
@@ -47,7 +48,7 @@ export function distanceCull(scene, camera, renderer, skip) {
   const scanBig = () => { const old = new Map(big.map((e) => [e.o, e])); big = []; scene.traverse((o) => {
     if (!o.isMesh || o.isSkinnedMesh || !o.geometry) return;
     for (let p = o; p; p = p.parent) if (p === skip) return;
-    const g = o.geometry, tri = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    const g = o.userData.lodHi || o.geometry, tri = (g.index ? g.index.count : g.attributes.position.count) / 3;
     if (o.isInstancedMesh ? tri >= 400 : tri >= 15000 && ((rr) => rr >= 8 && rr < 40)((g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere)).radius * o.matrixWorld.getMaxScaleOnAxis())) big.push(old.get(o) || { o, mask: o.layers.mask, hid: false, inst: o.isInstancedMesh });
   }); };
   scanBig(); // (e de novo de tempos em tempos: os modelos baixados chegam depois)
@@ -65,11 +66,12 @@ export function distanceCull(scene, camera, renderer, skip) {
     mids.push(old.get(o) || { o, r, bs, mask: o.layers.mask, hid: false }); }); };
   const fogClamp = () => { const f = scene.fog; if (!maxD || !f) return; if (f.isFog) { if (f.far > maxD * 0.95) f.far = maxD * 0.95; if (f.near > maxD * 0.3) f.near = maxD * 0.3; } else if (f.isFogExp2 && f.density < 2.6 / maxD) f.density = 2.6 / maxD; };
   { const ob = scene.onBeforeRender; scene.onBeforeRender = function (...a) { fogClamp(); if (ob) ob.apply(this, a); }; }
-  const rigs = rigCull(scene, camera, skip);
+  const rigs = rigCull(scene, camera, skip), lod = setupLod(scene, camera, skip); let then = performance.now();
   return {
-    set(p, d = 0) { if (d !== maxD) { maxD = d; if (maxD) scanMids(); else for (const e of mids) if (e.hid) { e.hid = false; e.o.layers.mask = e.mask; } } px = p; rigs.far = d ? 40 : p >= 18 ? 55 : p > 0 ? 75 : 110; rigs.hard = !!d; bigFar = p >= 18 ? [230, 210] : p > 0 ? [330, 300] : [650, 600]; if (!px) for (const e of list) if (e.hid) { e.o.layers.mask = e.mask; e.hid = false; } },
+    lod,
+    set(p, d = 0) { if (d !== maxD) { maxD = d; if (maxD) scanMids(); else for (const e of mids) if (e.hid) { e.hid = false; e.o.layers.mask = e.mask; } } px = p; rigs.far = d ? 40 : p >= 18 ? 55 : p >= 8 ? 75 : 110; rigs.hard = !!d; bigFar = p >= 18 ? [230, 210] : p >= 8 ? [330, 300] : [650, 600]; if (!px) for (const e of list) if (e.hid) { e.o.layers.mask = e.mask; e.hid = false; } },
     update() {
-      rigs.update();
+      rigs.update(); { const now = performance.now(); lod.update(Math.min(0.1, (now - then) / 1000)); then = now; }
       if (++k % 12) return;
       if (k % 720 === 0) { scanBig(); if (maxD) scanMids(); }
       camera.getWorldPosition(cam);

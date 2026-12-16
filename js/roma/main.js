@@ -200,7 +200,7 @@ async function main() {
   post.grade.uniforms.uWarm.value = 0.3; post.grade.uniforms.uSat.value = 1.2; // Roma de mármore branco e cores vivas: sem o filtro dourado que deixava tudo bege
   camera.layers.enable(3); sun.shadow.camera.layers.enable(3);
   applyQuality(quality, { renderer, sun, post, actors });
-  scene.traverse((o) => { if ((o.isInstancedMesh && (o.material.alphaTest > 0 || o.count > 300) && o.count !== undefined) || o === sky.clouds) o.layers.set(3); });
+  scene.traverse((o) => { if ((o.isInstancedMesh && (o.material.alphaTest > 0 || o.count > 300 || o.userData.many) && o.count !== undefined) || o === sky.clouds) o.layers.set(3); });
   scene.traverse((o) => {
     if (o.isMesh && o.material && o.material.isMeshStandardMaterial && o.material.metalness < 0.5 && !o.material.userData.keepEnv) o.material.envMapIntensity = 0.55;
     if ((o.isSprite && o !== sky.moon && o !== sky.moonGlow) || (o.isMesh && o.material && o.material.transparent && !o.isSkinnedMesh && o.material.depthWrite === false)) o.layers.set(1);
@@ -359,7 +359,7 @@ async function main() {
     });
   };
 
-  window.__game = { extras, amp, melee, arena, naumachia, games, legion, races, daily, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, boats, city, health, sea, tp: (x, z, f) => player.place(x, z, f) };
+  window.__game = { cull, extras, amp, melee, arena, naumachia, games, legion, races, daily, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, boats, city, health, sea, tp: (x, z, f) => player.place(x, z, f) };
 
   // ---------------- laço ----------------
   const clock = new THREE.Clock();

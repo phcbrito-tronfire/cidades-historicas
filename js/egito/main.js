@@ -463,7 +463,7 @@ async function main() {
     });
   };
 
-  window.__game = { extras, amp, seasons, melee, festas, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, health, nile, city, tp: (x, z, f) => player.place(x, z, f) };
+  window.__game = { cull, extras, amp, seasons, melee, festas, mount, player, quests, sky, actors, items, post, renderer, scene, camera, artifacts, health, nile, city, tp: (x, z, f) => player.place(x, z, f) };
 
   // ---------------- laço ----------------
   const clock = new THREE.Clock();

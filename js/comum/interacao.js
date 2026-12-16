@@ -4,12 +4,13 @@
 import * as THREE from 'three';
 import { groundAt, blocked, waterAt, terrainAt } from './collision.js';
 import { createObjects } from './objetos.js';
-import { fireTime, upgradeFlames } from './fogo.js';
+import { fireTime, upgradeFlames, upgradeHandTorch } from './fogo.js';
 import { QS } from './qualidade.js';
 import { pensador } from './ampulheta.js';
 
 const V3 = THREE.Vector3;
 const MOVES = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'Space']);
+const PASSER = /<kbd>E<\/kbd> Falar com (?:[oa] )?(?!organizador|guarda)[a-zà-ú][^<&·]*/;
 const HELD = new Set(['KeyH', 'KeyP', 'KeyR', 'KeyF', 'KeyG', 'KeyB', 'KeyQ', 'KeyT', 'KeyM']); // (sentado, estas esperam)
 
 // um lugar livre e plano perto do ponto pedido (a cidade é sempre a mesma, então a resposta também é)
@@ -30,7 +31,7 @@ export function freeSpot(x, z, r = 0.7, y0 = null) {
 // places: { benches: [{ x, z, ry, thought }], plaques: [{ id, x, z, ry, draw, title, era, text, foot, on? }], torches: [{ id, x, z, ry }] }
 export function setupInteractions({ city, scene, player, ui, audio, sky, M, artifacts, state, places, glowMap }) {
   const objects = createObjects({ city, scene, M, sky, glowMap }), list = [], think = pensador(), api = { list, objects, seated: null, onLight: [], onRead: [], onTake: [] };
-  if (QS.level !== 'minimo' && QS.level !== 'celular') upgradeFlames(sky);
+  if (QS.level !== 'minimo' && QS.level !== 'celular') { upgradeFlames(sky); upgradeHandTorch(player); }
   const yAt = (p) => p.y ?? terrainAt(p.x, p.z);
   const spot = (p, r) => (p.fixed ? { x: p.x, y: yAt(p), z: p.z, moved: 0 } : freeSpot(p.x, p.z, r, yAt(p) + 0.3));
 
@@ -91,6 +92,8 @@ export function setupInteractions({ city, scene, player, ui, audio, sky, M, arti
   const basePrompt = ui.prompt.bind(ui);
   ui.prompt = (html) => {
     html = html || '';
+    // quem só passa na rua ('o morador', 'a criança') não toma a tecla E de um objeto ao alcance; personagem com nome, sim
+    if (best || api.seated) html = html.replace(PASSER, '').replace(/^(?: &nbsp;·&nbsp; | · )/, '');
     const txt = api.seated ? 'Levantar-se' : best && best.txt;
     shown = !!txt && !/<kbd>E<\/kbd>/.test(html);
     basePrompt(shown ? `<kbd>E</kbd> ${txt}${html ? ` &nbsp;·&nbsp; ${html}` : ''}` : html);
