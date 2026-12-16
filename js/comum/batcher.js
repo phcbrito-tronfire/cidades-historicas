@@ -123,6 +123,7 @@ export class Batcher {
     const opt = uv === false ? null : (uv || mat.userData.uv);
     if (opt) worldUV(g, opt, along);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    if (mat.userData.attrs) mat.userData.attrs(g); // (gráfico alto: a parede de barro mede a si mesma, cidade_alta.js)
     if (!o_noBack(this, mat) && isOpen(geo)) { addBack(g); BACKS.pieces++; BACKS.tris += g.attributes.position.count / 6; }
     // agrupa por material E por quadra do mapa: cada quadra vira uma malha própria, que a câmera (e as sombras e o
     // reflexo do Nilo) pode descartar quando está fora de vista — antes, a cidade inteira era desenhada sempre

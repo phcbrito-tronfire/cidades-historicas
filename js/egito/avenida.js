@@ -14,7 +14,7 @@ const load = (f, { srgb = false, rep = true } = {}) => loader.loadAsync(ver(DIR 
 
 // Três materiais fotografados num só, misturados pela altura (a areia enche os vãos antes de cobrir a pedra).
 // máscara: R = quanto aparece do material de baixo, G = tom, B = sombra nos vãos. As fotos guardam a altura no azul.
-export function layerMaterial({ mask, normal, A, B, C, sA, sB, sC, relief = 1, detail = [1, 1, 1], fade = false, pre = '' }) {
+export function layerMaterial({ mask, normal, A, B, C, sA, sB, sC, relief = 1, detail = [1, 1, 1], fade = false, edge = false, pre = '' }) {
   const mat = new THREE.MeshStandardMaterial({ map: A.d, normalMap: normal, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
   const U = { tMask: { value: mask }, tAn: { value: A.n }, tB: { value: B.d }, tBn: { value: B.n }, tC: { value: C.d }, tCn: { value: C.n } };
   mat.onBeforeCompile = (s) => {
@@ -38,6 +38,7 @@ float wC = clamp( ( mk.g - 0.5 ) * 3.0 + ( nC.z - nB.z ) * 1.0 + 0.5, 0.0, 1.0 )
 vec3 cA = texture2D( map, pA ).rgb, cB = two( tB, pB, k2 ).rgb, cC = two( tC, pC, k2 ).rgb;
 cA *= 0.62 + 0.76 * mk.g;
 LY_PRE
+${edge ? 'wA = max( wA, smoothstep( 0.42, 0.10, vTopo + texture2D( tMask, vec2( vM.x * 0.21, 0.5 ) ).g * 0.9 - 0.30 + nB.z * 0.12 ) );' : ''}
 vec3 ly = mix( mix( cB, cC, wC ), cA, wA );
 diffuseColor.rgb *= ly * mix( vec3( 0.62, 0.52, 0.44 ), vec3( 1.0 ), mk.b );
 lyAO = mk.b;
@@ -53,9 +54,10 @@ vec3 nn = normalize( vec3( mN.xy + lyN.xy, mN.z * lyN.z ) );
 normal = normalize( T0 * nn.x + B0 * nn.y * LY_V + normal * nn.z );`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= lyAO * lyAO; reflectedLight.indirectSpecular *= lyAO * lyAO;');
     s.fragmentShader = s.fragmentShader.replace('LY_V', fade ? '1.0' : '-1.0');
+    if (edge) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float topo;\nvarying float vTopo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTopo = topo;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTopo;'); }
     if (fade) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float fade;\nvarying float vFade;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = fade;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;'); }
   };
-  mat.customProgramCacheKey = () => 'camadas' + (fade ? 'F' : '') + pre.length + [sA, sB, sC, relief, ...detail].join();
+  mat.customProgramCacheKey = () => 'camadas' + (fade ? 'F' : '') + (edge ? 'E' : '') + pre + [sA, sB, sC, relief, ...detail].join();
   return mat;
 }
 
@@ -223,32 +225,35 @@ function leafMaterial(map) {
   m.customProgramCacheKey = () => 'folha'; return m;
 }
 // uma folha: nervura em arco, folíolos em V, caindo na ponta. el = inclinação na base (90° = para cima)
-function frond(len, width, el, az, drop, twist, color, at) {
-  const n = 11, P = [], U = [], C = [], I = []; let x = 0, y = 0, a = el; const ca = Math.cos(az), sa = Math.sin(az);
+function frond(len, width, el, az, drop, twist, color, at, n = 11) {
+  const P = [], U = [], C = [], I = []; let x = 0, y = 0, a = el; const ca = Math.cos(az), sa = Math.sin(az);
   for (let i = 0; i <= n; i++) { const t = i / n, w = width * 0.5, tw = twist * t, up = [-Math.sin(a), Math.cos(a)];
     for (const s of [-1, 0, 1]) { const lift = Math.abs(s) * w * 0.42 * (1 - t * 0.6), sx = s * w * Math.cos(tw), sy = s * w * Math.sin(tw) + lift, r = x + up[0] * sy, h = y + up[1] * sy; P.push(at[0] + r * ca - sx * sa, at[1] + h, at[2] + r * sa + sx * ca); U.push(0.5 + s * 0.5, t); const k = 0.8 + 0.35 * t; C.push(color[0] * k, color[1] * k, color[2] * k); }
     x += Math.cos(a) * len / n; y += Math.sin(a) * len / n; a -= drop * (0.35 + t) / n * Math.max(0.25, Math.cos(a)) * 1.6; }
   for (let i = 0; i < n; i++) for (let s = 0; s < 2; s++) { const q = i * 3 + s; I.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-function datePalm(H, bend) {
-  const top = [bend, H, 0], leaves = [], N = 58, phi = 2.39996;
-  for (let i = 0; i < N; i++) { const t = i / (N - 1), el = 1.45 - 1.75 * t ** 0.85 + rr(-0.1, 0.1), c = t > 0.93 ? [1.5, 1.15, 0.6] : [rr(0.85, 1.1), rr(0.9, 1.1), rr(0.8, 1.05)]; leaves.push(frond(rr(3.1, 3.9) * (t < 0.1 ? 0.75 : 1), rr(0.85, 1.05), el, i * phi + rr(-0.15, 0.15), 1.1 + t * 0.5, rr(-0.8, 0.8), c, [top[0] + Math.cos(i * phi) * 0.12, top[1] + 0.25 - t * 0.45, Math.sin(i * phi) * 0.12])); }
-  for (let i = 0; i < 15; i++) leaves.push(frond(rr(2.2, 3.1), rr(0.6, 0.8), rr(-1.25, -0.8), i * phi * 1.7, rr(0.5, 0.9), rr(-1.2, 1.2), [rr(1.9, 2.4), rr(1.15, 1.4), rr(0.9, 1.1)], [top[0] + Math.cos(i * phi * 1.7) * 0.18, top[1] - rr(0.2, 0.6), Math.sin(i * phi * 1.7) * 0.18])); // as secas, penduradas
+function datePalm(H, bend, low = false) { // low: as de longe da avenida, com a mesma silhueta e um quinto dos triângulos
+  const top = [bend, H, 0], leaves = [], N = low ? 44 : 58, phi = 2.39996, wide = low ? 1.25 : 1;
+  for (let i = 0; i < N; i++) { const t = i / (N - 1), el = 1.45 - 1.75 * t ** 0.85 + rr(-0.1, 0.1), c = t > 0.93 ? [1.5, 1.15, 0.6] : [rr(0.85, 1.1), rr(0.9, 1.1), rr(0.8, 1.05)]; leaves.push(frond(rr(3.1, 3.9) * (t < 0.1 ? 0.75 : 1), rr(0.85, 1.05) * wide, el, i * phi + rr(-0.15, 0.15), 1.1 + t * 0.5, rr(-0.8, 0.8), c, [top[0] + Math.cos(i * phi) * 0.12, top[1] + 0.25 - t * 0.45, Math.sin(i * phi) * 0.12], low ? 6 : 11)); }
+  for (let i = 0; i < (low ? 9 : 15); i++) leaves.push(frond(rr(2.2, 3.1), rr(0.6, 0.8) * wide, rr(-1.25, -0.8), i * phi * 1.7, rr(0.5, 0.9), rr(-1.2, 1.2), [rr(1.9, 2.4), rr(1.15, 1.4), rr(0.9, 1.1)], [top[0] + Math.cos(i * phi * 1.7) * 0.18, top[1] - rr(0.2, 0.6), Math.sin(i * phi * 1.7) * 0.18], low ? 5 : 11)); // as secas, penduradas
   // tronco com as bases das folhas velhas em espiral
-  const g = new THREE.CylinderGeometry(1, 1, H + 0.3, 26, Math.round(H * 15), true), p = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i) + H / 2, a = Math.atan2(p.getZ(i), p.getX(i)), t = Math.max(0, y / H), row = y / 0.145, q = ((a / (2 * Math.PI)) * 7 + (Math.floor(row) % 2) * 0.5 + 100) % 1 - 0.5, f = row - Math.floor(row), scale = Math.max(0, 1 - (Math.abs(q) * 1.9) ** 2) * f ** 1.4, r = 0.20 + 0.10 * Math.exp(-y / 0.35) + 0.035 * t + 0.05 * Math.exp(-(1 - t) * H / 0.5) + scale * (0.03 + 0.025 * t) + (fbm(a * 2 + 9, y * 1.2, 2) - 0.5) * 0.03;
+  const g = new THREE.CylinderGeometry(1, 1, H + 0.3, low ? 10 : 26, Math.round(H * (low ? 5 : 15)), true), p = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) + H / 2, a = Math.atan2(p.getZ(i), p.getX(i)), t = Math.max(0, y / H), row = y / (low ? 0.4 : 0.145), q = ((a / (2 * Math.PI)) * 7 + (Math.floor(row) % 2) * 0.5 + 100) % 1 - 0.5, f = row - Math.floor(row), scale = Math.max(0, 1 - (Math.abs(q) * 1.9) ** 2) * f ** 1.4, r = 0.20 + 0.10 * Math.exp(-y / 0.35) + 0.035 * t + 0.05 * Math.exp(-(1 - t) * H / 0.5) + scale * (0.03 + 0.025 * t) + (fbm(a * 2 + 9, y * 1.2, 2) - 0.5) * 0.03;
     p.setXYZ(i, Math.cos(a) * r + bend * t * t, y - 0.15, Math.sin(a) * r); uv.setXY(i, uv.getX(i) * 2, y / 1.1); const k = (0.55 + 0.6 * scale) * (0.85 + 0.3 * fbm(a * 3, y * 2, 2)); col.set([k * 1.05, k, k * 0.95], i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-  const fruit = []; for (let b = 0; b < 4; b++) { const a = b * 1.7 + 0.4; for (let i = 0; i < 70; i++) { const s = new THREE.IcosahedronGeometry(rr(0.02, 0.028), 0), d = rr(0, 1) ** 0.5; s.scale(1, 1.45, 1); s.translate(top[0] + Math.cos(a) * (0.5 + 0.12 * rr(-1, 1)), top[1] - 0.35 - d * 0.55, Math.sin(a) * (0.5 + 0.12 * rr(-1, 1)) + rr(-0.1, 0.1)); s.deleteAttribute('uv'); fruit.push(s); } }
+  const fruit = []; for (let b = 0; b < 4; b++) { const a = b * 1.7 + 0.4; for (let i = 0; i < (low ? 12 : 70); i++) { const s = new THREE.IcosahedronGeometry(rr(0.02, 0.028) * (low ? 2.4 : 1), 0), d = rr(0, 1) ** 0.5; s.scale(1, 1.45, 1); s.translate(top[0] + Math.cos(a) * (0.5 + 0.12 * rr(-1, 1)), top[1] - 0.35 - d * 0.55, Math.sin(a) * (0.5 + 0.12 * rr(-1, 1)) + rr(-0.1, 0.1)); s.deleteAttribute('uv'); fruit.push(s); } }
   return { trunk: g, crown: mergeGeometries(leaves), fruit: mergeGeometries(fruit) };
 }
 
-export function buildPlants(scene, A, houses, { palms, pots, pedestals, ground }) {
+export function buildPlants(scene, A, houses, { palms, grove, pots, pedestals, ground }) {
   const leaf = leafMaterial(A.leaf), depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: A.leaf, alphaTest: 0.38 }), bark = new THREE.MeshStandardMaterial({ map: A.bark.d, normalMap: A.bark.n, vertexColors: true, roughness: 1 }), fruit = new THREE.MeshStandardMaterial({ color: 0x8a4a18, roughness: 0.45 }), g0 = new THREE.Group(); g0.name = 'plantas-avenida'; scene.add(g0);
   const add = (geo, mat, list, { dp, col } = {}) => { if (!list.length) return; const m = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(); list.forEach((p, i) => { m.setMatrixAt(i, M.compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, p.ry, p.rz || 0)), new THREE.Vector3(p.s, p.s, p.s))); }); m.castShadow = m.receiveShadow = true; if (dp) m.customDepthMaterial = dp; m.computeBoundingSphere(); g0.add(m); };
   const kinds = [datePalm(8.6, 0.9), datePalm(7.2, 0.5), datePalm(5.6, 0.25)];
   kinds.forEach((k, i) => { const l = palms.filter((p, j) => j % 3 === i).map((p) => ({ ...p, y: p.y - 0.05 })); add(k.trunk, bark, l); add(k.crown, leaf, l, { dp: depth }); add(k.fruit, fruit, l.filter((p, j) => j % 2 === 0)); });
+  // as da cidade e das margens: em quadras de 120 m, para a câmera descartar as que não vê
+  const far = [datePalm(9.2, 1.1, true), datePalm(7.6, 0.7, true), datePalm(6, 0.4, true)], cells = new Map(); (grove || []).forEach((p, j) => { const k = Math.floor(p.x / 120) + ',' + Math.floor(p.z / 120) + ',' + (j % 3); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); });
+  for (const [k, l] of cells) { const f = far[+k.split(',')[2]]; add(f.trunk, bark, l); add(f.crown, leaf, l, { dp: depth }); add(f.fruit, fruit, l.filter((p, j) => j % 2 === 0)); }
   // vasos: barro de verdade, terra dentro e uma tamareira nova
   const clay = new THREE.MeshStandardMaterial({ map: houses.clay.d, normalMap: houses.clay.n, vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }), young = []; for (let i = 0; i < 17; i++) { const t = i / 16; young.push(frond(rr(0.75, 1.15), rr(0.3, 0.4), 1.4 - t * 0.95, i * 2.4, 1.3, rr(-0.5, 0.5), t > 0.85 ? [1.6, 1.2, 0.6] : [1, 1, 0.95], [Math.cos(i * 2.4) * 0.05, 0.5, Math.sin(i * 2.4) * 0.05])); }
   const potG = jarGeo(0.62, 0.36, 0.86), soil = new THREE.CircleGeometry(0.29, 16).rotateX(-Math.PI / 2).translate(0, 0.53, 0), yg = mergeGeometries(young), pl = pots.map((p) => ({ ...p, y: ground(p.x, p.z) + 0.02, ry: R() * 6.3 })); // (já com a areia em volta do pé)

@@ -39,6 +39,7 @@ registerSculptures('assets/models/estatuas/', {
 });
 import { Festivals } from './festas.js';
 import { loadAvenue, buildAvenue, avenueHeight, loadHouses, buildHouses, loadPlants, buildPlants } from './avenida.js';
+import { loadCity, dressGround } from './cidade_alta.js';
 import { loadPeople } from '../comum/gente.js';
 import { loadHumanModel, makeHumanoid, animateHumanoid, playOnce, makeStatue } from '../comum/mixamo.js';
 import { Actors } from './npcs.js';
@@ -130,7 +131,7 @@ async function main() {
   { const w = world.water, rb = w.onBeforeRender; w.onBeforeRender = function (...a) { const ev = PROFILE[quality].reflEvery; if (FRAME.n % (FRAME.far ? ev + 1 : ev)) return; rb.apply(this, a); }; } // reflexo a cada 2 quadros (3 longe da água; mais espaçado nos gráficos leves): com a ondulação, não se nota
   const horizon = buildHorizon(scene, tex);
   await step(0.35, 'Erguendo o templo de Ptah e as pirâmides de Gizé...');
-  if (quality === 'alto' && pbr) try { const [av, hs, pl] = await Promise.all([loadAvenue(), loadHouses(), loadPlants()]); tex.avenue = av; av.houses = hs; av.plants = { ...pl, stone: av.stone, earth: av.earth }; } catch (e) { console.warn('Sem o chão detalhado da avenida; segue o comum', e); }
+  if (quality === 'alto' && pbr) try { const [av, hs, pl, ci] = await Promise.all([loadAvenue(), loadHouses(), loadPlants(), loadCity()]); tex.avenue = av; av.city = ci; dressGround(world.terrain.material, av); av.houses = hs; av.plants = { ...pl, stone: av.stone, earth: av.earth }; } catch (e) { console.warn('Sem o chão detalhado da avenida; segue o comum', e); }
   const city = buildCity(scene, tex);
   const avenueY = tex.avenue ? avenueHeight(tex.avenue, groundHeight) : null;
   if (avenueY) { buildAvenue(scene, tex.avenue, groundHeight); setTerrain(avenueY); buildHouses(scene, tex.avenue.houses, { planks: pbr.weathered_planks, ground: avenueY, addBox }); }

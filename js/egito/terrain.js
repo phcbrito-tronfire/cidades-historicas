@@ -360,6 +360,21 @@ function papyrusGeometry() {
   return mergeGeometries(parts);
 }
 
+// papiro de verdade: hastes finas que se abrem em leque e, na ponta, a cabeleira de fios caindo para os lados
+function papyrusFine() {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), R = mulberry(5);
+  x.fillStyle = '#5f7a34'; x.fillRect(0, S - 12, 12, 12); // (canto cheio: a cor das hastes)
+  for (let i = 0; i < 120; i++) { const a = -Math.PI / 2 + (R() - 0.5) * 3.0, L = S * (0.42 + 0.16 * R()) * (1 - 0.12 * Math.abs(a + Math.PI / 2)), g = 95 + R() * 75; x.strokeStyle = `rgb(${g * 0.95 | 0},${g * 1.15 | 0},${g * 0.45 | 0})`; x.lineWidth = 1.6 + R(); x.beginPath(); x.moveTo(S / 2, S * 0.62); const mx = S / 2 + Math.cos(a) * L * 0.7, my = S * 0.62 + Math.sin(a) * L * 0.8; x.quadraticCurveTo(mx, my, S / 2 + Math.cos(a) * L * 1.02, S * 0.62 + Math.sin(a) * L + Math.abs(Math.cos(a)) * L * 0.35); x.stroke(); }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const parts = [], add = (g, stem, m) => { g = g.index ? g.toNonIndexed() : g; if (stem) g.attributes.uv.array.forEach((v, i, a) => (a[i] = 0.02)); g.applyMatrix4(m); parts.push(g); };
+  for (let i = 0; i < 11; i++) { const h = 1.9 + R() * 1.9, a = R() * 6.3, r = 0.1 + R() * 0.4, t = 0.05 + R() * 0.2, M = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.sin(a) * t, 0, -Math.cos(a) * t)).setPosition(Math.cos(a) * r, 0, Math.sin(a) * r), w = 0.62 + R() * 0.3;
+    add(new THREE.CylinderGeometry(0.012, 0.024, h, 4, 1, true).translate(0, h / 2, 0), true, M);
+    for (let k = 0; k < 3; k++) add(new THREE.PlaneGeometry(w, w).translate(0, w * 0.11, 0).rotateY(k * Math.PI / 3 + i).translate(0, h, 0), false, M); }
+  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.8, color: 0xf2f0c8 });
+  return { geo: mergeGeometries(parts), mat, depth: new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.3 }) };
+}
+const mulberry = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
 export function buildVegetation(scene, tex, exclusions, extra = {}) {
   const dummy = new THREE.Object3D();
   const isExcluded = (x, z) => exclusions.some((e) => x > e[0] && x < e[1] && z > e[2] && z < e[3]);
@@ -390,8 +405,8 @@ export function buildVegetation(scene, tex, exclusions, extra = {}) {
   // palmeiras: três feitios (alta e esguia, média, baixa e curvada), cada uma inclinada e girada do seu jeito, com a
   // copa num tom próprio (antes eram todas a mesma árvore, em fila)
   const kinds = [palmGeometry(9.5, 1.3, 15), palmGeometry(8, 0.9, 13), palmGeometry(6.2, 0.55, 11)];
-  const byKind = [[], [], []], avenue = { palms: [], pots: [] }, inAv = (p) => tex.avenue && p.x > 8 && p.x < 112 && Math.abs(p.z) < 17; // (piloto de realismo: as da avenida são as de avenida.js)
-  palmPts.forEach((p) => { const k = Math.floor(rand() * 3); (inAv(p) ? avenue.palms : byKind[k]).push({ x: p.x, y: p.y - 0.1, z: p.z, s: p.s, ry: rand() * Math.PI * 2, rx: rr(-0.06, 0.06), rz: rr(-0.06, 0.06) }); addCircle(p.x, p.z, 0.35 * p.s, -10, p.y + 8); });
+  const byKind = [[], [], []], avenue = { palms: [], grove: [], pots: [] }, inAv = (p) => tex.avenue && p.x > 8 && p.x < 112 && Math.abs(p.z) < 17, inPot = (p) => !!tex.avenue; // (piloto de realismo: as da avenida são as de avenida.js)
+  palmPts.forEach((p) => { const k = Math.floor(rand() * 3); (inAv(p) ? avenue.palms : tex.avenue ? avenue.grove : byKind[k]).push({ x: p.x, y: p.y - 0.1, z: p.z, s: p.s, ry: rand() * Math.PI * 2, rx: rr(-0.06, 0.06), rz: rr(-0.06, 0.06) }); addCircle(p.x, p.z, 0.35 * p.s, -10, p.y + 8); });
   kinds.forEach((g, k) => { if (!byKind[k].length) return;
     plantInstances(scene, g.trunk, trunkMat, byKind[k]);
     plantInstances(scene, g.crown, frondMat, byKind[k], { depth: frondDepth, tint: () => [0.14 + rand() * 0.05, 0.3 + rand() * 0.25, 0.75 + rand() * 0.2] });
@@ -418,8 +433,9 @@ export function buildVegetation(scene, tex, exclusions, extra = {}) {
     if (side < 0 && Math.abs(z) < 10) continue;  // escadaria do templo
     papPts.push({ x, z, y: h });
   }
-  const papMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  const pap = new THREE.InstancedMesh(papyrusGeometry(), papMat, papPts.length);
+  const fine = tex.avenue ? papyrusFine() : null; // (gráfico alto: o papiro com a cabeleira de fios, no lugar do cone)
+  const papMat = fine ? fine.mat : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  const pap = new THREE.InstancedMesh(fine ? fine.geo : papyrusGeometry(), papMat, papPts.length); if (fine) pap.customDepthMaterial = fine.depth;
   papPts.forEach((p, i) => {
     dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, rand() * 6, 0); dummy.scale.setScalar(rr(0.7, 1.3));
     dummy.updateMatrix(); pap.setMatrixAt(i, dummy.matrix);
@@ -500,7 +516,7 @@ export function buildVegetation(scene, tex, exclusions, extra = {}) {
   // palmeirinhas de vaso: as folhas novas saem da terra do vaso (antes a copa grande encolhida ficava torta e enterrada)
   for (const p of extra.pots || []) if (!blocked(p[0], p[1], p[2], 0.4)) potPts2.push(p);
   const potList = potPts2.map(([x, z, y]) => ({ x, y, z, s: 1, ry: rand() * 6 }));
-  avenue.pots = potList.filter(inAv); const potOld = potList.filter((p) => !inAv(p));
+  avenue.pots = potList.filter(inPot); const potOld = potList.filter((p) => !inPot(p));
   plantInstances(scene, kit.pot.geo, kit.pot.mat, potOld);
   plantInstances(scene, kit.pot.plant, kit.pot.plantMat, potOld.map((p) => ({ ...p, s: rr(0.85, 1.2) })), { depth: frondDepth });
   potList.forEach((p) => addCircle(p.x, p.z, 0.4, -5, p.y + 1.5));

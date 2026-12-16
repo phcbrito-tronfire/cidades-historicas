@@ -8,6 +8,7 @@ import { terrainHeight, riverX, LAKE } from './terrain.js';
 import { pbrSet } from './textures.js';
 import { Batcher, mat4 } from '../comum/batcher.js';
 import { dreamStela, hieroOk } from './hieroglifos.js';
+import { dressCity } from './cidade_alta.js';
 export { mat4 };
 const V3 = THREE.Vector3;
 
@@ -326,6 +327,7 @@ export function createMaterials(tex) {
 // ---------------------------------------------------------------------------
 export function buildCity(scene, tex) {
   const M = createMaterials(tex);
+  if (tex.avenue) dressCity(M, tex.avenue); // gráfico alto: pedra escavada, reboco caído, barro de verdade
   const B = new Batcher();
   B.ground = terrainHeight; // bases apoiadas no chão descem até o terreno nos cantos (nada flutuando em declive)
   const ghost = new Batcher(); // (piloto de realismo: o que avenida.js refaz vai para cá e não é desenhado; as colisões ficam)
@@ -345,12 +347,12 @@ export function buildCity(scene, tex) {
   // ======================= TEMPLO DE PTAH ==================================
   const TY = 1.2; // piso do templo
   out.exclusions.push([-92, 22, -30, 30], [8, 120, -9, 9]);
-  B.box(M.sandstone, 94, 0.5, 44, -38, TY - 0.5, 0);
+  B.box(M.floorStone || M.sandstone, 94, 0.5, 44, -38, TY - 0.5, 0);
   addBox(-38, 0, 94, 44, -5, TY);
   // avenida processional até o cais
   const quayX = riverX(0) - 47;
   // (no piloto de realismo, o trecho da frente é o chão de avenida.js: a laje antiga só dá base, 25 cm mais baixa)
-  if (tex.avenue) { B.box(M.sandstone, 32, 0.4, 9, 24, TY - 0.45, 0); B.box(M.sandstone, quayX - 40, 0.4, 9, (quayX + 40) / 2, TY - 0.7, 0); }
+  if (tex.avenue) { B.box(M.floorStone || M.sandstone, 32, 0.4, 9, 24, TY - 0.45, 0); B.box(M.sandstone, quayX - 40, 0.4, 9, (quayX + 40) / 2, TY - 0.7, 0); }
   else B.box(M.sandstone, quayX - 8, 0.4, 9, (quayX + 8) / 2, TY - 0.45, 0);
   addBox((quayX + 8) / 2, 0, quayX - 8, 9, -5, TY - 0.05);
   // escadaria até a água
@@ -380,7 +382,7 @@ export function buildCity(scene, tex) {
     B.box(M.sandstone, (along ? w : w + 2 * ov) + 0.3, 0.25, (along ? d + 2 * ov : d) + 0.3, cx, y + 1.4, cz);
   };
   const pyl = (zc) => {
-    B.geo(taper(8, 18, 17.5, 0.82, 0.88), M.relief, 1, TY + 9, zc);
+    B.geo(taper(8, 18, 17.5, 0.82, 0.88), M.relief, 1, TY + 9, zc, M.door ? { uv: { s: 1.8, y0: 1.2 } } : {}); // (no pilone as cenas são gigantes)
     cornice(1, zc, 6.6, 15.4, TY + 18, 0.7);
     addBox(1, zc, 8, 17.5, -5, TY + 19.8);
   };
@@ -404,7 +406,7 @@ export function buildCity(scene, tex) {
   out.sculptures = SCULPT = []; // modelos 3D esculpidos (esfinges), carregados à parte em sculptures.js
   for (const z of [-7.5, 7.5]) {
     B.box(M.granite, 3.2, 1.6, 3.2, 9.5, TY, z);
-    B.box(M.gold, 3.3, 0.18, 3.3, 9.5, TY + 1.5, z);
+    B.box(M.door ? M.sandstone : M.gold, 3.3, 0.18, 3.3, 9.5, TY + 1.5, z);
     addBox(9.5, z, 3.2, 3.2, -5, TY + 10);
     SCULPT.push({ model: 'anubis', x: 9.5, y: TY + 1.6, z, ry: 0, length: 8.5 }); // Anúbis guardando o pilone
   }
@@ -416,12 +418,12 @@ export function buildCity(scene, tex) {
   // obeliscos
   for (const z of [-11.5, 11.5]) {
     B.box(M.granite, 2.6, 1.2, 2.6, 15, TY, z);
-    B.geo(taper(1.7, 20, 1.7, 0.62), M.granite, 15, TY + 11.2, z);
+    B.geo(taper(1.7, 20, 1.7, 0.62), M.obelisk || M.granite, 15, TY + 11.2, z, M.obelisk ? { uv: false } : {});
     B.geo(pyramidGeo(0.53, 1.4), M.gold, 15, TY + 21.2, z);
     addBox(15, z, 2.6, 2.6, -2, TY + 22);
   }
   // avenida de esfinges
-  for (let x = 24; x < quayX - 4; x += 9) for (const s of [-1, 1]) { const ry = s > 0 ? Math.PI / 2 : -Math.PI / 2, av = tex.avenue && x > 40; miniSphinx(av ? ghost : B, M, x, TY - 0.05, s * 6.2, ry); if (av) (out.pedestals ||= []).push({ x, y: TY - 0.05, z: s * 6.2, ry }); }
+  for (let x = 24; x < quayX - 4; x += 9) for (const s of [-1, 1]) { const ry = s > 0 ? Math.PI / 2 : -Math.PI / 2, av = tex.avenue && x > 20; miniSphinx(av ? ghost : B, M, x, TY - 0.05, s * 6.2, ry); if (av) (out.pedestals ||= []).push({ x, y: TY - 0.05, z: s * 6.2, ry }); }
 
   // pátio com colunatas
   const wallH = 8;
@@ -674,7 +676,7 @@ export function buildCity(scene, tex) {
     B.box(M.limestone, 0.8, 1.0, 1.7, TX - 3.4, ty + 2.6, TZ);
     B.box(M.limestone, 9, 0.4, 13.4, TX - 7.4, ty + 3.6, TZ); addBox(TX - 7.4, TZ, 9, 13.4, ty + 3.4, ty + 4.0); // o teto da capela
     B.geo(pyramidGeo(3.0, 5.2, 4), M.limestone, TX - 7.4, ty + 4.0, TZ, { uv: false }); B.geo(pyramidGeo(0.45, 0.78, 2), M.capGold, TX - 7.4, ty + 8.42, TZ, { uv: false }); // a pirâmide pontuda da capela
-    B.box(M.relief, 0.08, 2.6, 4.2, TX - 10.95, ty + 0.4, TZ, { uv: { s: 4 } }); // a estela do fundo da capela (entalhada)
+    B.box(M.reliefSmall || M.relief, 0.08, 2.6, 4.2, TX - 10.95, ty + 0.4, TZ, { uv: { s: 4 } }); // a estela do fundo da capela (entalhada)
     // canteiro: blocos, o trenó, cestos de massa, potes de tinta
     for (let i = 0; i < 7; i++) { const bx = TX + rr(12, 17), bz = TZ + (i % 2 ? 1 : -1) * rr(6.5, 9.5), by = G(bx, bz); /* (dos lados: a frente da porta, onde está a princesa, fica livre) */ B.box(M.limestone, rr(1.0, 1.6), rr(0.6, 0.9), rr(0.8, 1.3), bx, by - 0.1, bz, { ry: rand() }); addBox(bx, bz, 1.2, 1.0, -5, by + 0.8); }
     for (let i = 0; i < 4; i++) jar(B, M, TX + 8 + i * 0.5, ty, TZ - 8.2, 0.7);
@@ -702,7 +704,7 @@ export function buildCity(scene, tex) {
   pw(PX0, (PZ0 + PZ1) / 2, 1.5, PZ1 - PZ0);
   pw(PX1, (PZ0 - 136) / 2, 1.5, -136 - PZ0); // muro leste, trecho sul
   pw(PX1, (-129 + PZ1) / 2, 1.5, PZ1 + 129);
-  B.box(M.sandstone, 70, 0.3, 55, (PX0 + PX1) / 2, PY - 0.25, (PZ0 + PZ1) / 2);
+  B.box(M.floorStone || M.sandstone, 70, 0.3, 55, (PX0 + PX1) / 2, PY - 0.25, (PZ0 + PZ1) / 2);
   // torres do portão
   for (const z of [-138.5, -126.5]) { B.geo(taper(4.5, 8, 5, 0.85), M.relief, PX1 + 0.5, PY + 4 - 0.4, z); addBox(PX1 + 0.5, z, 4.5, 5, -5, PY + 8); }
   B.box(M.relief, 4.2, 2.4, 8.2, PX1 + 0.5, PY + 5, -132.5); addBox(PX1 + 0.5, -132.5, 4.5, 7, PY + 5, PY + 7.4); // a verga entra nas torres (as faces delas são inclinadas)
@@ -781,7 +783,7 @@ export function buildCity(scene, tex) {
   for (let i = 0; i < 4; i++) {
     const x = TX0 + 4 + i * 8;
     B.box(M.mud, 7, 3.5, 6, x, PY - 0.3, -156); addBox(x, -156, 7, 6, -5, PY + 3.2);
-    B.box(M.dark, 1, 2, 0.1, x, PY - 0.3, -152.95, { uv: false });
+    B.box(M.door || M.dark, 1, 2, 0.1, x, PY - 0.3, -152.95, { uv: false });
   }
   out.spots.palaceGarden = new V3(28, PY, -150);
 
@@ -791,7 +793,7 @@ export function buildCity(scene, tex) {
   for (const [cx_, cz_, w, d] of [[QX, QZ - 10, 24, 1], [QX - 12, QZ, 1, 20]]) { B.box(M.mud, w, 2.6, d, cx_, 0.6, cz_); addBox(cx_, cz_, w, d, -5, 3.2); }
   B.box(M.mud, 10, 2.6, 1, QX - 7, 0.6, QZ + 10); addBox(QX - 7, QZ + 10, 10, 1, -5, 3.2);
   B.box(M.mud, 8, 4, 7, QX - 7, 0.6, QZ - 5.5); addBox(QX - 7, QZ - 5.5, 8, 7, -5, 4.6);
-  B.box(M.dark, 0.1, 2, 1.2, QX - 2.95, 0.6, QZ - 5.5, { uv: false });
+  B.box(M.door || M.dark, 0.1, 2, 1.2, QX - 2.95, 0.6, QZ - 5.5, { uv: false });
   // armeiro
   B.box(M.wood, 4, 0.15, 0.6, QX + 2, 1.8, QZ - 8.5); B.box(M.wood, 0.15, 1.8, 0.6, QX, 0.6, QZ - 8.5); B.box(M.wood, 0.15, 1.8, 0.6, QX + 4, 0.6, QZ - 8.5);
   for (let i = 0; i < 6; i++) B.geo(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 4), M.wood, QX + 0.4 + i * 0.6, 1.9, QZ - 8.3, { rz: 0.12 });
@@ -847,7 +849,7 @@ export function buildCity(scene, tex) {
   const fz = -20, fx = riverX(fz) + 60, fy = G(fx, fz);
   out.exclusions.push([fx - 6, fx + 28, fz - 18, fz + 12]);
   B.box(M.mud, 7, 3.2, 6, fx + 14, fy - 0.2, fz - 8); addBox(fx + 14, fz - 8, 7, 6, -5, fy + 3);
-  B.box(M.dark, 0.1, 1.9, 1, fx + 10.45, fy - 0.2, fz - 8, { uv: false });
+  B.box(M.door || M.dark, 0.1, 1.9, 1, fx + 10.45, fy - 0.2, fz - 8, { uv: false });
   B.box(M.reed, 4, 0.12, 4, fx + 8.5, fy + 2.2, fz - 8);
   for (const [dx, dz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8]]) B.box(M.wood, 0.12, 2.4, 0.12, fx + 8.5 + dx, fy - 0.2, fz - 8 + dz);
   for (let i = 0; i < 3; i++) { B.geo(new THREE.SphereGeometry(1.3, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.mud, fx + 20 + i * 2.8, fy - 0.1, fz + 2, { sy: 1.5 }); addCircle(fx + 20 + i * 2.8, fz + 2, 1.2, -5, fy + 2); }
@@ -879,7 +881,7 @@ export function buildCity(scene, tex) {
     const w = rr(3.5, 5), hh = rr(2.4, 3), ry = rr(-0.3, 0.3), c = Math.cos(ry), sn = Math.sin(ry);
     B.box(M.mud, w, hh, w, x, y - 0.2, z, { ry });
     // a porta virada para o rio e o teto de esteira de junco por cima (a cabana era só um cubo de barro)
-    B.box(M.dark, 0.08, 1.7, 0.9, x - c * (w / 2 + 0.03), y - 0.2, z + sn * (w / 2 + 0.03), { ry, uv: false });
+    B.box(M.door || M.dark, 0.08, 1.7, 0.9, x - c * (w / 2 + 0.03), y - 0.2, z + sn * (w / 2 + 0.03), { ry, uv: false });
     B.box(M.reed, w + 0.4, 0.12, w + 0.4, x, y - 0.2 + hh, z, { ry });
     addBox(x, z, w * 1.1, w * 1.1, -5, y + 3);
     out.exclusions.push([x - 4, x + 4, z - 4, z + 4]);
@@ -991,7 +993,7 @@ function visitHouse(B, M, x, y, z, ry, mat, out, info) {
 
   // ---- entrada: altar dos ancestrais e banco
   solid(M.white, 1.1, 1.0, 0.5, -4.3, 0, 2.35);
-  box(M.relief, 0.9, 1.5, 0.06, -4.3, 1.0, 2.07, { uv: { s: 3 } }); // estela de "porta falsa"
+  box(M.reliefSmall || M.relief, 0.9, 1.5, 0.06, -4.3, 1.0, 2.07, { uv: { s: 3 } }); // estela de "porta falsa"
   geo(new THREE.CylinderGeometry(0.1, 0.13, 0.22, 10), M.limestone, -4.3, 1.11, 2.4);
   geo(new THREE.SphereGeometry(0.12, 12, 10), M.limestone, -4.3, 1.33, 2.4, { sy: 1.15 }); // busto do ancestral
   geo(new THREE.CylinderGeometry(0.16, 0.1, 0.06, 12), M.terracotta, -3.95, 1.03, 2.45);
@@ -1195,7 +1197,7 @@ function stall(B, M, x, y, z, type, seed) {
 export function jar(B, M, x, y, z, s = 1) {
   const pts = [];
   for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(0.05 + Math.sin(t * Math.PI) * 0.28 + (t > 0.85 ? 0.06 : 0), t * 0.8)); }
-  B.geo(new THREE.LatheGeometry(pts, 10), M.terracotta, x, y, z, { s, uv: false });
+  B.geo(new THREE.LatheGeometry(pts, 10), M.terracotta, x, y, z, { s, ...(M.door ? {} : { uv: false }) });
 }
 
 function chariot(B, M, x, y, z, ry) {
@@ -1229,7 +1231,7 @@ function rowHouse(B, M, x0, x1, z0, z1, face, y, out, end = 0) {
   adobe(M.mud, w + 0.04, 0.45, 0.16, cx, base, bf + face * 0.06, { jitter: 0.06 }); // rodapé gasto, na frente
   // porta (recuada, com batentes, verga de madeira e às vezes pintada), na frente do corpo
   const dx = court ? cx - rr(0.6, w / 4) : cx + rr(-w / 4, w / 4) * 0.8, dz = bf + face * 0.02; // (com pátio, a porta fica à esquerda e a escada à direita)
-  B.box(M.dark, 1.0, 2.0, 0.12, dx, y - 0.05, dz, { uv: false });
+  B.box(M.door || M.dark, 1.0, 2.0, 0.12, dx, y - 0.05, dz, { uv: false });
   B.box(rand() < 0.3 ? (rand() < 0.5 ? M.blue : M.red) : M.wood, 1.4, 0.18, 0.3, dx, y + 1.95, dz + face * 0.06);
   for (const sd of [-0.6, 0.6]) B.box(M.wood, 0.12, 2.0, 0.26, dx + sd, y - 0.05, dz + face * 0.05);
   // janelinhas altas com grade de madeira
@@ -1276,7 +1278,7 @@ function rowHouse(B, M, x0, x1, z0, z1, face, y, out, end = 0) {
   for (const sd of end === 0 ? [] : end === 2 ? [-1, 1] : [end]) {
     const ex = sd < 0 ? x0 : x1, ry = Math.PI / 2;
     for (let k = 0; k < 2; k++) { const wz = bz + (k ? 1 : -1) * d * rr(0.15, 0.3); B.box(M.window, 0.7, 0.42, 0.1, ex + sd * 0.03, y + h - 1.05, wz, { ry, uv: false }); for (const o of [-0.18, 0, 0.18]) B.box(M.wood, 0.05, 0.4, 0.12, ex + sd * 0.05, y + h - 1.04, wz + o, { ry, uv: false }); }
-    if (rand() < 0.4) { const dz2 = bz + rr(-d / 5, d / 5); B.box(M.dark, 0.9, 1.95, 0.12, ex + sd * 0.02, y - 0.05, dz2, { ry, uv: false }); B.box(M.wood, 1.3, 0.16, 0.28, ex + sd * 0.07, y + 1.9, dz2, { ry }); }
+    if (rand() < 0.4) { const dz2 = bz + rr(-d / 5, d / 5); B.box(M.door || M.dark, 0.9, 1.95, 0.12, ex + sd * 0.02, y - 0.05, dz2, { ry, uv: false }); B.box(M.wood, 1.3, 0.16, 0.28, ex + sd * 0.07, y + 1.9, dz2, { ry }); }
     else if (rand() < 0.6) { B.adobe(M.mud, 0.55, 0.75, Math.min(3, d - 1), ex + sd * 0.28, y - 0.35, bz, { batter: 0, jitter: 0.05 }); addBox(ex + sd * 0.28, bz, 0.55, Math.min(3, d - 1), -5, y + 0.4); } // banco de adobe (mastaba) junto à parede
     if (rand() < 0.5) for (let i = 0; i < 2; i++) jar(B, M, ex + sd * 0.45, y - 0.05, bz + d * 0.38 * (i ? 1 : -1) * rr(0.6, 1), rr(0.8, 1.1));
   }
@@ -1316,7 +1318,7 @@ function house(B, M, x, y, z, w, d, out) {
   // porta e janelas
   const face = ri(0, 3);
   const doorAt = [[x + w / 2 * 0.985, z, Math.PI / 2], [x - w / 2 * 0.985, z, Math.PI / 2], [x, z + d / 2 * 0.985, 0], [x, z - d / 2 * 0.985, 0]][face];
-  B.box(M.dark, 1.0, 2.0, 0.26, doorAt[0], y - 0.05, doorAt[1], { ry: doorAt[2], uv: false });
+  B.box(M.door || M.dark, 1.0, 2.0, 0.26, doorAt[0], y - 0.05, doorAt[1], { ry: doorAt[2], uv: false });
   B.box(M.wood, 1.35, 0.16, 0.34, doorAt[0], y + 1.95, doorAt[1], { ry: doorAt[2] });
   for (const s of [-0.58, 0.58]) B.box(M.wood, 0.12, 2.0, 0.3, doorAt[0] + (face < 2 ? 0 : s), y - 0.05, doorAt[1] + (face < 2 ? s : 0), { ry: doorAt[2] });
   for (let k = 0; k < 2; k++) {
