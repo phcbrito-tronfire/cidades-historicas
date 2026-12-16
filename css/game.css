@@ -180,3 +180,11 @@ body.contraste :is(.scroll h2, .scroll p, .scroll .eyebrow, .op-grupo, .op-linha
 body.contraste :is(.ghost-btn, #d-options button, .quiz-opt) { background: #fff; color: #000; border: 2px solid #000; opacity: 1; }
 body.contraste :is(.ghost-btn.op.on, #d-options button:hover, #d-options button:focus, #d-options button.special) { background: #ffe08a; }
 body.contraste #mini-wrap { border: 4px solid #ffd65c; }
+/* nada passa por cima do diário (à direita) nem por baixo do minimapa; em tela estreita o texto quebra ou encurta */
+@media (min-width: 901px) {
+  body:not(.touch-on) #guia { max-width: min(560px, 46vw, calc(100vw - 750px)); }
+  body:not(.touch-on) #toasts { width: min(620px, calc(100vw - 750px)); }
+  html.letra-grande body:not(.touch-on) #guia { max-width: min(560px, calc(100vw - 870px)); }
+  html.letra-grande body:not(.touch-on) #toasts { width: min(620px, calc(100vw - 870px)); top: 104px; }
+  #keys { right: 236px; }
+}

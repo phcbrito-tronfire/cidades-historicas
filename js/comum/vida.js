@@ -6,7 +6,7 @@ export class Health {
   constructor({ onDeath, onHurt } = {}) {
     this.max = 100; this.hp = 100; this.onDeath = onDeath; this.onHurt = onHurt; this.hurtT = 0; this.regenWait = 0; this.dead = false;
     const el = document.createElement('div');
-    el.style.cssText = 'position:fixed;top:82px;left:22px;z-index:11;pointer-events:none;display:flex;align-items:center;gap:8px;font:600 13px Cinzel,serif;color:#f3e2b0;text-shadow:0 1px 3px #000';
+    el.style.cssText = 'position:fixed;top:var(--vida-top, 98px);left:22px;z-index:11;pointer-events:none;display:flex;align-items:center;gap:8px;font:600 13px Cinzel,serif;color:#f3e2b0;text-shadow:0 1px 3px #000';
     el.innerHTML = '<span style="font-size:17px;color:#e8584a">❤</span><div style="width:190px;height:11px;border-radius:6px;background:rgba(20,10,6,.6);border:1px solid rgba(243,226,176,.55);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.5)"><div style="height:100%;width:100%;background:linear-gradient(180deg,#f07a5a,#b8302a);transition:width .25s"></div></div>';
     document.body.appendChild(el);
     this.el = el; this.bar = el.lastChild.firstChild;

@@ -70,6 +70,7 @@ versão simples das pessoas de longe; vigia de lentidão.
 ## Corrigido de passagem
 
 Esculturas que saíam pretas (os Anúbis do templo de Ptah, o frontão e o leão de Atenas); nomes cortados nas etiquetas; o
+linha de artefatos, que passava por baixo da barra de vida; o
 explorador de braços abertos e com a tocha acesa atrás do cartão de chegada (Atenas e museu).
 
 ## Não testado

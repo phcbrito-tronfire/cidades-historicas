@@ -54,6 +54,7 @@ export function setupTouch(player, opts = {}) {
     body.touch-on #keys, body.touch-on #btn-home, body.touch-on #prompt { display: none !important; } /* (o aviso vira os botões de ação; volta-se às cidades pelo menu) */
     body.touch-on #journal { top: 64px; width: 230px; max-height: 40vh; font-size: .85rem; }
     body.touch-on #mini-wrap { width: 96px; height: 96px; top: 64px; bottom: auto; right: 10px; }
+    body.touch-on { --vida-top: 64px; }
     body.touch-on #loc { top: 8px; }
     body.touch-on #loc-place { font-size: .95rem; }
     body.touch-on #art-count { top: 92px; font-size: .8rem; }
