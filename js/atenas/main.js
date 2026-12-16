@@ -177,7 +177,7 @@ async function main() {
   await step(0.9, 'Acendendo as lamparinas de azeite...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: city.lights });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.38, leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
-  setupAmbiente(sky, PRESETS); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
+  setupAmbiente(sky, PRESETS, { env: { manha: 4.4 }, tint: { manha: [0.77, 1.02, 1.24] } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   const quests = new Quests(scene, city, tex.glow, ui, audio);
   const amp = setupAmpulheta({ cidade: 'atenas', quests, player, final: 'pericles' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   setupWardrobe({ player, city: 'atenas', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms) }); // roupas do explorador (V)

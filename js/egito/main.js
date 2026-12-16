@@ -188,7 +188,7 @@ async function main() {
   await step(0.88, 'Acendendo as tochas e afinando as harpas...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water: world.water, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: city.lights });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.22, glow: 0.7, haze: [20, 200, 0.8], leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
-  setupAmbiente(sky, PRESETS, { tint: { manha: [0.64, 1.03, 1.28], tarde: [0.86, 0.99, 1.12] } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
+  setupAmbiente(sky, PRESETS, { fill: { manha: 2.6 }, env: { manha: 4.6 }, tint: { manha: [0.54, 1.05, 1.45], tarde: [0.86, 0.99, 1.12] } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   const quests = new Quests(scene, city, city.M.gold, tex.glow, ui, audio);
   const amp = setupAmpulheta({ cidade: 'egito', quests, player, final: 'farao' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   setupWardrobe({ player, city: 'egito', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms) }); // roupas do explorador (V)

@@ -132,7 +132,7 @@ async function main() {
   await step(0.9, 'Acendendo as lamparinas...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water: null, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: [] });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.55, haze: [30, 360, 0.9], leve: quality !== 'alto' }); sky.apply(sky.state);
-  setupAmbiente(sky, PRESETS, { fill: { tarde: 1.35 }, env: { tarde: 3.9 } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
+  setupAmbiente(sky, PRESETS, { fill: { manha: 1.7, tarde: 1.35 }, env: { manha: 5, tarde: 3.9 } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   // as velas dos altares (as chamas, sempre acesas) e a luz de dentro das igrejas: duas luzes quentes que vão para a
   // igreja onde o explorador está (o número de luzes nunca muda: trocar a quantidade recompilaria todos os materiais)
   const candles = (() => { const g = new THREE.BufferGeometry(); g.setFromPoints(city.candles); const m = new THREE.PointsMaterial({ map: tex.glow, color: 0xffb860, size: 0.22, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); const p = new THREE.Points(g, m); p.frustumCulled = false; scene.add(p); return p; })();

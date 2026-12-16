@@ -92,7 +92,7 @@ const CUBEUV = { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, g
 //   windows: força das janelas acesas (o papel dos shōji, branco, estourava num clarão)
 export function setupAmbiente(sky, presets, { fill = {}, env = {}, tint = {}, rim = 1, windows = 1 } = {}) {
   const { renderer, scene } = sky;
-  const F = { manha: 1.25, tarde: 1.05, noite: 1.7, ...fill }, E = { manha: 3.3, tarde: 3.0, noite: 14, ...env };
+  const F = { manha: 1.25, tarde: 1.05, noite: 1.7, ...fill }, E = { manha: 3.9, tarde: 3.0, noite: 14, ...env };
   // o tom de cada mapa: a sombra ao ar livre é iluminada pelo alto do céu; onde o horizonte é muito alaranjado (Mênfis,
   // com a poeira do deserto) ele enche o mapa e avermelha tudo — ali o tom compensa
   const T = { manha: [0.88, 1, 1.12], tarde: [1.05, 1, 0.92], noite: [1.02, 1, 0.9], ...tint };
