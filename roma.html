@@ -10,224 +10,234 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/game.css?v=202612161934-228cd52">
+  <link rel="stylesheet" href="css/game.css?v=202612172145-614b3be">
   <script type="importmap">
   {
     "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-      "./js/atenas/acropole.js": "./js/atenas/acropole.js?v=202612161934-228cd52",
-      "./js/atenas/agora.js": "./js/atenas/agora.js?v=202612161934-228cd52",
-      "./js/atenas/arquitetura.js": "./js/atenas/arquitetura.js?v=202612161934-228cd52",
-      "./js/atenas/artifacts-data.js": "./js/atenas/artifacts-data.js?v=202612161934-228cd52",
-      "./js/atenas/artifacts.js": "./js/atenas/artifacts.js?v=202612161934-228cd52",
-      "./js/atenas/audio.js": "./js/atenas/audio.js?v=202612161934-228cd52",
-      "./js/atenas/barcos.js": "./js/atenas/barcos.js?v=202612161934-228cd52",
-      "./js/atenas/buildings.js": "./js/atenas/buildings.js?v=202612161934-228cd52",
-      "./js/atenas/casas.js": "./js/atenas/casas.js?v=202612161934-228cd52",
-      "./js/atenas/dialogues.js": "./js/atenas/dialogues.js?v=202612161934-228cd52",
-      "./js/atenas/festas.js": "./js/atenas/festas.js?v=202612161934-228cd52",
-      "./js/atenas/ilhas.js": "./js/atenas/ilhas.js?v=202612161934-228cd52",
-      "./js/atenas/items.js": "./js/atenas/items.js?v=202612161934-228cd52",
-      "./js/atenas/luzes.js": "./js/atenas/luzes.js?v=202612161934-228cd52",
-      "./js/atenas/main.js": "./js/atenas/main.js?v=202612161934-228cd52",
-      "./js/atenas/mar.js": "./js/atenas/mar.js?v=202612161934-228cd52",
-      "./js/atenas/muralhas.js": "./js/atenas/muralhas.js?v=202612161934-228cd52",
-      "./js/atenas/npcs.js": "./js/atenas/npcs.js?v=202612161934-228cd52",
-      "./js/atenas/porto.js": "./js/atenas/porto.js?v=202612161934-228cd52",
-      "./js/atenas/quests.js": "./js/atenas/quests.js?v=202612161934-228cd52",
-      "./js/atenas/relevos.js": "./js/atenas/relevos.js?v=202612161934-228cd52",
-      "./js/atenas/ruas.js": "./js/atenas/ruas.js?v=202612161934-228cd52",
-      "./js/atenas/secundarias.js": "./js/atenas/secundarias.js?v=202612161934-228cd52",
-      "./js/atenas/sky.js": "./js/atenas/sky.js?v=202612161934-228cd52",
-      "./js/atenas/terrain.js": "./js/atenas/terrain.js?v=202612161934-228cd52",
-      "./js/atenas/textures.js": "./js/atenas/textures.js?v=202612161934-228cd52",
-      "./js/atenas/ui.js": "./js/atenas/ui.js?v=202612161934-228cd52",
-      "./js/atenas/vegetacao.js": "./js/atenas/vegetacao.js?v=202612161934-228cd52",
-      "./js/comum/agua.js": "./js/comum/agua.js?v=202612161934-228cd52",
-      "./js/comum/aguaparada.js": "./js/comum/aguaparada.js?v=202612161934-228cd52",
-      "./js/comum/ambiente.js": "./js/comum/ambiente.js?v=202612161934-228cd52",
-      "./js/comum/ampulheta.js": "./js/comum/ampulheta.js?v=202612161934-228cd52",
-      "./js/comum/animals.js": "./js/comum/animals.js?v=202612161934-228cd52",
-      "./js/comum/aquecer.js": "./js/comum/aquecer.js?v=202612161934-228cd52",
-      "./js/comum/batcher.js": "./js/comum/batcher.js?v=202612161934-228cd52",
-      "./js/comum/carregando.js": "./js/comum/carregando.js?v=202612161934-228cd52",
-      "./js/comum/casco.js": "./js/comum/casco.js?v=202612161934-228cd52",
-      "./js/comum/ceu.js": "./js/comum/ceu.js?v=202612161934-228cd52",
-      "./js/comum/chao.js": "./js/comum/chao.js?v=202612161934-228cd52",
-      "./js/comum/collision.js": "./js/comum/collision.js?v=202612161934-228cd52",
-      "./js/comum/controle.js": "./js/comum/controle.js?v=202612161934-228cd52",
-      "./js/comum/desempenho.js": "./js/comum/desempenho.js?v=202612161934-228cd52",
-      "./js/comum/diario.js": "./js/comum/diario.js?v=202612161934-228cd52",
-      "./js/comum/efeitos.js": "./js/comum/efeitos.js?v=202612161934-228cd52",
-      "./js/comum/estado.js": "./js/comum/estado.js?v=202612161934-228cd52",
-      "./js/comum/extras.js": "./js/comum/extras.js?v=202612161934-228cd52",
-      "./js/comum/fauna.js": "./js/comum/fauna.js?v=202612161934-228cd52",
-      "./js/comum/feras.js": "./js/comum/feras.js?v=202612161934-228cd52",
-      "./js/comum/fogo.js": "./js/comum/fogo.js?v=202612161934-228cd52",
-      "./js/comum/inscricoes.js": "./js/comum/inscricoes.js?v=202612161934-228cd52",
-      "./js/comum/interacao.js": "./js/comum/interacao.js?v=202612161934-228cd52",
-      "./js/comum/katana.js": "./js/comum/katana.js?v=202612161934-228cd52",
-      "./js/comum/lod.js": "./js/comum/lod.js?v=202612161934-228cd52",
-      "./js/comum/luta.js": "./js/comum/luta.js?v=202612161934-228cd52",
-      "./js/comum/merge.js": "./js/comum/merge.js?v=202612161934-228cd52",
-      "./js/comum/missoes.js": "./js/comum/missoes.js?v=202612161934-228cd52",
-      "./js/comum/mixamo.js": "./js/comum/mixamo.js?v=202612161934-228cd52",
-      "./js/comum/montaria.js": "./js/comum/montaria.js?v=202612161934-228cd52",
-      "./js/comum/navegacao.js": "./js/comum/navegacao.js?v=202612161934-228cd52",
-      "./js/comum/objetos.js": "./js/comum/objetos.js?v=202612161934-228cd52",
-      "./js/comum/opcoes.js": "./js/comum/opcoes.js?v=202612161934-228cd52",
-      "./js/comum/passos.js": "./js/comum/passos.js?v=202612161934-228cd52",
-      "./js/comum/pisomodelo.js": "./js/comum/pisomodelo.js?v=202612161934-228cd52",
-      "./js/comum/plantas.js": "./js/comum/plantas.js?v=202612161934-228cd52",
-      "./js/comum/plateia.js": "./js/comum/plateia.js?v=202612161934-228cd52",
-      "./js/comum/player.js": "./js/comum/player.js?v=202612161934-228cd52",
-      "./js/comum/post.js": "./js/comum/post.js?v=202612161934-228cd52",
-      "./js/comum/qualidade.js": "./js/comum/qualidade.js?v=202612161934-228cd52",
-      "./js/comum/quiz.js": "./js/comum/quiz.js?v=202612161934-228cd52",
-      "./js/comum/roupas.js": "./js/comum/roupas.js?v=202612161934-228cd52",
-      "./js/comum/sculptures.js": "./js/comum/sculptures.js?v=202612161934-228cd52",
-      "./js/comum/sons-feras.js": "./js/comum/sons-feras.js?v=202612161934-228cd52",
-      "./js/comum/submerso.js": "./js/comum/submerso.js?v=202612161934-228cd52",
-      "./js/comum/superficie.js": "./js/comum/superficie.js?v=202612161934-228cd52",
-      "./js/comum/touch.js": "./js/comum/touch.js?v=202612161934-228cd52",
-      "./js/comum/util.js": "./js/comum/util.js?v=202612161934-228cd52&m=9b4e0a1145",
-      "./js/comum/vento.js": "./js/comum/vento.js?v=202612161934-228cd52",
-      "./js/comum/vestir.js": "./js/comum/vestir.js?v=202612161934-228cd52",
-      "./js/comum/viagem.js": "./js/comum/viagem.js?v=202612161934-228cd52",
-      "./js/comum/vida.js": "./js/comum/vida.js?v=202612161934-228cd52",
-      "./js/comum/waterfx.js": "./js/comum/waterfx.js?v=202612161934-228cd52",
-      "./js/comum/yumi.js": "./js/comum/yumi.js?v=202612161934-228cd52",
-      "./js/egito/artifacts-data.js": "./js/egito/artifacts-data.js?v=202612161934-228cd52",
-      "./js/egito/artifacts.js": "./js/egito/artifacts.js?v=202612161934-228cd52",
-      "./js/egito/audio.js": "./js/egito/audio.js?v=202612161934-228cd52",
-      "./js/egito/buildings.js": "./js/egito/buildings.js?v=202612161934-228cd52",
-      "./js/egito/characters.js": "./js/egito/characters.js?v=202612161934-228cd52",
-      "./js/egito/dialogues.js": "./js/egito/dialogues.js?v=202612161934-228cd52",
-      "./js/egito/estacoes.js": "./js/egito/estacoes.js?v=202612161934-228cd52",
-      "./js/egito/festas.js": "./js/egito/festas.js?v=202612161934-228cd52",
-      "./js/egito/hieroglifos.js": "./js/egito/hieroglifos.js?v=202612161934-228cd52",
-      "./js/egito/humans.js": "./js/egito/humans.js?v=202612161934-228cd52",
-      "./js/egito/items.js": "./js/egito/items.js?v=202612161934-228cd52",
-      "./js/egito/main.js": "./js/egito/main.js?v=202612161934-228cd52",
-      "./js/egito/nilo.js": "./js/egito/nilo.js?v=202612161934-228cd52",
-      "./js/egito/npcs.js": "./js/egito/npcs.js?v=202612161934-228cd52",
-      "./js/egito/quests.js": "./js/egito/quests.js?v=202612161934-228cd52",
-      "./js/egito/ruinas.js": "./js/egito/ruinas.js?v=202612161934-228cd52",
-      "./js/egito/secundarias.js": "./js/egito/secundarias.js?v=202612161934-228cd52",
-      "./js/egito/sky.js": "./js/egito/sky.js?v=202612161934-228cd52",
-      "./js/egito/terrain.js": "./js/egito/terrain.js?v=202612161934-228cd52",
-      "./js/egito/textures.js": "./js/egito/textures.js?v=202612161934-228cd52",
-      "./js/egito/ui.js": "./js/egito/ui.js?v=202612161934-228cd52",
-      "./js/japao/arrozal.js": "./js/japao/arrozal.js?v=202612161934-228cd52",
-      "./js/japao/artifacts-data.js": "./js/japao/artifacts-data.js?v=202612161934-228cd52",
-      "./js/japao/artifacts.js": "./js/japao/artifacts.js?v=202612161934-228cd52",
-      "./js/japao/audio.js": "./js/japao/audio.js?v=202612161934-228cd52",
-      "./js/japao/buildings.js": "./js/japao/buildings.js?v=202612161934-228cd52",
-      "./js/japao/corte.js": "./js/japao/corte.js?v=202612161934-228cd52",
-      "./js/japao/dialogues.js": "./js/japao/dialogues.js?v=202612161934-228cd52",
-      "./js/japao/duelo.js": "./js/japao/duelo.js?v=202612161934-228cd52",
-      "./js/japao/estacoes.js": "./js/japao/estacoes.js?v=202612161934-228cd52",
-      "./js/japao/extras.js": "./js/japao/extras.js?v=202612161934-228cd52",
-      "./js/japao/festas.js": "./js/japao/festas.js?v=202612161934-228cd52",
-      "./js/japao/kit.js": "./js/japao/kit.js?v=202612161934-228cd52",
-      "./js/japao/main.js": "./js/japao/main.js?v=202612161934-228cd52",
-      "./js/japao/montanha.js": "./js/japao/montanha.js?v=202612161934-228cd52",
-      "./js/japao/natureza.js": "./js/japao/natureza.js?v=202612161934-228cd52",
-      "./js/japao/npcs.js": "./js/japao/npcs.js?v=202612161934-228cd52",
-      "./js/japao/quests.js": "./js/japao/quests.js?v=202612161934-228cd52",
-      "./js/japao/residencia.js": "./js/japao/residencia.js?v=202612161934-228cd52",
-      "./js/japao/santuario.js": "./js/japao/santuario.js?v=202612161934-228cd52",
-      "./js/japao/secundarias.js": "./js/japao/secundarias.js?v=202612161934-228cd52",
-      "./js/japao/sky.js": "./js/japao/sky.js?v=202612161934-228cd52",
-      "./js/japao/templo.js": "./js/japao/templo.js?v=202612161934-228cd52",
-      "./js/japao/terrain.js": "./js/japao/terrain.js?v=202612161934-228cd52",
-      "./js/japao/textures.js": "./js/japao/textures.js?v=202612161934-228cd52",
-      "./js/japao/treino.js": "./js/japao/treino.js?v=202612161934-228cd52",
-      "./js/japao/ui.js": "./js/japao/ui.js?v=202612161934-228cd52",
-      "./js/japao/vila.js": "./js/japao/vila.js?v=202612161934-228cd52",
-      "./js/museu/final.js": "./js/museu/final.js?v=202612161934-228cd52",
-      "./js/museu/jardim.js": "./js/museu/jardim.js?v=202612161934-228cd52",
-      "./js/museu/main.js": "./js/museu/main.js?v=202612161934-228cd52",
-      "./js/museu/palacio.js": "./js/museu/palacio.js?v=202612161934-228cd52",
-      "./js/museu/prologo.js": "./js/museu/prologo.js?v=202612161934-228cd52",
-      "./js/museu/saguao.js": "./js/museu/saguao.js?v=202612161934-228cd52",
-      "./js/museu/salas.js": "./js/museu/salas.js?v=202612161934-228cd52",
-      "./js/museu/terreno.js": "./js/museu/terreno.js?v=202612161934-228cd52",
-      "./js/museu/ui.js": "./js/museu/ui.js?v=202612161934-228cd52",
-      "./js/ouropreto/arrimos.js": "./js/ouropreto/arrimos.js?v=202612161934-228cd52",
-      "./js/ouropreto/artifacts-data.js": "./js/ouropreto/artifacts-data.js?v=202612161934-228cd52",
-      "./js/ouropreto/artifacts.js": "./js/ouropreto/artifacts.js?v=202612161934-228cd52",
-      "./js/ouropreto/audio.js": "./js/ouropreto/audio.js?v=202612161934-228cd52",
-      "./js/ouropreto/bateia.js": "./js/ouropreto/bateia.js?v=202612161934-228cd52",
-      "./js/ouropreto/buildings.js": "./js/ouropreto/buildings.js?v=202612161934-228cd52",
-      "./js/ouropreto/casas.js": "./js/ouropreto/casas.js?v=202612161934-228cd52",
-      "./js/ouropreto/dias.js": "./js/ouropreto/dias.js?v=202612161934-228cd52",
-      "./js/ouropreto/falas.js": "./js/ouropreto/falas.js?v=202612161934-228cd52",
-      "./js/ouropreto/gente.js": "./js/ouropreto/gente.js?v=202612161934-228cd52",
-      "./js/ouropreto/interiores.js": "./js/ouropreto/interiores.js?v=202612161934-228cd52",
-      "./js/ouropreto/kit.js": "./js/ouropreto/kit.js?v=202612161934-228cd52",
-      "./js/ouropreto/main.js": "./js/ouropreto/main.js?v=202612161934-228cd52",
-      "./js/ouropreto/mina.js": "./js/ouropreto/mina.js?v=202612161934-228cd52",
-      "./js/ouropreto/modelos.js": "./js/ouropreto/modelos.js?v=202612161934-228cd52",
-      "./js/ouropreto/monumentos.js": "./js/ouropreto/monumentos.js?v=202612161934-228cd52",
-      "./js/ouropreto/natureza.js": "./js/ouropreto/natureza.js?v=202612161934-228cd52",
-      "./js/ouropreto/nobres.js": "./js/ouropreto/nobres.js?v=202612161934-228cd52",
-      "./js/ouropreto/personagens.js": "./js/ouropreto/personagens.js?v=202612161934-228cd52",
-      "./js/ouropreto/pontes.js": "./js/ouropreto/pontes.js?v=202612161934-228cd52",
-      "./js/ouropreto/quests.js": "./js/ouropreto/quests.js?v=202612161934-228cd52",
-      "./js/ouropreto/secundarias.js": "./js/ouropreto/secundarias.js?v=202612161934-228cd52",
-      "./js/ouropreto/sky.js": "./js/ouropreto/sky.js?v=202612161934-228cd52",
-      "./js/ouropreto/terrain.js": "./js/ouropreto/terrain.js?v=202612161934-228cd52",
-      "./js/ouropreto/textures.js": "./js/ouropreto/textures.js?v=202612161934-228cd52",
-      "./js/ouropreto/ui.js": "./js/ouropreto/ui.js?v=202612161934-228cd52",
-      "./js/roma/anfora.js": "./js/roma/anfora.js?v=202612161934-228cd52",
-      "./js/roma/arena.js": "./js/roma/arena.js?v=202612161934-228cd52",
-      "./js/roma/artifacts-data.js": "./js/roma/artifacts-data.js?v=202612161934-228cd52",
-      "./js/roma/artifacts.js": "./js/roma/artifacts.js?v=202612161934-228cd52",
-      "./js/roma/audio.js": "./js/roma/audio.js?v=202612161934-228cd52",
-      "./js/roma/barcos.js": "./js/roma/barcos.js?v=202612161934-228cd52",
-      "./js/roma/buildings.js": "./js/roma/buildings.js?v=202612161934-228cd52",
-      "./js/roma/caca.js": "./js/roma/caca.js?v=202612161934-228cd52",
-      "./js/roma/circo.js": "./js/roma/circo.js?v=202612161934-228cd52",
-      "./js/roma/coliseu.js": "./js/roma/coliseu.js?v=202612161934-228cd52",
-      "./js/roma/combate.js": "./js/roma/combate.js?v=202612161934-228cd52",
-      "./js/roma/corrida.js": "./js/roma/corrida.js?v=202612161934-228cd52",
-      "./js/roma/cotidiano.js": "./js/roma/cotidiano.js?v=202612161934-228cd52",
-      "./js/roma/dialogues.js": "./js/roma/dialogues.js?v=202612161934-228cd52",
-      "./js/roma/domus.js": "./js/roma/domus.js?v=202612161934-228cd52",
-      "./js/roma/forum.js": "./js/roma/forum.js?v=202612161934-228cd52",
-      "./js/roma/hipogeu.js": "./js/roma/hipogeu.js?v=202612161934-228cd52",
-      "./js/roma/insulae.js": "./js/roma/insulae.js?v=202612161934-228cd52",
-      "./js/roma/items.js": "./js/roma/items.js?v=202612161934-228cd52",
-      "./js/roma/jogos.js": "./js/roma/jogos.js?v=202612161934-228cd52",
-      "./js/roma/legiao.js": "./js/roma/legiao.js?v=202612161934-228cd52",
-      "./js/roma/main.js": "./js/roma/main.js?v=202612161934-228cd52",
-      "./js/roma/mar.js": "./js/roma/mar.js?v=202612161934-228cd52",
-      "./js/roma/mercado.js": "./js/roma/mercado.js?v=202612161934-228cd52",
-      "./js/roma/monumentos.js": "./js/roma/monumentos.js?v=202612161934-228cd52",
-      "./js/roma/naumaquia.js": "./js/roma/naumaquia.js?v=202612161934-228cd52",
-      "./js/roma/npcs.js": "./js/roma/npcs.js?v=202612161934-228cd52",
-      "./js/roma/ostia.js": "./js/roma/ostia.js?v=202612161934-228cd52",
-      "./js/roma/portus.js": "./js/roma/portus.js?v=202612161934-228cd52",
-      "./js/roma/quests.js": "./js/roma/quests.js?v=202612161934-228cd52",
-      "./js/roma/secundarias.js": "./js/roma/secundarias.js?v=202612161934-228cd52",
-      "./js/roma/sky.js": "./js/roma/sky.js?v=202612161934-228cd52",
-      "./js/roma/terrain.js": "./js/roma/terrain.js?v=202612161934-228cd52",
-      "./js/roma/textures.js": "./js/roma/textures.js?v=202612161934-228cd52",
-      "./js/roma/tiberina.js": "./js/roma/tiberina.js?v=202612161934-228cd52",
-      "./js/roma/trajano.js": "./js/roma/trajano.js?v=202612161934-228cd52",
-      "./js/roma/ui.js": "./js/roma/ui.js?v=202612161934-228cd52"
+      "./js/atenas/acropole.js": "./js/atenas/acropole.js?v=202612172145-614b3be",
+      "./js/atenas/agora.js": "./js/atenas/agora.js?v=202612172145-614b3be",
+      "./js/atenas/arquitetura.js": "./js/atenas/arquitetura.js?v=202612172145-614b3be",
+      "./js/atenas/artifacts-data.js": "./js/atenas/artifacts-data.js?v=202612172145-614b3be",
+      "./js/atenas/artifacts.js": "./js/atenas/artifacts.js?v=202612172145-614b3be",
+      "./js/atenas/audio.js": "./js/atenas/audio.js?v=202612172145-614b3be",
+      "./js/atenas/barcos.js": "./js/atenas/barcos.js?v=202612172145-614b3be",
+      "./js/atenas/buildings.js": "./js/atenas/buildings.js?v=202612172145-614b3be",
+      "./js/atenas/casas.js": "./js/atenas/casas.js?v=202612172145-614b3be",
+      "./js/atenas/dialogues.js": "./js/atenas/dialogues.js?v=202612172145-614b3be",
+      "./js/atenas/festas.js": "./js/atenas/festas.js?v=202612172145-614b3be",
+      "./js/atenas/ilhas.js": "./js/atenas/ilhas.js?v=202612172145-614b3be",
+      "./js/atenas/items.js": "./js/atenas/items.js?v=202612172145-614b3be",
+      "./js/atenas/luzes.js": "./js/atenas/luzes.js?v=202612172145-614b3be",
+      "./js/atenas/main.js": "./js/atenas/main.js?v=202612172145-614b3be",
+      "./js/atenas/mar.js": "./js/atenas/mar.js?v=202612172145-614b3be",
+      "./js/atenas/muralhas.js": "./js/atenas/muralhas.js?v=202612172145-614b3be",
+      "./js/atenas/npcs.js": "./js/atenas/npcs.js?v=202612172145-614b3be",
+      "./js/atenas/porto.js": "./js/atenas/porto.js?v=202612172145-614b3be",
+      "./js/atenas/quests.js": "./js/atenas/quests.js?v=202612172145-614b3be",
+      "./js/atenas/relevos.js": "./js/atenas/relevos.js?v=202612172145-614b3be",
+      "./js/atenas/ruas.js": "./js/atenas/ruas.js?v=202612172145-614b3be",
+      "./js/atenas/secundarias.js": "./js/atenas/secundarias.js?v=202612172145-614b3be",
+      "./js/atenas/sky.js": "./js/atenas/sky.js?v=202612172145-614b3be",
+      "./js/atenas/terrain.js": "./js/atenas/terrain.js?v=202612172145-614b3be",
+      "./js/atenas/textures.js": "./js/atenas/textures.js?v=202612172145-614b3be",
+      "./js/atenas/ui.js": "./js/atenas/ui.js?v=202612172145-614b3be",
+      "./js/atenas/vegetacao.js": "./js/atenas/vegetacao.js?v=202612172145-614b3be",
+      "./js/comum/agua.js": "./js/comum/agua.js?v=202612172145-614b3be",
+      "./js/comum/aguaparada.js": "./js/comum/aguaparada.js?v=202612172145-614b3be",
+      "./js/comum/ambiente.js": "./js/comum/ambiente.js?v=202612172145-614b3be",
+      "./js/comum/ampulheta.js": "./js/comum/ampulheta.js?v=202612172145-614b3be",
+      "./js/comum/animals.js": "./js/comum/animals.js?v=202612172145-614b3be",
+      "./js/comum/aquecer.js": "./js/comum/aquecer.js?v=202612172145-614b3be",
+      "./js/comum/batcher.js": "./js/comum/batcher.js?v=202612172145-614b3be",
+      "./js/comum/carregando.js": "./js/comum/carregando.js?v=202612172145-614b3be",
+      "./js/comum/casco.js": "./js/comum/casco.js?v=202612172145-614b3be",
+      "./js/comum/ceu.js": "./js/comum/ceu.js?v=202612172145-614b3be",
+      "./js/comum/chao.js": "./js/comum/chao.js?v=202612172145-614b3be",
+      "./js/comum/collision.js": "./js/comum/collision.js?v=202612172145-614b3be",
+      "./js/comum/controle.js": "./js/comum/controle.js?v=202612172145-614b3be",
+      "./js/comum/desempenho.js": "./js/comum/desempenho.js?v=202612172145-614b3be",
+      "./js/comum/diario.js": "./js/comum/diario.js?v=202612172145-614b3be",
+      "./js/comum/efeitos.js": "./js/comum/efeitos.js?v=202612172145-614b3be",
+      "./js/comum/estado.js": "./js/comum/estado.js?v=202612172145-614b3be",
+      "./js/comum/extras.js": "./js/comum/extras.js?v=202612172145-614b3be",
+      "./js/comum/fauna.js": "./js/comum/fauna.js?v=202612172145-614b3be",
+      "./js/comum/feras.js": "./js/comum/feras.js?v=202612172145-614b3be",
+      "./js/comum/fogo.js": "./js/comum/fogo.js?v=202612172145-614b3be",
+      "./js/comum/gente.js": "./js/comum/gente.js?v=202612172145-614b3be",
+      "./js/comum/gente_objetos.js": "./js/comum/gente_objetos.js?v=202612172145-614b3be",
+      "./js/comum/inscricoes.js": "./js/comum/inscricoes.js?v=202612172145-614b3be",
+      "./js/comum/interacao.js": "./js/comum/interacao.js?v=202612172145-614b3be",
+      "./js/comum/katana.js": "./js/comum/katana.js?v=202612172145-614b3be",
+      "./js/comum/lod.js": "./js/comum/lod.js?v=202612172145-614b3be",
+      "./js/comum/luta.js": "./js/comum/luta.js?v=202612172145-614b3be",
+      "./js/comum/merge.js": "./js/comum/merge.js?v=202612172145-614b3be",
+      "./js/comum/missoes.js": "./js/comum/missoes.js?v=202612172145-614b3be",
+      "./js/comum/mixamo.js": "./js/comum/mixamo.js?v=202612172145-614b3be",
+      "./js/comum/montaria.js": "./js/comum/montaria.js?v=202612172145-614b3be",
+      "./js/comum/navegacao.js": "./js/comum/navegacao.js?v=202612172145-614b3be",
+      "./js/comum/objetos.js": "./js/comum/objetos.js?v=202612172145-614b3be",
+      "./js/comum/opcoes.js": "./js/comum/opcoes.js?v=202612172145-614b3be",
+      "./js/comum/passos.js": "./js/comum/passos.js?v=202612172145-614b3be",
+      "./js/comum/pisomodelo.js": "./js/comum/pisomodelo.js?v=202612172145-614b3be",
+      "./js/comum/plantas.js": "./js/comum/plantas.js?v=202612172145-614b3be",
+      "./js/comum/plateia.js": "./js/comum/plateia.js?v=202612172145-614b3be",
+      "./js/comum/player.js": "./js/comum/player.js?v=202612172145-614b3be",
+      "./js/comum/post.js": "./js/comum/post.js?v=202612172145-614b3be",
+      "./js/comum/qualidade.js": "./js/comum/qualidade.js?v=202612172145-614b3be",
+      "./js/comum/quiz.js": "./js/comum/quiz.js?v=202612172145-614b3be",
+      "./js/comum/roupas.js": "./js/comum/roupas.js?v=202612172145-614b3be",
+      "./js/comum/sculptures.js": "./js/comum/sculptures.js?v=202612172145-614b3be",
+      "./js/comum/sons-feras.js": "./js/comum/sons-feras.js?v=202612172145-614b3be",
+      "./js/comum/submerso.js": "./js/comum/submerso.js?v=202612172145-614b3be",
+      "./js/comum/superficie.js": "./js/comum/superficie.js?v=202612172145-614b3be",
+      "./js/comum/touch.js": "./js/comum/touch.js?v=202612172145-614b3be",
+      "./js/comum/util.js": "./js/comum/util.js?v=202612172145-614b3be&m=014d18983e",
+      "./js/comum/vento.js": "./js/comum/vento.js?v=202612172145-614b3be",
+      "./js/comum/vestir.js": "./js/comum/vestir.js?v=202612172145-614b3be",
+      "./js/comum/viagem.js": "./js/comum/viagem.js?v=202612172145-614b3be",
+      "./js/comum/vida.js": "./js/comum/vida.js?v=202612172145-614b3be",
+      "./js/comum/waterfx.js": "./js/comum/waterfx.js?v=202612172145-614b3be",
+      "./js/comum/yumi.js": "./js/comum/yumi.js?v=202612172145-614b3be",
+      "./js/egito/artifacts-data.js": "./js/egito/artifacts-data.js?v=202612172145-614b3be",
+      "./js/egito/artifacts.js": "./js/egito/artifacts.js?v=202612172145-614b3be",
+      "./js/egito/audio.js": "./js/egito/audio.js?v=202612172145-614b3be",
+      "./js/egito/avenida.js": "./js/egito/avenida.js?v=202612172145-614b3be",
+      "./js/egito/buildings.js": "./js/egito/buildings.js?v=202612172145-614b3be",
+      "./js/egito/characters.js": "./js/egito/characters.js?v=202612172145-614b3be",
+      "./js/egito/cidade_alta.js": "./js/egito/cidade_alta.js?v=202612172145-614b3be",
+      "./js/egito/dialogues.js": "./js/egito/dialogues.js?v=202612172145-614b3be",
+      "./js/egito/elenco.js": "./js/egito/elenco.js?v=202612172145-614b3be",
+      "./js/egito/estacoes.js": "./js/egito/estacoes.js?v=202612172145-614b3be",
+      "./js/egito/festas.js": "./js/egito/festas.js?v=202612172145-614b3be",
+      "./js/egito/hieroglifos.js": "./js/egito/hieroglifos.js?v=202612172145-614b3be",
+      "./js/egito/humans.js": "./js/egito/humans.js?v=202612172145-614b3be",
+      "./js/egito/items.js": "./js/egito/items.js?v=202612172145-614b3be",
+      "./js/egito/main.js": "./js/egito/main.js?v=202612172145-614b3be",
+      "./js/egito/mercado_alto.js": "./js/egito/mercado_alto.js?v=202612172145-614b3be",
+      "./js/egito/nilo.js": "./js/egito/nilo.js?v=202612172145-614b3be",
+      "./js/egito/npcs.js": "./js/egito/npcs.js?v=202612172145-614b3be",
+      "./js/egito/quests.js": "./js/egito/quests.js?v=202612172145-614b3be",
+      "./js/egito/ruinas.js": "./js/egito/ruinas.js?v=202612172145-614b3be",
+      "./js/egito/secundarias.js": "./js/egito/secundarias.js?v=202612172145-614b3be",
+      "./js/egito/sky.js": "./js/egito/sky.js?v=202612172145-614b3be",
+      "./js/egito/terrain.js": "./js/egito/terrain.js?v=202612172145-614b3be",
+      "./js/egito/textures.js": "./js/egito/textures.js?v=202612172145-614b3be",
+      "./js/egito/ui.js": "./js/egito/ui.js?v=202612172145-614b3be",
+      "./js/japao/arrozal.js": "./js/japao/arrozal.js?v=202612172145-614b3be",
+      "./js/japao/artifacts-data.js": "./js/japao/artifacts-data.js?v=202612172145-614b3be",
+      "./js/japao/artifacts.js": "./js/japao/artifacts.js?v=202612172145-614b3be",
+      "./js/japao/audio.js": "./js/japao/audio.js?v=202612172145-614b3be",
+      "./js/japao/buildings.js": "./js/japao/buildings.js?v=202612172145-614b3be",
+      "./js/japao/corte.js": "./js/japao/corte.js?v=202612172145-614b3be",
+      "./js/japao/dialogues.js": "./js/japao/dialogues.js?v=202612172145-614b3be",
+      "./js/japao/duelo.js": "./js/japao/duelo.js?v=202612172145-614b3be",
+      "./js/japao/estacoes.js": "./js/japao/estacoes.js?v=202612172145-614b3be",
+      "./js/japao/extras.js": "./js/japao/extras.js?v=202612172145-614b3be",
+      "./js/japao/festas.js": "./js/japao/festas.js?v=202612172145-614b3be",
+      "./js/japao/kit.js": "./js/japao/kit.js?v=202612172145-614b3be",
+      "./js/japao/main.js": "./js/japao/main.js?v=202612172145-614b3be",
+      "./js/japao/montanha.js": "./js/japao/montanha.js?v=202612172145-614b3be",
+      "./js/japao/natureza.js": "./js/japao/natureza.js?v=202612172145-614b3be",
+      "./js/japao/npcs.js": "./js/japao/npcs.js?v=202612172145-614b3be",
+      "./js/japao/quests.js": "./js/japao/quests.js?v=202612172145-614b3be",
+      "./js/japao/residencia.js": "./js/japao/residencia.js?v=202612172145-614b3be",
+      "./js/japao/santuario.js": "./js/japao/santuario.js?v=202612172145-614b3be",
+      "./js/japao/secundarias.js": "./js/japao/secundarias.js?v=202612172145-614b3be",
+      "./js/japao/sky.js": "./js/japao/sky.js?v=202612172145-614b3be",
+      "./js/japao/templo.js": "./js/japao/templo.js?v=202612172145-614b3be",
+      "./js/japao/terrain.js": "./js/japao/terrain.js?v=202612172145-614b3be",
+      "./js/japao/textures.js": "./js/japao/textures.js?v=202612172145-614b3be",
+      "./js/japao/treino.js": "./js/japao/treino.js?v=202612172145-614b3be",
+      "./js/japao/ui.js": "./js/japao/ui.js?v=202612172145-614b3be",
+      "./js/japao/vila.js": "./js/japao/vila.js?v=202612172145-614b3be",
+      "./js/museu/final.js": "./js/museu/final.js?v=202612172145-614b3be",
+      "./js/museu/jardim.js": "./js/museu/jardim.js?v=202612172145-614b3be",
+      "./js/museu/main.js": "./js/museu/main.js?v=202612172145-614b3be",
+      "./js/museu/palacio.js": "./js/museu/palacio.js?v=202612172145-614b3be",
+      "./js/museu/prologo.js": "./js/museu/prologo.js?v=202612172145-614b3be",
+      "./js/museu/saguao.js": "./js/museu/saguao.js?v=202612172145-614b3be",
+      "./js/museu/salas.js": "./js/museu/salas.js?v=202612172145-614b3be",
+      "./js/museu/terreno.js": "./js/museu/terreno.js?v=202612172145-614b3be",
+      "./js/museu/ui.js": "./js/museu/ui.js?v=202612172145-614b3be",
+      "./js/ouropreto/arrimos.js": "./js/ouropreto/arrimos.js?v=202612172145-614b3be",
+      "./js/ouropreto/artifacts-data.js": "./js/ouropreto/artifacts-data.js?v=202612172145-614b3be",
+      "./js/ouropreto/artifacts.js": "./js/ouropreto/artifacts.js?v=202612172145-614b3be",
+      "./js/ouropreto/audio.js": "./js/ouropreto/audio.js?v=202612172145-614b3be",
+      "./js/ouropreto/bateia.js": "./js/ouropreto/bateia.js?v=202612172145-614b3be",
+      "./js/ouropreto/buildings.js": "./js/ouropreto/buildings.js?v=202612172145-614b3be",
+      "./js/ouropreto/casas.js": "./js/ouropreto/casas.js?v=202612172145-614b3be",
+      "./js/ouropreto/dias.js": "./js/ouropreto/dias.js?v=202612172145-614b3be",
+      "./js/ouropreto/falas.js": "./js/ouropreto/falas.js?v=202612172145-614b3be",
+      "./js/ouropreto/gente.js": "./js/ouropreto/gente.js?v=202612172145-614b3be",
+      "./js/ouropreto/interiores.js": "./js/ouropreto/interiores.js?v=202612172145-614b3be",
+      "./js/ouropreto/kit.js": "./js/ouropreto/kit.js?v=202612172145-614b3be",
+      "./js/ouropreto/main.js": "./js/ouropreto/main.js?v=202612172145-614b3be",
+      "./js/ouropreto/mina.js": "./js/ouropreto/mina.js?v=202612172145-614b3be",
+      "./js/ouropreto/modelos.js": "./js/ouropreto/modelos.js?v=202612172145-614b3be",
+      "./js/ouropreto/monumentos.js": "./js/ouropreto/monumentos.js?v=202612172145-614b3be",
+      "./js/ouropreto/natureza.js": "./js/ouropreto/natureza.js?v=202612172145-614b3be",
+      "./js/ouropreto/nobres.js": "./js/ouropreto/nobres.js?v=202612172145-614b3be",
+      "./js/ouropreto/personagens.js": "./js/ouropreto/personagens.js?v=202612172145-614b3be",
+      "./js/ouropreto/pontes.js": "./js/ouropreto/pontes.js?v=202612172145-614b3be",
+      "./js/ouropreto/quests.js": "./js/ouropreto/quests.js?v=202612172145-614b3be",
+      "./js/ouropreto/secundarias.js": "./js/ouropreto/secundarias.js?v=202612172145-614b3be",
+      "./js/ouropreto/sky.js": "./js/ouropreto/sky.js?v=202612172145-614b3be",
+      "./js/ouropreto/terrain.js": "./js/ouropreto/terrain.js?v=202612172145-614b3be",
+      "./js/ouropreto/textures.js": "./js/ouropreto/textures.js?v=202612172145-614b3be",
+      "./js/ouropreto/ui.js": "./js/ouropreto/ui.js?v=202612172145-614b3be",
+      "./js/roma/anfora.js": "./js/roma/anfora.js?v=202612172145-614b3be",
+      "./js/roma/arena.js": "./js/roma/arena.js?v=202612172145-614b3be",
+      "./js/roma/artifacts-data.js": "./js/roma/artifacts-data.js?v=202612172145-614b3be",
+      "./js/roma/artifacts.js": "./js/roma/artifacts.js?v=202612172145-614b3be",
+      "./js/roma/audio.js": "./js/roma/audio.js?v=202612172145-614b3be",
+      "./js/roma/barcos.js": "./js/roma/barcos.js?v=202612172145-614b3be",
+      "./js/roma/buildings.js": "./js/roma/buildings.js?v=202612172145-614b3be",
+      "./js/roma/caca.js": "./js/roma/caca.js?v=202612172145-614b3be",
+      "./js/roma/circo.js": "./js/roma/circo.js?v=202612172145-614b3be",
+      "./js/roma/coliseu.js": "./js/roma/coliseu.js?v=202612172145-614b3be",
+      "./js/roma/combate.js": "./js/roma/combate.js?v=202612172145-614b3be",
+      "./js/roma/corrida.js": "./js/roma/corrida.js?v=202612172145-614b3be",
+      "./js/roma/cotidiano.js": "./js/roma/cotidiano.js?v=202612172145-614b3be",
+      "./js/roma/dialogues.js": "./js/roma/dialogues.js?v=202612172145-614b3be",
+      "./js/roma/domus.js": "./js/roma/domus.js?v=202612172145-614b3be",
+      "./js/roma/forum.js": "./js/roma/forum.js?v=202612172145-614b3be",
+      "./js/roma/hipogeu.js": "./js/roma/hipogeu.js?v=202612172145-614b3be",
+      "./js/roma/insulae.js": "./js/roma/insulae.js?v=202612172145-614b3be",
+      "./js/roma/items.js": "./js/roma/items.js?v=202612172145-614b3be",
+      "./js/roma/jogos.js": "./js/roma/jogos.js?v=202612172145-614b3be",
+      "./js/roma/legiao.js": "./js/roma/legiao.js?v=202612172145-614b3be",
+      "./js/roma/main.js": "./js/roma/main.js?v=202612172145-614b3be",
+      "./js/roma/mar.js": "./js/roma/mar.js?v=202612172145-614b3be",
+      "./js/roma/mercado.js": "./js/roma/mercado.js?v=202612172145-614b3be",
+      "./js/roma/monumentos.js": "./js/roma/monumentos.js?v=202612172145-614b3be",
+      "./js/roma/naumaquia.js": "./js/roma/naumaquia.js?v=202612172145-614b3be",
+      "./js/roma/npcs.js": "./js/roma/npcs.js?v=202612172145-614b3be",
+      "./js/roma/ostia.js": "./js/roma/ostia.js?v=202612172145-614b3be",
+      "./js/roma/portus.js": "./js/roma/portus.js?v=202612172145-614b3be",
+      "./js/roma/quests.js": "./js/roma/quests.js?v=202612172145-614b3be",
+      "./js/roma/secundarias.js": "./js/roma/secundarias.js?v=202612172145-614b3be",
+      "./js/roma/sky.js": "./js/roma/sky.js?v=202612172145-614b3be",
+      "./js/roma/terrain.js": "./js/roma/terrain.js?v=202612172145-614b3be",
+      "./js/roma/textures.js": "./js/roma/textures.js?v=202612172145-614b3be",
+      "./js/roma/tiberina.js": "./js/roma/tiberina.js?v=202612172145-614b3be",
+      "./js/roma/trajano.js": "./js/roma/trajano.js?v=202612172145-614b3be",
+      "./js/roma/ui.js": "./js/roma/ui.js?v=202612172145-614b3be"
     }
   }
   </script>
   <!-- modulepreload -->
-  <link rel="modulepreload" href="js/roma/main.js?v=202612161934-228cd52">
+  <link rel="modulepreload" href="js/roma/main.js?v=202612172145-614b3be">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
-  <link rel="modulepreload" href="js/comum/quiz.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/textures.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/util.js?v=202612161934-228cd52&m=9b4e0a1145">
-  <link rel="modulepreload" href="js/comum/post.js?v=202612161934-228cd52">
+  <link rel="modulepreload" href="js/comum/quiz.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/textures.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/util.js?v=202612172145-614b3be&m=014d18983e">
+  <link rel="modulepreload" href="js/comum/post.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/gente.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/CopyShader.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js">
@@ -237,102 +247,100 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/OutputShader.js">
-  <link rel="modulepreload" href="js/comum/qualidade.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/touch.js?v=202612161934-228cd52">
+  <link rel="modulepreload" href="js/comum/qualidade.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/touch.js?v=202612172145-614b3be">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/GTAOPass.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/GTAOShader.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/PoissonDenoiseShader.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/math/SimplexNoise.js">
-  <link rel="modulepreload" href="js/comum/ceu.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/ambiente.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/vento.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/extras.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/opcoes.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/controle.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/navegacao.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/collision.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/estado.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/interacao.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/objetos.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/batcher.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
+  <link rel="modulepreload" href="js/comum/ceu.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/ambiente.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/vento.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/extras.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/opcoes.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/controle.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/navegacao.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/collision.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/estado.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/interacao.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/objetos.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/batcher.js?v=202612172145-614b3be">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js">
-  <link rel="modulepreload" href="js/comum/superficie.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/fogo.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/ampulheta.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/missoes.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/efeitos.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/sons-feras.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/secundarias.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/inscricoes.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/aquecer.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/viagem.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/desempenho.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/lod.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/waterfx.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/agua.js?v=202612161934-228cd52">
+  <link rel="modulepreload" href="js/comum/superficie.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/fogo.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/ampulheta.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/missoes.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/efeitos.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/sons-feras.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/secundarias.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/inscricoes.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/aquecer.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/viagem.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/desempenho.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/lod.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/waterfx.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/agua.js?v=202612172145-614b3be">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Water.js">
-  <link rel="modulepreload" href="js/comum/submerso.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/artifacts.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/artifacts-data.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/terrain.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/chao.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/coliseu.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/hipogeu.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/anfora.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/buildings.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/aguaparada.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/forum.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/atenas/arquitetura.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/sculptures.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+  <link rel="modulepreload" href="js/comum/submerso.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/artifacts.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/artifacts-data.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/terrain.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/chao.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/coliseu.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/hipogeu.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/anfora.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/buildings.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/aguaparada.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/forum.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/atenas/arquitetura.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/sculptures.js?v=202612172145-614b3be">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js">
-  <link rel="modulepreload" href="js/roma/monumentos.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/ostia.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/insulae.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/mercado.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/portus.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/trajano.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/tiberina.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/domus.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/mixamo.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/yumi.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js">
-  <link rel="modulepreload" href="js/comum/merge.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/roupas.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/vestir.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/katana.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/npcs.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/animals.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/dialogues.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/player.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/quests.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/sky.js?v=202612161934-228cd52">
+  <link rel="modulepreload" href="js/roma/monumentos.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/ostia.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/insulae.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/mercado.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/portus.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/trajano.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/tiberina.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/domus.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/mixamo.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/yumi.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/merge.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/roupas.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/vestir.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/katana.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/gente_objetos.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/npcs.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/animals.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/dialogues.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/player.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/quests.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/sky.js?v=202612172145-614b3be">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Sky.js">
-  <link rel="modulepreload" href="js/roma/items.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/ui.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/diario.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/carregando.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/audio.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/passos.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/barcos.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/casco.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/mar.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/fauna.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/vida.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/montaria.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/jogos.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/plateia.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/combate.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/caca.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/feras.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/legiao.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/naumaquia.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/circo.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/corrida.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/comum/luta.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/arena.js?v=202612161934-228cd52">
-  <link rel="modulepreload" href="js/roma/cotidiano.js?v=202612161934-228cd52">
+  <link rel="modulepreload" href="js/roma/items.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/ui.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/diario.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/carregando.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/audio.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/passos.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/barcos.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/casco.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/mar.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/fauna.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/vida.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/montaria.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/jogos.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/plateia.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/combate.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/caca.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/feras.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/legiao.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/naumaquia.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/circo.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/corrida.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/comum/luta.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/arena.js?v=202612172145-614b3be">
+  <link rel="modulepreload" href="js/roma/cotidiano.js?v=202612172145-614b3be">
   <!-- /modulepreload -->
 </head>
 <body>
@@ -443,6 +451,6 @@
     <div class="scroll small"><h2>Ops!</h2><p id="fallback-text">Seu navegador não conseguiu iniciar o 3D (WebGL). Tente o Chrome ou o Edge atualizados, em um computador.</p><a class="gold-btn" href="index.html">Voltar</a></div>
   </div>
 
-  <script type="module" src="js/roma/main.js?v=202612161934-228cd52"></script>
+  <script type="module" src="js/roma/main.js?v=202612172145-614b3be"></script>
 </body>
 </html>
