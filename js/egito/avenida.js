@@ -3,6 +3,7 @@
 // de vento, pegadas e marcas de roda. O relevo vem pronto de assets/piloto/chao (gerado uma vez, fora do jogo) e as fotos
 // de pedra, terra e areia são do Poly Haven (domínio público).
 import * as THREE from 'three';
+import { clay as clayTex } from '../comum/gente_objetos.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -136,8 +137,9 @@ export function buildHouses(scene, A, { planks, ground, addBox }) {
     const lines = (max, step, extra) => { const s = [...extra]; const n = Math.ceil(max / step); for (let i = 0; i <= n; i++) { const v = i / n * max; if (extra.every((e) => Math.abs(e - v) > step * 0.35)) s.push(v); } return s.sort((a, b) => a - b); };
     const cu = [0, RAD / 2, RAD, FW - RAD, FW - RAD / 2, FW, FW + RAD / 2, FW + RAD, FW + D - RAD, FW + D - RAD / 2, FW + D, FW + D + RAD, 2 * FW + D - RAD, 2 * FW + D, 2 * FW + D + RAD, per - RAD, per - RAD / 2, per];
     const us = lines(per, 0.2, [...new Set([...cu, ...ops.flatMap((o) => [o.a, o.b])])]), ys = lines(c.h, 0.2, [...new Set([0, c.h, ...ops.flatMap((o) => [Math.max(0.001, o.lo), o.hi])])]);
+    if (per > WM) { us.push(2 * FW + D + 1e-4); us.sort((a, b) => a - b); } const turn = (u) => (per > WM && u > 2 * FW + D + 5e-5 ? u - FW : u); // (casa mais comprida que a foto: o último lado repete o pedaço dos fundos, com a emenda na quina)
     const P = [], U = [], M = [], T = [], I = [];
-    const vert = (u, y, off = 0, uvU = u, uvY = y) => { const q = at(u), b = bulge(u, y) + off; P.push(q.x + q.N[0] * b, base + y, q.z + q.N[1] * b); U.push(uvU / WM, 1 - (ci + 1 - Math.min(0.995, Math.max(0.005, uvY / HM))) / rows); M.push(uvU + ci * 3.3, uvY); T.push(q.T[0], 0, q.T[1]); return P.length / 3 - 1; };
+    const vert = (u, y, off = 0, uvU = u, uvY = y) => { const q = at(u), b = bulge(u, y) + off; P.push(q.x + q.N[0] * b, base + y, q.z + q.N[1] * b); U.push(turn(uvU) / WM, 1 - (ci + 1 - Math.min(0.995, Math.max(0.005, uvY / HM))) / rows); M.push(uvU + ci * 3.3, uvY); T.push(q.T[0], 0, q.T[1]); return P.length / 3 - 1; };
     const grid = us.map((u) => ys.map((y) => vert(u, y === c.h ? topY(u) : y)));
     for (let i = 0; i < us.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) { const mu = (us[i] + us[i + 1]) / 2, my = (ys[j] + ys[j + 1]) / 2; if (ops.some((o) => mu > o.a && mu < o.b && my > o.lo && my < o.hi)) continue; const a = grid[i][j], b = grid[i + 1][j], d = grid[i][j + 1], e = grid[i + 1][j + 1]; I.push(a, b, d, b, e, d); }
     // alto do muro: borda comida, 30 cm de espessura, e a volta por dentro
@@ -255,7 +257,7 @@ export function buildPlants(scene, A, houses, { palms, grove, pots, pedestals, g
   const far = [datePalm(9.2, 1.1, true), datePalm(7.6, 0.7, true), datePalm(6, 0.4, true)], cells = new Map(); (grove || []).forEach((p, j) => { const k = Math.floor(p.x / 120) + ',' + Math.floor(p.z / 120) + ',' + (j % 3); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); });
   for (const [k, l] of cells) { const f = far[+k.split(',')[2]]; add(f.trunk, bark, l); add(f.crown, leaf, l, { dp: depth }); add(f.fruit, fruit, l.filter((p, j) => j % 2 === 0)); }
   // vasos: barro de verdade, terra dentro e uma tamareira nova
-  const clay = new THREE.MeshStandardMaterial({ map: houses.clay.d, normalMap: houses.clay.n, vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }), young = []; for (let i = 0; i < 17; i++) { const t = i / 16; young.push(frond(rr(0.75, 1.15), rr(0.3, 0.4), 1.4 - t * 0.95, i * 2.4, 1.3, rr(-0.5, 0.5), t > 0.85 ? [1.6, 1.2, 0.6] : [1, 1, 0.95], [Math.cos(i * 2.4) * 0.05, 0.5, Math.sin(i * 2.4) * 0.05])); }
+  const clay = new THREE.MeshStandardMaterial({ map: clayTex(), vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }), young = []; for (let i = 0; i < 17; i++) { const t = i / 16; young.push(frond(rr(0.75, 1.15), rr(0.3, 0.4), 1.4 - t * 0.95, i * 2.4, 1.3, rr(-0.5, 0.5), t > 0.85 ? [1.6, 1.2, 0.6] : [1, 1, 0.95], [Math.cos(i * 2.4) * 0.05, 0.5, Math.sin(i * 2.4) * 0.05])); }
   const potG = jarGeo(0.62, 0.36, 0.86), soil = new THREE.CircleGeometry(0.29, 16).rotateX(-Math.PI / 2).translate(0, 0.53, 0), yg = mergeGeometries(young), pl = pots.map((p) => ({ ...p, y: ground(p.x, p.z) + 0.02, ry: R() * 6.3 })); // (já com a areia em volta do pé)
   add(potG, clay, pl); add(soil, new THREE.MeshStandardMaterial({ map: houses.brick.d, roughness: 1 }), pl); add(yg, leaf, pl.map((p) => ({ ...p, s: rr(0.85, 1.15) })), { dp: depth });
   // pedestais das esfinges: blocos de pedra gastos, quinas comidas, a faixa azul descascando

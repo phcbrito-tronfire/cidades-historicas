@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { makeBird } from '../comum/animals.js';
 import { makeAnimal, animateAnimal } from '../comum/animals.js';
+import { creature } from '../comum/fauna.js';
+import { saddlebags } from './mercado_alto.js';
 import { makeHumanoid, animateHumanoid, rigDetail } from '../comum/mixamo.js';
 import { cast } from './elenco.js';
 import { NPCS, VILLAGER_LINES, SOLDIER_LINES, WORKER_LINES, FARMER_LINES, CHILD_LINES } from './dialogues.js';
@@ -204,6 +206,7 @@ export class Actors {
       if (opts.scale) a.g.scale.setScalar(opts.scale);
       a.seed = rand() * 10;
       this.scene.add(a.g);
+      if (kind === 'donkey' && C.goods) this.realDonkey(a);
       const o = { a, pos: a.g.position, home: new V3(x, y, z), radius: opts.radius ?? 6, speed: a.speed * (opts.speedMul || 1), wait: rr(0, 5), water: opts.water, static: opts.static, bank: opts.bank };
       this.animals.push(o);
       return o;
@@ -229,6 +232,19 @@ export class Actors {
       for (let i = 0; i < 9; i++) { const b = makeBird(); b.off = new V3(rr(-6, 6), rr(-2, 2), rr(-6, 6)); b.ph = rand() * 6; this.scene.add(b.g); birds.push(b); }
       this.flocks.push({ center, r: rr(40, 90), w: rr(0.06, 0.12) * (rand() < 0.5 ? -1 : 1), birds, ph: rand() * 6 });
     }
+  }
+
+  // gráfico alto: o jumento do modelo (o mesmo da montaria), com os cestos de carga, no lugar do burro de formas simples
+  realDonkey(a) {
+    creature('jumento', 1.75, { still: true }).then((c) => {
+      if (!c) return; // (sem o modelo, fica o simples)
+      const clip = (re) => c.clips.find((k) => re.test(k.name));
+      const walk = c.mixer.clipAction(clip(/walk/i) || c.clips[0]), idle = c.mixer.clipAction(clip(/idle/i) || c.clips[0]);
+      for (const w of [walk, idle]) { w.play(); w.time = Math.random() * 2; } walk.setEffectiveWeight(0);
+      for (const k of [...a.g.children]) a.g.remove(k);
+      saddlebags(c.holder, this.city.goods); c.holder.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+      a.g.add(c.holder); a.real = { mixer: c.mixer, walk, idle, k: 0 };
+    });
   }
 
   // alvo de interação mais próximo
@@ -380,7 +396,9 @@ export class Actors {
         }
       }
       // gatos e burros fogem um pouco do jogador
-      animateAnimal(o.a, dt, moving, t);
+      const R = o.a.real;
+      if (R) { R.k += ((moving ? 1 : 0) - R.k) * Math.min(1, dt * 5); R.walk.setEffectiveWeight(R.k); R.idle.setEffectiveWeight(1 - R.k); R.walk.timeScale = o.speed / 1.1; R.mixer.update(dt); }
+      else animateAnimal(o.a, dt, moving, t);
     }
 
     for (const f of this.flocks) {

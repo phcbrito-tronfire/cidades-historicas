@@ -84,6 +84,7 @@ export function dressCity(M, A) {
   M.colShaft = bakedMaterial(C.column, [1, 1], [6.6, 6.6], A.stone, { grain: 0.8 });
   for (const k of ['colBands', 'colCap']) wornPaint(M[k], C.ashlar, C.wallM, 0.46);
   wornPaint(M.cornice, C.ashlar, C.wallM, 0.5); wornPaint(M.palaceWall, { d: H.lime.d }, C.wallM, 0.37); wornPaint(M.stars, C.ashlar, C.wallM, 0.42, true);
+  M.red.color.set(0x8f3a28); for (const k of ['red', 'blue']) { M[k].roughness = 0.85; wornPaint(M[k], { d: H.lime.d }, C.wallM, 0.36); }
   // casas: a mesma parede, com mais ou menos cal e o barro de outro tom
   const wall = (lime, tint) => { const m = layerMaterial({ mask: C.wallM, normal: C.wallN, A: H.brick, B: H.plaster, C: H.lime, sA: 1.7, sB: 1.9, sC: 1.6, relief: 1.25, detail: [0.7, 1, 0.8], edge: true, pre: `wC = clamp( ( mk.g - 0.5 + ${lime.toFixed(2)} ) * 4.5 + ( nC.z - nB.z ) + 0.5, 0.0, 1.0 ) * step( vTopo, 15.0 ); cA *= 1.05; cB *= vec3( ${tint.join()} );` }); m.side = THREE.FrontSide; m.userData = { uv: { s: 1 }, attrs: wallAttrs, noMacro: true }; return m; };
   M.white = wall(0.09, [1.05, 1.04, 1.02]); M.mud = wall(-0.16, [0.92, 0.86, 0.80]); M.clay = wall(-0.05, [1.04, 0.99, 0.93]);

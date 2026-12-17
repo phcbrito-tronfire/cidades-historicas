@@ -9,6 +9,7 @@ import { pbrSet } from './textures.js';
 import { Batcher, mat4 } from '../comum/batcher.js';
 import { dreamStela, hieroOk } from './hieroglifos.js';
 import { dressCity } from './cidade_alta.js';
+import { marketMaterials, stallFine, jarFine } from './mercado_alto.js';
 export { mat4 };
 const V3 = THREE.Vector3;
 
@@ -327,7 +328,7 @@ export function createMaterials(tex) {
 // ---------------------------------------------------------------------------
 export function buildCity(scene, tex) {
   const M = createMaterials(tex);
-  if (tex.avenue) dressCity(M, tex.avenue); // gráfico alto: pedra escavada, reboco caído, barro de verdade
+  if (tex.avenue) marketMaterials(dressCity(M, tex.avenue)); // gráfico alto: pedra escavada, reboco caído, barro de verdade
   const B = new Batcher();
   B.ground = terrainHeight; // bases apoiadas no chão descem até o terreno nos cantos (nada flutuando em declive)
   const ghost = new Batcher(); // (piloto de realismo: o que avenida.js refaz vai para cá e não é desenhado; as colisões ficam)
@@ -813,12 +814,13 @@ export function buildCity(scene, tex) {
   out.exclusions.push([38, 96, 26, 94]);
   const stallTypes = ['bread', 'fruit', 'pottery', 'fish', 'linen', 'spice', 'beer', 'fruit', 'bread', 'onion', 'pottery', 'spice', 'fish', 'linen'];
   let si = 0;
-  out.stalls = [];
+  out.stalls = []; out.goods = M.goods;
   for (const x of [48, 60, 72, 84]) for (const z of [36, 50, 64, 80]) {
     if ((x === 72 && z === 50) || (x === 60 && z === 64)) continue; // praça
     const type = x === 60 && z === 50 ? 'bread' : x === 72 && z === 64 ? 'linen' : stallTypes[si++ % stallTypes.length];
     const y = G(x, z);
-    stall(B, M, x, y, z, type, si);
+    stall(M.goods ? { box() {}, geo() {} } : B, M, x, y, z, type, si); // (no alto a comum só gasta os mesmos sorteios: a cidade fica igual nos dois)
+    if (M.goods) stallFine(B, M, x, y, z, type, si);
     addBox(x, z + 0.3, 3.2, 1.6, -5, y + 1.0);
     out.stalls.push({ x, y, z, type });
   }
@@ -1195,6 +1197,7 @@ function stall(B, M, x, y, z, type, seed) {
 }
 
 export function jar(B, M, x, y, z, s = 1) {
+  if (M.goods) return jarFine(B, M, x, y, z, s);
   const pts = [];
   for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(0.05 + Math.sin(t * Math.PI) * 0.28 + (t > 0.85 ? 0.06 : 0), t * 0.8)); }
   B.geo(new THREE.LatheGeometry(pts, 10), M.terracotta, x, y, z, { s, ...(M.door ? {} : { uv: false }) });

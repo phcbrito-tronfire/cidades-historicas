@@ -1,5 +1,6 @@
 // Objetos que o explorador pode pegar com P (e comer/usar com R)
 import * as THREE from 'three';
+import { itemFine } from './mercado_alto.js';
 import { gold } from '../comum/mixamo.js';
 import { rr } from '../comum/util.js';
 
@@ -72,7 +73,7 @@ export class Items {
     this.sparkMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffe9a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   }
   spawn(type, x, y, z, ry = 0) {
-    const mesh = build(type);
+    const mesh = build(type), fine = this.goods && itemFine(type, this.goods); if (fine) { mesh.clear(); mesh.add(...fine); } // (gráfico alto)
     mesh.position.set(x, y, z); mesh.rotation.y = ry;
     if (type === 'khopesh' || type === 'lanca') mesh.rotation.z = Math.PI / 2 - 0.05, mesh.position.y += 0.03;
     const spark = new THREE.Sprite(this.sparkMat); spark.scale.setScalar(0.5); spark.position.y = 0.35;

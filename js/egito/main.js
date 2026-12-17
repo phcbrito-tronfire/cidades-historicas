@@ -168,7 +168,7 @@ async function main() {
   actors.spawnKeyNPCs();
   actors.spawnAmbient();
   actors.spawnAnimals();
-  const items = new Items(scene, tex.glow);
+  const items = new Items(scene, tex.glow); items.goods = city.goods;
   spawnItems(items, city);
 
   await step(0.8, 'Preparando o explorador...');

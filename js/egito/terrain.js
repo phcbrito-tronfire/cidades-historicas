@@ -1,5 +1,6 @@
 // Terreno, rio Nilo, lago sagrado, canais e vegetação
 import * as THREE from 'three';
+import { sycamoreFine } from './mercado_alto.js';
 import { stillWater } from '../comum/aguaparada.js';
 import { makeWater } from '../comum/agua.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -401,7 +402,7 @@ export function buildVegetation(scene, tex, exclusions, extra = {}) {
   const frondMat = new THREE.MeshStandardMaterial({ map: tex.frond, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75, color: 0xd8d890 });
   const datesMat = new THREE.MeshStandardMaterial({ color: 0x9a4a18, roughness: 0.7 });
   const frondDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex.frond, alphaTest: 0.45 });
-  const kit = plantKit({ frondMat, bark: tex.bark });
+  const kit = plantKit({ frondMat, bark: tex.bark }); if (tex.avenue) kit.syc = sycamoreFine(tex.avenue.plants.bark);
   // palmeiras: três feitios (alta e esguia, média, baixa e curvada), cada uma inclinada e girada do seu jeito, com a
   // copa num tom próprio (antes eram todas a mesma árvore, em fila)
   const kinds = [palmGeometry(9.5, 1.3, 15), palmGeometry(8, 0.9, 13), palmGeometry(6.2, 0.55, 11)];
