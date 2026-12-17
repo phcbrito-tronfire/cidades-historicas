@@ -159,7 +159,9 @@ export async function createPost(renderer, scene, camera) {
     const { GTAOPass } = await import('three/addons/postprocessing/GTAOPass.js');
     ao = new GTAOPass(scene, aoCam, size.x, size.y);
     ao.output = GTAOPass.OUTPUT.Default;
-    skirtNormalMaterial(ao.normalMaterial); ao.normalMaterial.side = THREE.DoubleSide; // (as roupas que seguem a perna, gente.js)
+    // desenha os dois lados (o avesso do pano aparece na barra das roupas) e o pano que segue a perna (gente.js);
+    // as cúpulas do céu e das nuvens, vistas por dentro, ficam de fora logo abaixo
+    skirtNormalMaterial(ao.normalMaterial); ao.normalMaterial.side = THREE.DoubleSide;
     ao.blendIntensity = 1.0;
     // raio de 1,5 m: além da sombra de contato (o pé da parede, a quina), escurece um pouco os vãos — portas, arcos,
     // o fundo dos pórticos —, que é o que dá peso às construções
@@ -172,7 +174,7 @@ export async function createPost(renderer, scene, camera) {
     // guarda a lista deles e só a refaz de vez em quando
     let pl = null, plFrame = 0;
     ao.overrideVisibility = () => {
-      if (!pl || ++plFrame % 300 === 0) { pl = []; scene.traverse((o) => { if (o.isPoints || o.isLine) pl.push(o); }); }
+      if (!pl || ++plFrame % 300 === 0) { pl = []; scene.traverse((o) => { if (o.isPoints || o.isLine || o.material?.side === THREE.BackSide) pl.push(o); }); }
       for (const o of pl) { o._aoVis = o.visible; o.visible = false; }
     };
     ao.restoreVisibility = () => { for (const o of pl) o.visible = o._aoVis; };

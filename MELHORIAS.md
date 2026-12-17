@@ -83,7 +83,8 @@ versão simples das pessoas de longe; vigia de lentidão.
 ## Corrigido de passagem
 
 A oclusão de ambiente (penumbra) agora desenha os dois lados de cada superfície e o pano que segue a perna: antes ela
-via a saia parada na pose padrão e manchava de preto a roupa de quem estava sentado (o faraó no trono). Vale para as
+via a saia parada na pose padrão e manchava de preto a roupa de quem estava sentado (o faraó no trono). As cúpulas do céu
+ficam de fora dela (vistas por dentro, escureciam uma faixa do céu). Vale para as
 cinco cidades no gráfico alto, sem custo medido.
 
 Esculturas que saíam pretas (os Anúbis do templo de Ptah, o frontão e o leão de Atenas); nomes cortados nas etiquetas; a
