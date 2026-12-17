@@ -60,6 +60,18 @@ alto, leve e mínimo (167 verificações em cada).
   a fera. A velocidade do texto tem quatro opções.
 - **Tecla E:** quem só passa na rua não toma mais a tecla de um objeto ao alcance; personagem com nome, sim.
 
+## Mênfis no gráfico alto (padrão da avenida das esfinges, dezembro de 2026)
+
+Só em Mênfis e só no gráfico alto; leve, mínimo e celular seguem como eram.
+
+- **Templo:** cenas e textos escavados na pedra, com junta, lasca e tinta gasta; obeliscos de granito.
+- **Casas e chão:** reboco caído sobre tijolo cru, cal gasta, terra batida com areia.
+- **Gente:** 14 pessoas novas (povo, soldados, sacerdotes, crianças, o faraó e a rainha), com a saia que segue a perna e uma versão
+  leve para mais de 13 m.
+- **Mercado e casas por dentro:** pães, frutas, peixes, panos, jarros, cestos, esteiras e barracas com forma própria; o
+  jumento de carga do modelo da montaria.
+- **Plantas e relevo:** palmeiras, papiros, sicômoros e montanhas.
+
 ## O que já existia e foi mantido como estava
 
 Tons ACES e exposição por horário; luz hemisférica; céu, nuvens e névoa próprios; normal e rugosidade nas texturas; água

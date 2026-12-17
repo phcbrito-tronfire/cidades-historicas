@@ -46,6 +46,8 @@ export function marketMaterials(M) {
   M.wood.color.setRGB(2.1, 1.62, 0.92); // (a foto da tábua é quase preta; a madeira do Egito é clara e seca)
   M.terracotta.map = clay(); M.terracotta.normalMap = null; M.terracotta.userData.uv = { s: 1.2 }; M.terracotta.needsUpdate = true;
   m.clay = M.terracotta; m.papyrus = fruitMat('#d2bf8c', ['#a88e58', '#efe2b8']);
+  for (const k in m) for (const q of [m[k]].flat()) q.userData.noBack = true; // (as formas já têm o lado de dentro: o avesso automático dobrava a conta)
+  for (const q of [m.fig, m.date, m.pomegranate, m.grain, m.leaf, m.onion, ...m.spices]) q.userData.noShadow = true; // (miudeza dentro do cesto: a sombra é a do cesto)
   M.goods = m; M.reed = m.mat; M.esteira = m.mat; M.bread = m.bread; M.fish = m.fish;
   return M;
 }
@@ -72,15 +74,15 @@ function lump(a, b, sy, amp, seed, f) {
   for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const k = 1 + amp * (Math.sin(x * 2.3 + seed) * Math.cos(z * 2.9 - seed * 2) + 0.5 * Math.sin(y * 5 + x * 3 + seed * 3)); x *= k; y *= k * sy; z *= k; if (f) [x, y, z] = f(x, y, z); p.setXYZ(i, x, y, z); }
   g.computeVertexNormals(); return g;
 }
-const loaf = (k) => once('pao' + k, () => lump(22, 14, 0.52, 0.06, k * 3 + 1, (x, y, z) => { const c = k % 2 ? Math.exp(-(x * x) * 60) * 0.1 : Math.exp(-((x + z) ** 2) * 50) * 0.07 + Math.exp(-((x - z) ** 2) * 50) * 0.07; return [x * (k === 2 ? 1.35 : 1), y < -0.2 ? -0.2 + (y + 0.2) * 0.2 : y - (y > 0.1 ? c : 0), z]; }));
-const figG = () => once('figo', () => smooth([V(0, -1), V(0.5, -0.92), V(0.9, -0.4), V(0.86, 0.1), V(0.45, 0.68), V(0.16, 1.02), V(0.12, 1.25), V(0, 1.27)], 12, 14));
-const dateG = () => once('tamara', () => lump(9, 7, 2.0, 0.05, 2));
-const pomG = () => once('roma', () => mergeGeometries([lump(16, 12, 0.93, 0.05, 4), smooth([V(0.2, 0.8), V(0.17, 1.05), V(0.34, 1.32), V(0.26, 1.3), V(0.12, 1.02)], 12, 10)]));
+const loaf = (k) => once('pao' + k, () => lump(16, 10, 0.52, 0.06, k * 3 + 1, (x, y, z) => { const c = k % 2 ? Math.exp(-(x * x) * 60) * 0.1 : Math.exp(-((x + z) ** 2) * 50) * 0.07 + Math.exp(-((x - z) ** 2) * 50) * 0.07; return [x * (k === 2 ? 1.35 : 1), y < -0.2 ? -0.2 + (y + 0.2) * 0.2 : y - (y > 0.1 ? c : 0), z]; }));
+const figG = () => once('figo', () => smooth([V(0, -1), V(0.5, -0.92), V(0.9, -0.4), V(0.86, 0.1), V(0.45, 0.68), V(0.16, 1.02), V(0.12, 1.25), V(0, 1.27)], 9, 8));
+const dateG = () => once('tamara', () => lump(6, 5, 2.0, 0.05, 2));
+const pomG = () => once('roma', () => mergeGeometries([lump(12, 9, 0.93, 0.05, 4), smooth([V(0.2, 0.8), V(0.17, 1.05), V(0.34, 1.32), V(0.26, 1.3), V(0.12, 1.02)], 8, 5)]));
 const melonG = () => once('melao', () => lump(24, 16, 0.92, 0.025, 6, (x, y, z) => { const a = Math.atan2(z, x), k = 1 + 0.02 * Math.cos(a * 12); return [x * k * 1.15, y, z * k]; }));
-const onionG = () => once('cebola', () => smooth([V(0, -0.86), V(0.2, -0.84), V(0.8, -0.5), V(1, 0), V(0.75, 0.5), V(0.25, 0.85), V(0.12, 1.3), V(0.09, 1.7), V(0, 1.72)], 14, 18));
+const onionG = () => once('cebola', () => smooth([V(0, -0.86), V(0.2, -0.84), V(0.8, -0.5), V(1, 0), V(0.75, 0.5), V(0.25, 0.85), V(0.12, 1.3), V(0.09, 1.7), V(0, 1.72)], 10, 10));
 // peixe: corpo em fuso achatado, cauda e barbatanas (cabeça em +x)
 const fishG = () => once('peixe', () => {
-  const L = [], n = 18, r = 14, P = [], U = [], I = [];
+  const L = [], n = 14, r = 10, P = [], U = [], I = [];
   for (let i = 0; i <= n; i++) { const t = i / n, x = 0.5 - t * 0.82, h = 0.155 * Math.pow(Math.sin(Math.min(1, t * 0.93 + 0.035) * PI), 0.72) * (1 - 0.25 * t) + 0.012; for (let j = 0; j <= r; j++) { const a = (j / r) * PI * 2; P.push(x, Math.sin(a) * h, Math.cos(a) * h * 0.42); U.push(j / r, t); } }
   for (let i = 0; i < n; i++) for (let j = 0; j < r; j++) { const a = i * (r + 1) + j, b = a + r + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); L.push(g.toNonIndexed());
@@ -88,19 +90,19 @@ const fishG = () => once('peixe', () => {
   fin([[-0.3, 0.02], [-0.5, 0.14], [-0.46, 0], [-0.5, -0.14], [-0.3, -0.02]]); fin([[0.16, 0.13], [0.02, 0.215], [-0.2, 0.11], [-0.2, 0.07]]); fin([[0.1, -0.13], [0, -0.19], [-0.06, -0.12]]);
   return mergeGeometries(L);
 });
-const heapG = () => once('monte', () => { const g = smooth([V(0, 1), V(0.16, 0.9), V(0.5, 0.5), V(0.86, 0.1), V(1, 0)], 30, 20), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, p.getY(i) + r * 0.05 * Math.sin(a * 5 + r * 9) + 0.02 * Math.sin(a * 13)); } g.computeVertexNormals(); return flipUp(g); });
+const heapG = () => once('monte', () => { const g = smooth([V(0, 1), V(0.16, 0.9), V(0.5, 0.5), V(0.86, 0.1), V(1, 0)], 22, 9), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, p.getY(i) + r * 0.05 * Math.sin(a * 5 + r * 9) + 0.02 * Math.sin(a * 13)); } g.computeVertexNormals(); return flipUp(g); });
 // (torno feito de cima para baixo sai do avesso)
 function flipUp(g) { const i = g.index.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 1]; i[k + 1] = t; } g.computeVertexNormals(); return g; }
 const basketG = () => once('cesto', () => { // fundo, parede bojuda, beirada enrolada e o lado de dentro
-  const g = smooth([V(0.01, 0), V(0.7, 0.01), V(0.82, 0.08), V(0.95, 0.5), V(1.0, 0.92), V(1.05, 1.0), V(1.0, 1.05), V(0.94, 0.98), V(0.88, 0.5), V(0.72, 0.16), V(0.01, 0.12)], 36, 44), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 2, u.getY(i) * 0.8); return g; });
-const poleG = (h) => once('pau' + h, () => { const g = new THREE.CylinderGeometry(0.052, 0.075, h, 12, 12), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y / h + 0.5, k = 1 + 0.07 * Math.sin(y * 9) + 0.05 * Math.sin(y * 21); p.setXYZ(i, p.getX(i) * k + 0.05 * Math.sin(t * PI), y, p.getZ(i) * k + 0.03 * Math.sin(t * PI * 2)); } for (let i = 0; i < u.count; i++) u.setY(i, u.getY(i) * h / 1.4); g.computeVertexNormals(); return g; });
+  const g = smooth([V(0.01, 0), V(0.7, 0.01), V(0.82, 0.08), V(0.95, 0.5), V(1.0, 0.92), V(1.05, 1.0), V(1.0, 1.05), V(0.94, 0.98), V(0.88, 0.5), V(0.72, 0.16), V(0.01, 0.12)], 26, 22), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 2, u.getY(i) * 0.8); return g; });
+const poleG = (h) => once('pau' + h, () => { const g = new THREE.CylinderGeometry(0.052, 0.075, h, 8, 6), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y / h + 0.5, k = 1 + 0.07 * Math.sin(y * 9) + 0.05 * Math.sin(y * 21); p.setXYZ(i, p.getX(i) * k + 0.05 * Math.sin(t * PI), y, p.getZ(i) * k + 0.03 * Math.sin(t * PI * 2)); } for (let i = 0; i < u.count; i++) u.setY(i, u.getY(i) * h / 1.4); g.computeVertexNormals(); return g; });
 const JARS = [ // ânfora de alças sem alça, pote bojudo, jarro de cerveja, garrafa
   [V(0, 0), V(0.09, 0.01), V(0.2, 0.14), V(0.3, 0.36), V(0.3, 0.5), V(0.2, 0.64), V(0.115, 0.7), V(0.11, 0.75), V(0.15, 0.8), V(0.13, 0.8), V(0.09, 0.74), V(0.09, 0.6)],
   [V(0, 0), V(0.13, 0.01), V(0.27, 0.12), V(0.33, 0.3), V(0.28, 0.48), V(0.17, 0.57), V(0.16, 0.61), V(0.21, 0.66), V(0.19, 0.665), V(0.14, 0.61), V(0.13, 0.5)],
   [V(0, 0), V(0.06, 0.01), V(0.15, 0.1), V(0.23, 0.34), V(0.25, 0.56), V(0.18, 0.7), V(0.13, 0.74), V(0.13, 0.79), V(0.16, 0.82), V(0.14, 0.82), V(0.105, 0.77), V(0.1, 0.66)]];
-const jarG = (k) => once('jarro' + k, () => { const g = smooth(JARS[k], 30, 46), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = 1 + 0.008 * Math.sin(y * 95) + 0.012 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) + y * 4); p.setX(i, p.getX(i) * w); p.setZ(i, p.getZ(i) * w); } g.computeVertexNormals(); return g; }); // (as voltas do torno marcadas no barro)
+const jarG = (k, near = true) => once('jarro' + k + near, () => { const g = near ? smooth(JARS[k], 24, 26) : smooth(JARS[k], 14, 13), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = 1 + 0.008 * Math.sin(y * 95) + 0.012 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) + y * 4); p.setX(i, p.getX(i) * w); p.setZ(i, p.getZ(i) * w); } g.computeVertexNormals(); return g; }); // (as voltas do torno marcadas no barro)
 let jarN = 0;
-export function jarFine(B, M, x, y, z, s = 1) { const k = jarN++; B.geo(jarG(k % 3), M.terracotta, x, y, z, { s, ry: k * 1.7 }); }
+export function jarFine(B, M, x, y, z, s = 1, near = true) { const k = jarN++; B.geo(jarG(k % 3, near), M.terracotta, x, y, z, { s, ry: k * 1.7 }); }
 
 // ---- a barraca
 export function stallFine(B, M, x, y, z, type, seed) {
@@ -139,7 +141,7 @@ export function stallFine(B, M, x, y, z, type, seed) {
       B.geo(poleG(3.6), T.pole, x - 0.03, y + 2.42, z - 1.2, { rz: PI / 2, uv: false, sx: 0.5, sz: 0.5 }); for (const dx of [-1.8, 1.75]) B.geo(poleG(2.5), T.pole, x + dx, y + 1.22, z - 1.2, L); break;
     case 'linen':
       for (let i = 0; i < 4; i++) { const r = 0.12, c = T.cloths[[0, 2, 1, 3][i]], px = x - 1.25 + i * 0.29, g = new THREE.CylinderGeometry(r, r, 1.05, 24, 6, true), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const w = 1 + 0.03 * Math.sin(p.getY(k) * 9 + i) + 0.03 * Math.sin(Math.atan2(p.getZ(k), p.getX(k)) * 2 + i); p.setX(k, p.getX(k) * w); p.setZ(k, p.getZ(k) * w); } g.computeVertexNormals(); B.geo(g, c, px, top + r, z + 0.3, { rx: PI / 2, uv: false }); for (const sd of [-1, 1]) { const e = new THREE.CircleGeometry(r * 1.0, 24); B.geo(e, T.rollEnd, px, top + r, z + 0.3 + sd * 0.523, { ry: sd > 0 ? 0 : PI, uv: false }); } }
-      for (let s = 0; s < 3; s++) for (let k = 0; k < 6; k++) { const g = new THREE.BoxGeometry(0.46, 0.05, 0.62, 10, 2, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / 0.23, b = p.getZ(i) / 0.31, e = Math.max(Math.abs(a), Math.abs(b)); p.setY(i, p.getY(i) * (1 - 0.45 * Math.pow(e, 8)) + 0.006 * Math.sin(a * 4 + k * 2) * Math.cos(b * 3 + s)); } g.computeVertexNormals(); B.geo(g, T.cloths[(s * 2 + (k >> 1)) % 5], x + 0.15 + s * 0.52 + rr(-0.012, 0.012), top + 0.025 + k * 0.047, z + 0.3 + rr(-0.015, 0.015), { uv: false, ry: rr(-0.05, 0.05) }); } break;
+      for (let s = 0; s < 3; s++) for (let k = 0; k < 6; k++) { const g = new THREE.BoxGeometry(0.46, 0.05, 0.62, 6, 1, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / 0.23, b = p.getZ(i) / 0.31, e = Math.max(Math.abs(a), Math.abs(b)); p.setY(i, p.getY(i) * (1 - 0.45 * Math.pow(e, 8)) + 0.006 * Math.sin(a * 4 + k * 2) * Math.cos(b * 3 + s)); } g.computeVertexNormals(); B.geo(g, T.cloths[(s * 2 + (k >> 1)) % 5], x + 0.15 + s * 0.52 + rr(-0.012, 0.012), top + 0.025 + k * 0.047, z + 0.3 + rr(-0.015, 0.015), { uv: false, ry: rr(-0.05, 0.05) }); } break;
     case 'spice': for (let i = 0; i < 4; i++) grain(x - 1.12 + i * 0.75, top, z + 0.12, 0.3, 0.2, T.spices[i]); for (let i = 0; i < 5; i++) jarFine(B, M, x - 1.2 + i * 0.6, top, z + 0.72, 0.28); break;
     case 'beer': rows(6, 1, -1.2, (a, b) => jarFine(B, M, a, top, b, 0.6)); for (let i = 0; i < 3; i++) jarFine(B, M, x + 2.4, y, z - 1 + i * 0.8, 1.2); break;
     case 'onion': rows(4, 2, -1.1, (a, b) => { for (let i = 0; i < 6; i++) { const u = (i % 3 - 1) * 0.085, s = rr(0.038, 0.048); put(onionG(), T.onion, a + u, top + 0.045 + (i > 2 ? 0.07 : 0), b - 0.1 + (i > 2 ? 0.03 : 0), s, { rx: PI / 2 + rr(-0.15, 0.15), ry: 0, rz: rr(-0.2, 0.2) });

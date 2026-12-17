@@ -466,7 +466,7 @@ export function buildCity(scene, tex) {
     for (const z of [-10.5, 10.5, -16, 16]) column(B, M, x, TY, z, 0.8, hallH - 1.6, hallH, false);
   }
   torch(-44.5, TY, 2.5); torch(-44.5, TY, -2.5); torch(-63.5, TY, 3.5); torch(-63.5, TY, -3.5);
-  out.lights.push({ pos: new V3(-54, TY + 6, 0), color: 0xffa860, intensity: 180, dist: 30 });
+  out.lights.push({ pos: new V3(-54, TY + 6, 0), color: 0xffa860, intensity: tex.avenue ? 75 : 180, dist: 30 });
 
   // santuário
   const sH = 9;
@@ -480,7 +480,7 @@ export function buildCity(scene, tex) {
   ptahStatue(B, M, -79, TY + 0.8, 0);
   offerings(B, M, -76.5, TY, 0);
   torch(-72, TY, 4.5); torch(-72, TY, -4.5);
-  out.lights.push({ pos: new V3(-75, TY + 4, 0), color: 0xffb070, intensity: 90, dist: 18 });
+  out.lights.push({ pos: new V3(-75, TY + 4, 0), color: 0xffb070, intensity: tex.avenue ? 50 : 90, dist: 18 });
   out.spots.santuario = new V3(-78, TY, 4.5);
 
   // lago sagrado
@@ -1197,7 +1197,7 @@ function stall(B, M, x, y, z, type, seed) {
 }
 
 export function jar(B, M, x, y, z, s = 1) {
-  if (M.goods) return jarFine(B, M, x, y, z, s);
+  if (M.goods) return jarFine(B, M, x, y, z, s, false);
   const pts = [];
   for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(0.05 + Math.sin(t * Math.PI) * 0.28 + (t > 0.85 ? 0.06 : 0), t * 0.8)); }
   B.geo(new THREE.LatheGeometry(pts, 10), M.terracotta, x, y, z, { s, ...(M.door ? {} : { uv: false }) });

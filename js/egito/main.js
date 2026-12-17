@@ -124,6 +124,8 @@ async function main() {
   if (pbr) buildPhotoComposites(tex, pbr);
   setCharTextures(tex);
   await step(0.15, 'Despertando o povo de Mênfis...');
+  // (gráfico alto: cenário e moradores detalhados começam a baixar já, enquanto o resto é montado)
+  const fineCity = quality === 'alto' && pbr ? Promise.all([loadAvenue(), loadHouses(), loadPlants(), loadCity()]) : null, finePeople = quality === 'alto' ? loadPeople(CAST) : null; fineCity?.catch(() => {}); finePeople?.catch(() => {});
   await loadHumanModel('assets/models/humano.glb', tex, (f) => ui.progress(0.15 + f * 0.05));
   await step(0.18, 'Escavando o leito do Nilo...');
   const world = buildTerrain(scene, tex);
@@ -132,7 +134,7 @@ async function main() {
   { const w = world.water, rb = w.onBeforeRender; w.onBeforeRender = function (...a) { const ev = PROFILE[quality].reflEvery; if (FRAME.n % (FRAME.far ? ev + 1 : ev)) return; rb.apply(this, a); }; } // reflexo a cada 2 quadros (3 longe da água; mais espaçado nos gráficos leves): com a ondulação, não se nota
   const horizon = buildHorizon(scene, tex);
   await step(0.35, 'Erguendo o templo de Ptah e as pirâmides de Gizé...');
-  if (quality === 'alto' && pbr) try { const [av, hs, pl, ci] = await Promise.all([loadAvenue(), loadHouses(), loadPlants(), loadCity()]); tex.avenue = av; av.city = ci; dressGround(world.terrain.material, av); av.houses = hs; av.plants = { ...pl, stone: av.stone, earth: av.earth }; } catch (e) { console.warn('Sem o chão detalhado da avenida; segue o comum', e); }
+  if (fineCity) try { const [av, hs, pl, ci] = await fineCity; tex.avenue = av; av.city = ci; dressGround(world.terrain.material, av); av.houses = hs; av.plants = { ...pl, stone: av.stone, earth: av.earth }; } catch (e) { console.warn('Sem o chão detalhado da avenida; segue o comum', e); }
   const city = buildCity(scene, tex);
   const avenueY = tex.avenue ? avenueHeight(tex.avenue, groundHeight) : null;
   if (avenueY) { buildAvenue(scene, tex.avenue, groundHeight); setTerrain(avenueY); buildHouses(scene, tex.avenue.houses, { planks: pbr.weathered_planks, ground: avenueY, addBox }); }
@@ -162,7 +164,7 @@ async function main() {
   });
 
   await step(0.68, 'Chamando o povo de Mênfis...');
-  if (quality === 'alto') try { await loadPeople(CAST); } catch (e) { console.warn('Sem as pessoas detalhadas; seguem as comuns', e); } // (piloto: avenida das esfinges)
+  if (finePeople) try { await finePeople; } catch (e) { console.warn('Sem as pessoas detalhadas; seguem as comuns', e); } // (piloto: avenida das esfinges)
   const actors = new Actors(scene, city);
   actors.camera = camera;
   actors.spawnKeyNPCs();
