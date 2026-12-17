@@ -1,6 +1,7 @@
 // Pós-processamento: cena com antisserrilhado (MSAA), oclusão de ambiente (sombras de contato), bloom, correção de
 // cor, nitidez e vinheta
 import * as THREE from 'three';
+import { skirtNormalMaterial } from './gente.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -158,6 +159,7 @@ export async function createPost(renderer, scene, camera) {
     const { GTAOPass } = await import('three/addons/postprocessing/GTAOPass.js');
     ao = new GTAOPass(scene, aoCam, size.x, size.y);
     ao.output = GTAOPass.OUTPUT.Default;
+    skirtNormalMaterial(ao.normalMaterial); ao.normalMaterial.side = THREE.DoubleSide; // (as roupas que seguem a perna, gente.js)
     ao.blendIntensity = 1.0;
     // raio de 1,5 m: além da sombra de contato (o pé da parede, a quina), escurece um pouco os vãos — portas, arcos,
     // o fundo dos pórticos —, que é o que dá peso às construções

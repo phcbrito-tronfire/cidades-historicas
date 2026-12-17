@@ -67,10 +67,30 @@ export function skirtShader(mat, idx, knee) {
   return mat;
 }
 
+// A penumbra (GTAO, post.js) desenha a cena com um material só, de normais: sem isto o pano ficava lá na pose padrão,
+// longe do pano de verdade (sentado, por cima do colo; andando, atrás da perna), e escurecia a roupa em manchas pretas.
+// Cada malha de pano leva os seus ossos e a altura do joelho nos vértices, e o material da penumbra usa a mesma regra.
+export function skirtAttrs(g, idx, knee) {
+  if (g.attributes.aoSk) return; const n = g.attributes.position.count, a = new Float32Array(n * 2), b = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { a.set([knee, idx.Hips], i * 2); b.set([idx.LeftUpLeg, idx.RightUpLeg, idx.LeftLeg, idx.RightLeg], i * 4); }
+  g.setAttribute('aoSk', new THREE.BufferAttribute(a, 2)); g.setAttribute('aoLeg', new THREE.BufferAttribute(b, 4));
+}
+export function skirtNormalMaterial(mat) {
+  mat.defaultAttributeValues = { ...mat.defaultAttributeValues, aoSk: [0, 0], aoLeg: [0, 0, 0, 0] }; // (quem não é pano: 0 = como sempre)
+  const prev = mat.onBeforeCompile, C = THREE.ShaderChunk;
+  mat.onBeforeCompile = function (s, r) {
+    if (prev) prev.call(this, s, r);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aoSk;\nattribute vec4 aoLeg;\n#define SK_HIPS aoSk.y\n#define SK_LUP aoLeg.x\n#define SK_RUP aoLeg.y\n#define SK_LLEG aoLeg.z\n#define SK_RLEG aoLeg.w\n#define uKnee aoSk.x')
+      .replace('#include <skinnormal_vertex>', `if ( aoSk.x > 0.0 ) {${SKIRT}} else {\n${C.skinnormal_vertex}\n}`)
+      .replace('#include <skinning_vertex>', `if ( aoSk.x > 0.0 ) {\n#define SK_POS\n${SKIRT}} else {\n${C.skinning_vertex}\n}`);
+  };
+  mat.customProgramCacheKey = () => 'normal-saia'; mat.needsUpdate = true; return mat;
+}
+
 // a pessoa inteira numa malha só, com a cor em cada ponto: um desenho em vez de quinze, para quem está longe (e para a sombra)
 const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); // (só faz sombra)
 function farMesh(o, idx, knee) {
-  const m = o.material; m.side = THREE.DoubleSide; m.vertexColors = true; m.metalness = 0; skirtShader(m, idx, knee); m.customProgramCacheKey = () => 'longe'; o.receiveShadow = true; o.castShadow = true; o.visible = false;
+  const m = o.material; m.side = THREE.DoubleSide; m.vertexColors = true; m.metalness = 0; skirtShader(m, idx, knee); skirtAttrs(o.geometry, idx, knee); m.customProgramCacheKey = () => 'longe'; o.receiveShadow = true; o.castShadow = true; o.visible = false;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, knee); o.customDepthMaterial = d;
 }
 const FAR_TINT = new Map();
@@ -87,7 +107,7 @@ export function personDetail(rig, d2, shadowR2) {
   const P = (rig.parts ||= (() => { const near = [], props = []; let far = null; rig.root.traverse((o) => { if (!o.isMesh) return; if (o.name === 'Longe') far = o; else if (o.isSkinnedMesh) near.push({ o, s: o.castShadow, hair: /Cilios|Sobrancelha/.test(o.name) }); else props.push(o); }); return { near, props, far, solid: far && far.material, state: '' }; })());
   if (!P.far) return; const full = d2 < 169, close = d2 < 25, sh = d2 < shadowR2, st = `${+full}${+close}${+sh}${+(d2 < 64)}`; if (st === P.state) return; P.state = st;
   for (const e of P.near) { e.o.visible = full && (!e.hair || d2 < 64); e.o.castShadow = close && e.s; }
-  P.far.visible = !full || (sh && !close); P.far.material = full ? GHOST : P.solid; P.far.castShadow = sh && !close;
+  P.far.visible = !full || (sh && !close); P.far.material = full ? GHOST : P.solid; P.far.layers.set(full ? 2 : 0); // (só sombra: fora da camada 0, a da penumbra, onde ela aparecia em pé, parada, e manchava a roupa de verdade) P.far.castShadow = sh && !close;
   for (const o of P.props) if (o.material && !o.isSprite) o.castShadow = sh;
 }
 
@@ -109,7 +129,7 @@ export async function loadPeople(names) {
       if (o.name === 'Pele') skinMaterial(m);
       if (/^Saia|^Cinto/.test(o.name)) { o.material = m.clone(); }
       if ((/^Saia|^Linho|^Vestido|^Cinto/.test(o.name) && !/Couro|Leopardo/.test(m.name)) || m.name === 'PanoTouca') clothMaterial(o.material, /Pregas/.test(o.name));
-      if (/^Saia/.test(o.name)) { skirtShader(o.material, idx, pos.LeftLeg.y); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, pos.LeftLeg.y); o.customDepthMaterial = d; o.userData.depth = d; }
+      if (/^Saia/.test(o.name)) { skirtShader(o.material, idx, pos.LeftLeg.y); skirtAttrs(o.geometry, idx, pos.LeftLeg.y); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, pos.LeftLeg.y); o.customDepthMaterial = d; o.userData.depth = d; }
     });
     PEOPLE[n] = sc;
   }));

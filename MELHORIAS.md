@@ -68,6 +68,7 @@ Só em Mênfis e só no gráfico alto; leve, mínimo e celular seguem como eram.
 - **Casas e chão:** reboco caído sobre tijolo cru, cal gasta, terra batida com areia.
 - **Gente:** 14 pessoas novas (povo, soldados, sacerdotes, crianças, o faraó e a rainha), com a saia que segue a perna e uma versão
   leve para mais de 13 m.
+  Pele do moreno ao negro (a foto de algumas pessoas era clara demais para o vale do Nilo).
 - **Mercado e casas por dentro:** pães, frutas, peixes, panos, jarros, cestos, esteiras e barracas com forma própria; o
   jumento de carga do modelo da montaria.
 - **Plantas e relevo:** palmeiras, papiros, sicômoros e montanhas.
@@ -80,6 +81,10 @@ OutputPass; colisão da câmera; minimapa, mapa grande e viagem rápida; aviso "
 versão simples das pessoas de longe; vigia de lentidão.
 
 ## Corrigido de passagem
+
+A oclusão de ambiente (penumbra) agora desenha os dois lados de cada superfície e o pano que segue a perna: antes ela
+via a saia parada na pose padrão e manchava de preto a roupa de quem estava sentado (o faraó no trono). Vale para as
+cinco cidades no gráfico alto, sem custo medido.
 
 Esculturas que saíam pretas (os Anúbis do templo de Ptah, o frontão e o leão de Atenas); nomes cortados nas etiquetas; a
 linha de artefatos, que passava por baixo da barra de vida; o explorador de braços abertos e com a tocha acesa atrás do cartão de chegada (Atenas e museu).
