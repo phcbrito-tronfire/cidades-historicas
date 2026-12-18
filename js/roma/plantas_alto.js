@@ -10,20 +10,20 @@ const v3 = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, clamp = (x, a 
 const QUAD = { pinho: [0, 0.5], cipreste: [0.5, 0.5], louro: [0, 0], murta: [0.5, 0] }; // canto de cada desenho no atlas (u, v)
 
 // tubo com a casca em volta (r0 embaixo, r1 em cima)
-function limb(pts, r0, r1, n = 8, m = 8, seed = 0) {
+export function limb(pts, r0, r1, n = 8, m = 8, seed = 0) {
   const c = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(c, n, 1, m), p = g.attributes.position, u = g.attributes.uv, len = c.getLength(), q = v3(0, 0, 0);
   for (let i = 0; i <= n; i++) { const t = i / n, o = c.getPointAt(t), r = r0 + (r1 - r0) * Math.pow(t, 0.8); for (let j = 0; j <= m; j++) { const k = i * (m + 1) + j; q.fromBufferAttribute(p, k).sub(o).multiplyScalar(r * (1 + 0.07 * Math.sin(j * 2.1 + t * 5 + seed))).add(o); p.setXYZ(k, q.x, q.y, q.z); u.setXY(k, (j / m) * Math.max(1, Math.round(r * 5)), (t * len) / 2.4); } }
   g.computeVertexNormals(); return paint(g, 1);
 }
-const paint = (g, r, gr = r, b = r) => { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = r; c[i * 3 + 1] = gr; c[i * 3 + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+export const paint = (g, r, gr = r, b = r) => { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = r; c[i * 3 + 1] = gr; c[i * 3 + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
 const M4 = new THREE.Matrix4(), X = v3(0, 0, 0), Y = v3(0, 0, 0), Z = v3(0, 0, 0);
 // um cartão: pé em o, crescendo na direção up, com a face virada para face; a normal vem do meio da copa (C)
-function card(kind, o, up, face, w, h, C, shade, flat = 1) {
+export function card(kind, o, up, face, w, h, C, shade, flat = 1) { // (kind: um dos quatro desenhos daqui, ou [u, v, largura, altura] noutro atlas)
   const g = new THREE.PlaneGeometry(w, h); g.translate(0, h / 2, 0);
   Y.copy(up).normalize(); X.crossVectors(Y, face).normalize(); Z.crossVectors(X, Y); g.applyMatrix4(M4.makeBasis(X, Y, Z).setPosition(o));
-  const p = g.attributes.position, N = g.attributes.normal, u = g.attributes.uv, c = new Float32Array(12), [u0, v0] = QUAD[kind], n = v3(0, 0, 0);
+  const p = g.attributes.position, N = g.attributes.normal, u = g.attributes.uv, c = new Float32Array(12), [u0, v0, du = 0.5, dv = 0.5] = QUAD[kind] || kind, n = v3(0, 0, 0);
   for (let i = 0; i < 4; i++) {
-    u.setXY(i, u0 + 0.004 + u.getX(i) * 0.492, v0 + 0.004 + u.getY(i) * 0.492);
+    u.setXY(i, u0 + du * (0.008 + u.getX(i) * 0.984), v0 + dv * (0.008 + u.getY(i) * 0.984));
     n.fromBufferAttribute(p, i).sub(C); n.y *= flat; n.normalize(); N.setXYZ(i, n.x, n.y, n.z); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = typeof shade === 'function' ? shade(p.getX(i), p.getY(i), p.getZ(i)) : shade;
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
@@ -54,16 +54,16 @@ function pine(seed, H, rad) {
   return { wood: mergeGeometries(W), leaves: mergeGeometries(F) };
 }
 
-function cypress(seed, H, rad) {
+export function cypress(seed, H, rad, kind = 'cipreste') {
   const R = mulberry32(seed), rr = (a, b) => a + R() * (b - a), F = [], W = [limb([v3(0, -0.4, 0), v3(0.03, 0.6, 0), v3(0, 2.2, 0)], 0.22, 0.12, 4, 6, seed)];
   const prof = (t) => rad * (0.12 + 0.88 * Math.pow(Math.sin(PI * Math.pow(clamp(t * 0.97 + 0.03), 0.62)), 0.8)); // a chama: mais larga no terço de baixo
   { const g = new THREE.SphereGeometry(1, 10, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = clamp(p.getY(i) * 0.5 + 0.5), a = Math.atan2(p.getZ(i), p.getX(i)), k = Math.hypot(p.getX(i), p.getZ(i)) < 1e-3 ? 0 : prof(t) * 0.72; p.setXYZ(i, Math.cos(a) * k, 0.45 + t * (H - 1.1), Math.sin(a) * k); } g.computeVertexNormals(); W.push(paint(g, 0.2, 0.5, 0.14)); }
   const N = 330; for (let i = 0; i < N; i++) {
     const t = Math.pow((i + 0.5) / N, 1.18), a = i * 2.39996 + rr(-0.2, 0.2), r = prof(t) * rr(0.62, 0.86), y = 0.25 + t * (H - 1.1), out = v3(Math.cos(a), 0, Math.sin(a)), s = rr(0.85, 1.25) * (1 - t * 0.35), o = v3(out.x * r, y, out.z * r);
     const up = v3(out.x * rr(0.16, 0.42), 1, out.z * rr(0.16, 0.42)), lump = 0.5 + 0.5 * Math.sin(a * 3 + y * 1.7 + seed) * Math.sin(y * 2.3 - a);
-    F.push(card('cipreste', o, up, v3(out.x + rr(-0.7, 0.7), rr(-0.1, 0.2), out.z + rr(-0.7, 0.7)), s * 0.85, s * 1.25, v3(0, y - 0.15, 0), (x, yy, z) => clamp(0.40 + 0.6 * Math.hypot(x, z) / (prof(t) + 0.05), 0.35, 1) * (0.55 + 0.62 * lump), 0.6));
+    F.push(card(kind, o, up, v3(out.x + rr(-0.7, 0.7), rr(-0.1, 0.2), out.z + rr(-0.7, 0.7)), s * 0.85, s * 1.25, v3(0, y - 0.15, 0), (x, yy, z) => clamp(0.40 + 0.6 * Math.hypot(x, z) / (prof(t) + 0.05), 0.35, 1) * (0.55 + 0.62 * lump), 0.6));
   }
-  for (let i = 0; i < 5; i++) F.push(card('cipreste', v3(0, H - 1.35, 0), v3(rr(-0.08, 0.08), 1, rr(-0.08, 0.08)), v3(Math.cos(i * 1.25), 0, Math.sin(i * 1.25)), 0.55, 1.4, v3(0, H - 1.5, 0), 0.95));
+  for (let i = 0; i < 5; i++) F.push(card(kind, v3(0, H - 1.35, 0), v3(rr(-0.08, 0.08), 1, rr(-0.08, 0.08)), v3(Math.cos(i * 1.25), 0, Math.sin(i * 1.25)), 0.55, 1.4, v3(0, H - 1.5, 0), 0.95));
   return { wood: mergeGeometries(W), leaves: mergeGeometries(F) };
 }
 
@@ -75,14 +75,18 @@ function ball(kind, n, r, sy, s0, seed) {
   const g = mergeGeometries(F); g.deleteAttribute('color'); return g;
 }
 
+// a luz vem da normal da copa, não do avesso do cartão; e um pouco da luz do sol atravessa a folha
+export function leafMaterial(map, o) {
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.72, metalness: 0, envMapIntensity: 0.7, ...o });
+    m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+    m.customProgramCacheKey = () => 'folha-roma'; m.userData.noBack = true; m.userData.noMacro = true; m.userData.noAO = true; return m;
+}
+
 export async function loadPlants() {
   const L = new THREE.TextureLoader(), load = async (f, srgb) => { const t = await L.loadAsync(ver(f)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const [map, d, n] = await Promise.all([load('assets/roma_alto/plantas/folhas.webp', true), load('assets/roma_alto/casca/cor.jpg', true), load('assets/roma_alto/casca/nor.jpg')]);
   for (const t of [d, n]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  // a luz vem da normal da copa, não do avesso do cartão; e um pouco da luz do sol atravessa a folha
-  const leaf = (o) => { const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.72, metalness: 0, envMapIntensity: 0.7, ...o });
-    m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
-    m.customProgramCacheKey = () => 'folha-roma'; m.userData.noBack = true; m.userData.noMacro = true; m.userData.noAO = true; return m; };
+  const leaf = (o) => leafMaterial(map, o);
   const woodM = new THREE.MeshStandardMaterial({ map: d, normalMap: n, vertexColors: true, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(0.8, 0.8) }), potM = leaf({}); woodM.userData.noLod = potM.userData.noLod = true; // (juntar os vértices riscava a casca de branco)
   return {
     woodM, potM, // potM: a dos vasos e moitas, juntada com os prédios (sem cor por vértice)

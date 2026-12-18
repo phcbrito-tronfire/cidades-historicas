@@ -13,7 +13,7 @@ const V = (x, y) => new THREE.Vector2(x, y), PI = Math.PI, G = {}, once = (k, f)
 const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
 
 // lona: listras tecidas, desbotadas, com a trama e as manchas de chuva (u atravessa as listras)
-function canvasCloth(a, b, seed) {
+export function canvasCloth(a, b, seed) {
   const R = mulberry32(seed), c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
   for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? b : a; x.fillRect(i * 102.4, 0, 103, 1024); }
   x.filter = 'blur(14px)'; for (let i = 0; i < 46; i++) { x.globalAlpha = 0.05 + R() * 0.13; x.fillStyle = R() < 0.6 ? '#f6ecd2' : '#5c4628'; x.beginPath(); x.ellipse(R() * 1024, R() * 1024, 30 + R() * 120, 20 + R() * 70, R() * 3, 0, 7); x.fill(); }

@@ -129,7 +129,7 @@ export function buildAcropolis(B, M, out) {
     const X0 = -126, X1 = -100, Y = ACRO.top - 2.2, Wd = 18.2;
     const ic = 3.6, D = 1.56, H = 8.8, r = D / 2;
     S.propylaea = new V3(X1 + 6, Y, 0);
-    B.box(M.marble, X1 - X0 + 2, 0.6, Wd + 2, (X0 + X1) / 2, Y - 0.6, 0); addBox((X0 + X1) / 2, 0, X1 - X0 + 2, Wd + 2, Y - 3, Y); // piso (pisa-se nele, não no morro)
+    B.box(M.marble, X1 - X0 + 2, 0.6, Wd + 2, (X0 + X1) / 2, Y - 0.6, 0); B.box(M.poros, X1 - X0 + 1.4, 8, Wd + 1.4, (X0 + X1) / 2, Y - 8.6, 0); addBox((X0 + X1) / 2, 0, X1 - X0 + 2, Wd + 2, Y - 3, Y); // piso (pisa-se nele, não no morro)
     const facade = (x, facing) => {
       for (const z of [-8.2, -5.3, -2.7, 2.7, 5.3, 8.2]) { // vão central mais largo (passagem dos animais do sacrifício)
         B.geo(doricShaft(H - 0.9, r), M.colMarble, x, Y, z, { uv: { s: 1.2 } });
@@ -159,6 +159,7 @@ export function buildAcropolis(B, M, out) {
     {
       const ax = X0 + 2, az = -Wd / 2 - 9, ay = top(ax, az);
       B.box(M.marble, 16, 0.6, 12, ax, ay - 0.6, az); addBox(ax, az, 16, 12, ay - 3, ay);
+      B.box(M.poros, 15.4, 9, 11.4, ax, ay - 9.6, az); // bastião de calcário: a ala fica na encosta, sem vão embaixo
       for (let i = 0; i < 3; i++) { const x = ax - 5.5, z = az - 3.5 + i * 3.5; B.geo(doricShaft(5.1, 0.5), M.colMarble, x, ay, z, { uv: { s: 1 } }); B.geo(doricCapital(0.5), M.colMarble, x, ay + 5.1, z); addCircle(x, z, 0.5, ay - 1, ay + 6); }
       B.box(M.marbleWall, 10, 6.2, 0.9, ax + 1.5, ay, az - 5.6); B.box(M.marbleWall, 10, 6.2, 0.9, ax + 1.5, ay, az + 5.6); B.box(M.marbleWall, 0.9, 6.2, 12, ax + 6.6, ay, az);
       B.box(M.marbleWall, 0.9, 6.2, 4.5, ax - 3.4, ay, az - 3.6); B.box(M.marbleWall, 0.9, 6.2, 4.5, ax - 3.4, ay, az + 3.6);
@@ -166,13 +167,14 @@ export function buildAcropolis(B, M, out) {
       B.box(M.marble, 16, 1.1, 12.6, ax, ay + 6.2, az);
       for (const s of [-1, 1]) B.geo(roofHalf(16.5, 6.6, 1.8, 0.3), M.roofTiles, ax, ay + 7.3 + 1.8, az, { ry: s > 0 ? 0 : Math.PI, uv: { s: 1.6 } });
       // pinturas nas paredes (o nome vem daí): quadros em painéis de madeira
-      for (let i = 0; i < 4; i++) B.box(M.awning[i % 3], 1.6, 1.2, 0.05, ax - 1 + i * 2.2, ay + 2.2, az - 5.1);
+      for (let i = 0; i < 4; i++) { if (M.painting) M.painting(B, i * 2 + 1, 1.8, 1.02, ax - 1 + i * 2.2, ay + 2.2, az - 5.1); else B.box(M.awning[i % 3], 1.6, 1.2, 0.05, ax - 1 + i * 2.2, ay + 2.2, az - 5.1); }
       S.pinakotheke = new V3(ax + 1.5, ay, az);
     }
     // ala sul (inacabada): só as paredes, com andaimes de madeira
     {
       const ax = X0 + 3, az = Wd / 2 + 6, ay = top(ax, az);
       B.box(M.marble, 10, 0.6, 7, ax, ay - 0.6, az); addBox(ax, az, 10, 7, ay - 3, ay);
+      B.box(M.poros, 9.4, 9, 6.4, ax, ay - 9.6, az);
       B.box(M.marbleWall, 6, 3.6, 0.9, ax + 1.5, ay, az + 3);
       for (let i = 0; i < 3; i++) { const x = ax - 3.5, z = az - 2 + i * 2.5; B.geo(doricShaft(i === 2 ? 2.4 : 5.1, 0.5), M.colMarble, x, ay, z, { uv: { s: 1 } }); addCircle(x, z, 0.5, ay - 1, ay + 5); }
       scaffold(B, M, ax + 1.5, ay, az + 4.4, 7, 6);
@@ -282,11 +284,17 @@ export function buildAcropolis(B, M, out) {
   out.exclusions.push([-35, 165, 50, 160]);
 }
 
+// (gráfico alto) bacia de bronze batido, com fundo redondo, beira virada e as brasas apagadas dentro
+const BOWLS = {};
+export const bowlGeo = (r) => BOWLS[r] ??= new THREE.LatheGeometry([[0, 0], [0.35, 0.02], [0.66, 0.1], [0.88, 0.26], [0.97, 0.46], [1.0, 0.6], [1.08, 0.63], [1.1, 0.67], [1.06, 0.7], [0.97, 0.69], [0.9, 0.5], [0.7, 0.24], [0.35, 0.1], [0, 0.08]].map(([a, b]) => new THREE.Vector2(a * r, b * r)), 36);
+export const coalGeo = (r) => BOWLS['c' + r] ??= (() => { const g = new THREE.SphereGeometry(r, 18, 5, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(1, 0.28, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (0.7 + 0.6 * Math.abs(Math.sin(p.getX(i) * 61 + p.getZ(i) * 47)))); g.computeVertexNormals(); return g; })();
 // braseiro de bronze sobre tripé (aceso à noite)
 export function brazier(B, M, out, x, y, z) {
   for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; B.box(M.bronze, 0.06, 1.1, 0.06, x + Math.cos(a) * 0.25, y, z + Math.sin(a) * 0.25, { rz: Math.cos(a) * 0.15, rx: -Math.sin(a) * 0.15 }); }
-  const bowl = new THREE.CylinderGeometry(0.42, 0.22, 0.25, 14, 1, true);
-  B.geo(bowl, M.bronze, x, y + 1.15, z, { uv: false });
+  if (M.fine) { B.geo(bowlGeo(0.42), M.bronze, x, y + 1.03, z, { uv: false }); B.geo(coalGeo(0.36), M.darkWood, x, y + 1.2, z, { uv: false }); } else {
+    const bowl = new THREE.CylinderGeometry(0.42, 0.22, 0.25, 14, 1, true);
+    B.geo(bowl, M.bronze, x, y + 1.15, z, { uv: false });
+  }
   out.torches.push(new V3(x, y + 1.35, z));
 }
 // andaime de madeira encostado numa parede

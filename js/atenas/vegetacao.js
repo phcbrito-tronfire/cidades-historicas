@@ -9,6 +9,7 @@ import { distToStreets } from './ruas.js';
 import { addCircle } from '../comum/collision.js';
 import { sculptureUnit, instancedFromUnit } from '../comum/sculptures.js';
 import { fbm, rand, rr } from '../comum/util.js';
+import { plantGreek } from './plantas_alto.js';
 
 function leafTexture(base, light) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
@@ -49,7 +50,7 @@ const SPECIES = {
 };
 
 export async function buildVegetation(scene, tex, city) {
-  const ex = city.exclusions;
+  const ex = city.exclusions, fine = tex.fine?.plants; // (fine: as plantas do gráfico alto)
   const isEx = (x, z) => distToWall(x, z) < 7 || distToStreets(x, z) < 6 || ex.some((e) => x > e[0] && x < e[1] && z > e[2] && z < e[3]) || (city.houses || []).some(([hx, hz, r]) => (hx - x) ** 2 + (hz - z) ** 2 < (r + 2) ** 2);
   // encosta da Acrópole (entre o pé da rocha e a muralha de cima): mato e arbustos verdes, sem árvores grandes
   const acroSlope = (x, z) => { const r = Math.hypot(x / 124, z / 57); return r > 1.06 && r < 1.65 && slope(x, z) < 0.9 && distToStreets(x, z) > 5 && !ex.some((e) => e[0] !== -135 && x > e[0] && x < e[1] && z > e[2] && z < e[3]); }; // (fora do teatro, do Odeon e dos caminhos)
@@ -92,7 +93,8 @@ export async function buildVegetation(scene, tex, city) {
   // modelos do Sketchfab, se houver; senão as árvores procedurais
   // em quadras de 160 m: cada quadra é desenhada só quando está na tela
   const cells = (list, size = 160) => { const m = new Map(); for (const p of list) { const key = Math.floor(p.x / size) + ',' + Math.floor(p.z / size); if (!m.has(key)) m.set(key, []); m.get(key).push(p); } return [...m.values()]; };
-  for (let [k, all] of Object.entries(lists)) {
+  if (fine) plantGreek(fine, lists, scene);
+  else for (let [k, all] of Object.entries(lists)) {
     if (!all.length) continue;
     // modelo real nas árvores de destaque (as mais perto do centro da cidade); o resto do olival, a versão leve
     const unit = await sculptureUnit(k);
@@ -134,12 +136,13 @@ export async function buildVegetation(scene, tex, city) {
     else if (grass.length < 6000 && (!city || rand() < 0.15)) grass.push({ x, y, z, beach: c > -60 });
   }
   const dummy = new THREE.Object3D(), col = new THREE.Color();
-  const B = new THREE.InstancedMesh(bushG, new THREE.MeshStandardMaterial({ map: bushTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 }), bushes.length);
+  const B = new THREE.InstancedMesh(fine ? fine.shrub : bushG, fine ? fine.leafM : new THREE.MeshStandardMaterial({ map: bushTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 }), bushes.length);
   bushes.forEach((p, i) => { const s = rr(0.6, 1.4); dummy.position.set(p.x, p.y - 0.05, p.z); dummy.rotation.set(0, rand() * 6, 0); dummy.scale.set(s, s * rr(0.7, 1.1), s); dummy.updateMatrix(); B.setMatrixAt(i, dummy.matrix); B.setColorAt(i, col.setHSL(0.18 + rand() * 0.09, 0.28 + rand() * 0.2, 0.55 + rand() * 0.22)); });
-  const G = new THREE.InstancedMesh(grassG, new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.95 }), grass.length);
+  const G = new THREE.InstancedMesh(fine ? fine.tuft : grassG, fine ? fine.grassM : new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.95 }), grass.length);
   grass.forEach((p, i) => { const s = rr(0.6, 1.3); dummy.position.set(p.x, p.y - 0.05, p.z); dummy.rotation.set(0, rand() * 3, 0); dummy.scale.set(s, s * rr(0.7, 1.2), s); dummy.updateMatrix(); G.setMatrixAt(i, dummy.matrix); G.setColorAt(i, p.beach ? col.setHSL(0.14, 0.3, 0.7) : col.setHSL(0.11 + rand() * 0.04, 0.4, 0.75 + rand() * 0.15)); });
+  if (fine) for (const m of [B, G]) { for (let i = 0; i < m.count; i++) { m.getColorAt(i, col); const k = 0.75 + col.getHSL({}).l * 0.35; m.setColorAt(i, col.setRGB(k * (0.96 + 0.16 * ((i * 7) % 5) / 5), k, k * 0.92)); } } // (a cor já está no desenho da planta: aqui só uma variação)
   for (const m of [B, G]) { m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); }
   B.castShadow = true;
-  B.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: bushTex, alphaTest: 0.45 });
+  B.customDepthMaterial = fine ? fine.depth : new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: bushTex, alphaTest: 0.45 });
   return lists;
 }

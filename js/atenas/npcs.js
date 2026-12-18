@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 import { makeAnimal, animateAnimal, makeBird } from '../comum/animals.js';
 import { makeHumanoid, animateHumanoid, rigDetail } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
+import { creature } from '../comum/fauna.js';
+import { saddlebags } from '../egito/mercado_alto.js';
 import { NPCS, VILLAGER_LINES, SOLDIER_LINES, WORKER_LINES, SAILOR_LINES, CHILD_LINES, PRIEST_LINES } from './dialogues.js';
 import { groundAt, moveWithCollision, terrainAt, waterAt, dryAt } from '../comum/collision.js';
 import { terrainHeight, coastPoint, AGORA, BEMA, THEATER } from './terrain.js';
@@ -32,7 +35,7 @@ export class Actors {
   }
 
   addHuman(look, x, z, ry = 0, y) {
-    const rig = makeHumanoid({ skin: pick(SKINS_GR), ...look });
+    const rig = makeHumanoid(cast({ skin: pick(SKINS_GR), ...look }));
     // o piso é procurado a partir da superfície da água (cais e plataformas sobre o rio ou o mar ficam ao alcance)
     const pos = new V3(x, y ?? groundAt(x, z, Math.max(terrainAt(x, z), waterAt(x, z)) + 1.6), z);
     rig.root.position.copy(pos);
@@ -163,6 +166,19 @@ export class Actors {
     { const p = S.potter; for (let i = 0; i < 3; i++) { const h = this.addHuman(this.looks('worker'), p.x + 6 + i * 8, p.z + rr(-2, 2), rand() * 6); this.agents.push({ ...h, kind: 'worker', static: true, ry: rand() * 6, lines: ['Cuidado, o vaso ainda está mole!', 'Este barro veio do cabo Colias. É o melhor da Ática.'], mode: 'work' }); } }
   }
 
+  // gráfico alto: o jumento do modelo (o mesmo da montaria de Mênfis), com os cestos de carga, no lugar do burro de formas simples
+  realDonkey(a) {
+    creature('jumento', 1.75, { still: true }).then((c) => {
+      if (!c) return; // (sem o modelo, fica o simples)
+      const clip = (re) => c.clips.find((k) => re.test(k.name));
+      const walk = c.mixer.clipAction(clip(/walk/i) || c.clips[0]), idle = c.mixer.clipAction(clip(/idle/i) || c.clips[0]);
+      for (const w of [walk, idle]) { w.play(); w.time = Math.random() * 2; } walk.setEffectiveWeight(0);
+      for (const k of [...a.g.children]) a.g.remove(k);
+      saddlebags(c.holder, this.city.M.goods); c.holder.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+      a.g.add(c.holder); a.real = { mixer: c.mixer, walk, idle, k: 0 };
+    });
+  }
+
   spawnAnimals() {
     const C = this.city, S = C.spots;
     const add = (kind, x, z, opts = {}) => {
@@ -172,6 +188,7 @@ export class Actors {
       if (opts.scale) a.g.scale.setScalar(opts.scale);
       a.seed = rand() * 10;
       this.scene.add(a.g);
+      if (kind === 'donkey' && C.M.goods) this.realDonkey(a);
       const o = { a, pos: a.g.position, home: new V3(x, y, z), radius: opts.radius ?? 6, speed: a.speed * (opts.speedMul || 1), wait: rr(0, 5), static: opts.static };
       this.animals.push(o);
       return o;
@@ -215,7 +232,7 @@ export class Actors {
     rig._acc = (rig._acc || 0) + dt;
     const p = rig.root.position;
     const d2 = (p.x - this.pp.x) ** 2 + (p.z - this.pp.z) ** 2;
-    castsShadow(rig.root, d2 < (this.shadowR ?? 40) ** 2); rigDetail(rig, d2); // (sombra só de quem está perto; cílios só bem de perto)
+    if (!rig.person) castsShadow(rig.root, d2 < (this.shadowR ?? 40) ** 2); rigDetail(rig, d2, (this.shadowR ?? 40) ** 2); // (sombra só de quem está perto; cílios só bem de perto)
     let every = 0;
     if (this.camera) {
       this._s.center.set(p.x, p.y + 0.95, p.z); this._s.radius = 1.6;
@@ -321,7 +338,9 @@ export class Actors {
           }
         }
       }
-      animateAnimal(o.a, dt, moving, t);
+      const R = o.a.real;
+      if (R) { R.k += ((moving ? 1 : 0) - R.k) * Math.min(1, dt * 5); R.walk.setEffectiveWeight(R.k); R.idle.setEffectiveWeight(1 - R.k); R.walk.timeScale = o.speed / 1.1; R.mixer.update(dt); }
+      else animateAnimal(o.a, dt, moving, t);
     }
     for (const f of this.flocks) {
       f.ph += dt * f.w;

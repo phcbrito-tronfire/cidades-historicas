@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { addCircle, blocked, groundAt, terrainAt, waterAt } from '../comum/collision.js';
 import { STREETS } from './ruas.js';
+import { bowlGeo, coalGeo } from './acropole.js';
 import { AGORA, THEATER, BEMA, coastPoint } from './terrain.js';
 
 const V3 = THREE.Vector3;
@@ -16,7 +17,8 @@ export function addTorches(B, M, out) {
     if (seen.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < 64)) return; // nada de dois postes colados
     seen.push([x, z]);
     B.geo(new THREE.CylinderGeometry(0.07, 0.09, tall, 6), M.darkWood || M.wood, x, y + tall / 2, z);
-    B.geo(new THREE.CylinderGeometry(0.24, 0.12, 0.2, 10, 1, true), M.bronze, x, y + tall + 0.05, z, { uv: false });
+    if (M.fine) { B.geo(bowlGeo(0.24), M.bronze, x, y + tall - 0.02, z, { uv: false }); B.geo(coalGeo(0.2), M.darkWood, x, y + tall + 0.08, z, { uv: false }); }
+    else B.geo(new THREE.CylinderGeometry(0.24, 0.12, 0.2, 10, 1, true), M.bronze, x, y + tall + 0.05, z, { uv: false });
     addCircle(x, z, 0.16, y - 1, y + tall);
     out.torches.push(new V3(x, y + tall + 0.15, z));
   };

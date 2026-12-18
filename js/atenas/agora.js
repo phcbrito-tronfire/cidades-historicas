@@ -9,6 +9,7 @@ import { rr, rand, pick } from '../comum/util.js';
 
 const V3 = THREE.Vector3;
 import { PANATHENAIC } from './ruas.js';
+import { stallAthens } from './mercado_alto.js';
 export { PANATHENAIC };
 
 export function buildAgora(B, M, out) {
@@ -52,7 +53,7 @@ export function buildAgora(B, M, out) {
   stoa('Stoa Pintada (Poikile)', A.x + 30, A.z - 92, 0, 17, 1.0, 2.9, 12.5);
   stoa('Stoa Sul', A.x + 2, A.z + 93, Math.PI, 20, 0.8, 3.2, 14);
   // painéis da Stoa Pintada: a batalha de Maratona, de Polignoto e Mícon (aqui, painéis coloridos na parede)
-  for (let i = 0; i < 7; i++) B.box(M.awning[i % 3], 4.2, 2.6, 0.06, A.x + 30 - 18 + i * 6, Y + 1.8, A.z - 92 - 12.5 + 0.8);
+  for (let i = 0; i < 7; i++) { if (M.painting) M.painting(B, i, 4.6, 2.6, A.x + 30 - 18 + i * 6, Y + 1.8, A.z - 92 - 12.5 / 2 + 0.7 + 0.035); else B.box(M.awning[i % 3], 4.2, 2.6, 0.06, A.x + 30 - 18 + i * 6, Y + 1.8, A.z - 92 - 12.5 + 0.8); }
   S.stoaPoikile = new V3(A.x + 30, Y, A.z - 92 + 3);
   S.stoaZeus = new V3(A.x - 92 + 3, Y, A.z - 30);
 
@@ -140,7 +141,7 @@ export function buildAgora(B, M, out) {
   let n = 0;
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
     const x = A.x + 30 + i * 16 + rr(-2, 2), z = A.z - 40 + j * 22 + rr(-2, 2), y = ty(x, z);
-    stall(B, M, x, y, z, rand() * 0.4 - 0.2, n);
+    stall(B, M, x, y, z, rand() * 0.4 - 0.2, n, types[n % types.length]);
     out.stalls.push({ type: types[n % types.length], x, y: y + 0.85, z: z - 0.6 });
     if (types[n % types.length] === 'vinho' || types[n % types.length] === 'azeite' || types[n % types.length] === 'ceramica') out.sculptures.push({ model: rand() < 0.5 ? 'anforas' : 'anfora_negra', x: x + 1.2, y, z: z + 0.8, ry: rand() * 6, length: rand() < 0.5 ? 0.8 : 0.6, optional: true });
     n++;
@@ -222,10 +223,11 @@ export function smallHouse(B, M, x, y, z, w, d, ry) {
   const [rx, rz] = P(0, 0);
   B.box(M.tiles, w + 1, 0.25, d + 1, rx, y + 3.4, rz, { ry, rx: 0.12 });
 }
-function stall(B, M, x, y, z, ry, n) {
+function stall(B, M, x, y, z, ry, n, type) {
+  addBox(x, z - 0.6, 3.0, 1.0, y, y + 0.85);
+  if (M.goods) { stallAthens(B, M, x, y, z, ry, type, n); return; } // gráfico alto: a barraca com a mercadoria de verdade
   const c = Math.cos(ry), s = Math.sin(ry);
   for (const [lx, lz] of [[-1.6, -1.2], [1.6, -1.2], [-1.6, 1.2], [1.6, 1.2]]) B.box(M.wood, 0.1, 2.3, 0.1, x + lx * c + lz * s, y, z - lx * s + lz * c);
   B.box(M.awning[n % 3], 3.8, 0.05, 3.0, x, y + 2.3, z, { ry, rx: 0.1 });
   B.box(M.wood, 3.0, 0.85, 1.0, x, y, z - 0.6 * c, { ry });
-  addBox(x, z - 0.6, 3.0, 1.0, y, y + 0.85);
 }

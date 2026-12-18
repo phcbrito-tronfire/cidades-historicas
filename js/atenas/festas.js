@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { makeCrowd } from '../comum/plateia.js';
 import { makeHumanoid, animateHumanoid } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { creature } from '../comum/fauna.js';
 import { THEATER, BEMA, AGORA, groundHeight } from './terrain.js';
 import { rr, rand, pick, angleLerp } from '../comum/util.js';
@@ -40,7 +41,7 @@ export class Festivals {
       this.pnyx = inst(pts); }
     // ---- o coro: quinze coreutas de máscara branca, dançando em roda na orquestra
     this.chorus = [];
-    for (let i = 0; i < 15; i++) { const r = makeHumanoid({ outfit: 'chiton', cloth: 0xf2ecdc, border: 0x8e2c22, beard: null }); r.root.visible = false; scene.add(r.root);
+    for (let i = 0; i < 15; i++) { const r = makeHumanoid(cast({ outfit: 'chiton', cloth: 0xf2ecdc, border: 0x8e2c22, beard: null })); r.root.visible = false; scene.add(r.root);
       const mask = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.6 })); mask.scale.set(1, 1.3, 0.7); mask.position.set(0, 1.62, 0.08); r.root.add(mask);
       this.chorus.push({ r, i }); }
     // ---- a procissão das Panateneias: o caminho do Dípilon à Acrópole
@@ -51,7 +52,7 @@ export class Festivals {
     const look = (i) => i < 10 ? { outfit: 'peplos', cloth: pick([0xf2ecdc, 0xe8d8b0, 0xd8b45a]), border: 0x8e2c22, hair: 'up', extras: ['basket'] } // as canéforas, com os cestos
       : i < 14 ? { outfit: 'chiton', cloth: 0xd8c8a0, border: null, extras: ['lyre'] } // músicos
       : { outfit: pick(['himation', 'chiton']), cloth: pick([0xf4efe2, 0xe4dccb, 0xb0402c]), border: null, beard: 'full', extras: ['staff'] }; // cidadãos com ramos
-    for (let i = 0; i < 30; i++) { const r = makeHumanoid(look(i)); r.root.visible = false; scene.add(r.root); this.parade.push({ r, off: i * 2.4 + (i >= 14 ? 6 : 0), cow: false }); }
+    for (let i = 0; i < 30; i++) { const r = makeHumanoid(cast(look(i))); r.root.visible = false; scene.add(r.root); this.parade.push({ r, off: i * 2.4 + (i >= 14 ? 6 : 0), cow: false }); }
     for (let i = 0; i < 2; i++) creature('touro', 2.4, { still: true }).then((c) => { if (!c) return;
       c.o.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.setRGB(2.2, 2.1, 1.9); } }); // as vacas brancas do sacrifício
       const w = c.clips.find((cl) => /walk/i.test(cl.name)) || c.clips[0]; const act = c.mixer.clipAction(w); act.play();

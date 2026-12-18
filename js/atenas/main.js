@@ -25,7 +25,7 @@ import { pressTerrain, buildTerrain, buildHorizon, terrainHeight, coastC, WATER_
 import { buildCity } from './buildings.js';
 import { buildVegetation } from './vegetacao.js';
 import { placeSculptures, registerSculptures } from '../comum/sculptures.js';
-import { loadHumanModel } from '../comum/mixamo.js';
+import { loadHumanModel, setEye } from '../comum/mixamo.js';
 import { Actors } from './npcs.js';
 import { Player } from '../comum/player.js';
 import { Quests, OBJECTIVES } from './quests.js';
@@ -42,6 +42,9 @@ import { nextFrame, pick, rr, rand, ver } from '../comum/util.js';
 import { groundAt, waterAt, addBox } from '../comum/collision.js';
 import { collideModel } from '../comum/pisomodelo.js';
 import { HEPH } from './terrain.js';
+import { loadAthens, dressGround } from './cidade_alta.js';
+import { loadPeople } from '../comum/gente.js';
+import { CAST } from './elenco.js';
 
 // modelos do Sketchfab (CC BY / CC0, créditos no menu): o que não existir simplesmente não aparece (ou vira peça feita aqui)
 const DIR = 'assets/models/gregos/';
@@ -117,14 +120,19 @@ async function main() {
 
   const step = async (f, t) => { ui.progress(f, t); await nextFrame(); await nextFrame(); };
 
+  // gráfico alto: as pessoas e as superfícies detalhadas vêm em paralelo com o resto
+  const fineCity = quality === 'alto' ? loadAthens() : null, finePeople = quality === 'alto' ? loadPeople(CAST, { wool: true, wrapped: true }) : null; fineCity?.catch(() => {}); finePeople?.catch(() => {});
   await step(0.03, 'Trazendo mármore do Pentélico e areia do Falero...');
   const pbr = await loadPBR('assets/textures', (f) => ui.progress(0.03 + f * 0.12));
   const tex = getTextures(); tex.pbr = pbr;
+  // gráfico alto: as superfícies de Atenas no padrão de Mênfis e de Roma (cidade_alta.js)
+  if (fineCity) try { tex.fine = await fineCity; } catch (e) { console.warn('Sem as superfícies do gráfico alto; seguem as comuns', e); }
   const avail = await probeModels();
   await step(0.15, 'Chamando os atenienses para a ágora...');
   await loadHumanModel(null, tex, (f) => ui.progress(0.15 + f * 0.07));
   await step(0.22, 'Erguendo a Acrópole sobre a rocha...');
   const world = buildTerrain(scene, tex);
+  if (tex.fine) dressGround(world.mat, tex.fine);
   // mar Egeu: transparente no raso (vê-se a areia do fundo, as pedras, o naufrágio e quem nada)
   const water = makeWater({
     width: 7000, height: 7000, x: -150, z: 180, y: WATER_Y, normals: tex.waterNormals, waterColor: 0x0a74a8, shallowColor: 0x48d8cc, tint: 0.32, tintDepth: 16, reflect: 0.45, bright: 0.55,
@@ -149,10 +157,12 @@ async function main() {
   const sea = await buildSea(scene, tex, { onSting: () => { health.damage(12); ui.toast('Ai! Uma água-viva — queima como fogo. Cuidado com elas.'); } });
 
   await step(0.68, 'Reunindo o povo de Atenas...');
+  if (finePeople) try { await finePeople; } catch (e) { console.warn('Sem as pessoas detalhadas; seguem as comuns', e); }
   const actors = new Actors(scene, city);
   actors.camera = camera;
   actors.spawnKeyNPCs(); actors.spawnAmbient(); actors.spawnAnimals();
-  const items = new Items(scene, tex.glow);
+  setEye(camera); // (tripulações, coro e procissão: de longe, cada pessoa numa malha só)
+  const items = new Items(scene, tex.glow); items.goods = city.M.goods;
   spawnItems(items, city);
 
   await step(0.82, 'Preparando o explorador...');
@@ -175,9 +185,10 @@ async function main() {
   mount.onHoof = (o) => { audio.hoof(o); if (o.wet) fx.ripple(new THREE.Vector3(o.at.x, o.wl + 0.02, o.at.z), 1.2); };
 
   await step(0.9, 'Acendendo as lamparinas de azeite...');
+  if (tex.fine) { PRESETS.tarde.hemiGround = 0xa89a88; PRESETS.manha.hemiGround = 0x7c7168; PRESETS.tarde.hemiSky = 0xe2e1de; }
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: city.lights });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.38, leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
-  setupAmbiente(sky, PRESETS, { env: { manha: 4.4 }, tint: { manha: [0.77, 1.02, 1.24] } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
+  setupAmbiente(sky, PRESETS, { env: { manha: 4.4 }, tint: { manha: [0.77, 1.02, 1.24], ...(tex.fine && { tarde: [1.18, 1.01, 0.82] }) } }); // (o mármore na sombra ficava azul) ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   const quests = new Quests(scene, city, tex.glow, ui, audio);
   const amp = setupAmpulheta({ cidade: 'atenas', quests, player, final: 'pericles' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   setupWardrobe({ player, city: 'atenas', quests, objectives: OBJECTIVES, toast: (m, k, ms) => ui.toast(m, k, ms) }); // roupas do explorador (V)

@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { rr } from '../comum/util.js';
 import { getTextures } from './textures.js';
+import { itemFine } from '../egito/mercado_alto.js';
+
+const FINE = { figos: 'figo', pao: 'pao', peixe: 'peixe' }; // no gráfico alto, as mesmas formas das barracas
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
 const bronze = std(0xb07a3a, { metalness: 0.9, roughness: 0.35 });
@@ -70,7 +73,7 @@ export class Items {
     this.sparkMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffe9a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   }
   spawn(type, x, y, z, ry = 0) {
-    const mesh = build(type);
+    const mesh = build(type), fine = this.goods && FINE[type] && itemFine(FINE[type], this.goods); if (fine) { mesh.clear(); mesh.add(...fine); }
     mesh.position.set(x, y, z); mesh.rotation.y = ry;
     if (type === 'lanca') { mesh.rotation.z = Math.PI / 2 - 0.05; mesh.position.y += 0.03; }
     const spark = new THREE.Sprite(this.sparkMat); spark.scale.setScalar(0.5); spark.position.y = 0.35; spark.layers.set(1);

@@ -13,6 +13,7 @@ import { buildHarbor } from './porto.js';
 import { buildIslands } from './ilhas.js';
 import { addTorches } from './luzes.js';
 import { terrainHeight } from './terrain.js';
+import { dressAthens } from './cidade_alta.js';
 
 export function createMaterials(tex) {
   const P = tex.pbr, T = getTextures();
@@ -80,6 +81,7 @@ export function createMaterials(tex) {
 
 export function buildCity(scene, tex, available = new Set()) {
   const M = createMaterials(tex);
+  if (tex.fine) dressAthens(M, tex.fine);
   const B = new Batcher();
   B.yxz = true; // peças giradas e inclinadas: inclinação no eixo da própria peça
   B.ground = terrainHeight; // bases apoiadas no chão descem até o terreno nos cantos (nada flutuando em declive)

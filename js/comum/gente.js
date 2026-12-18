@@ -134,6 +134,13 @@ function joinParts(sc) {
 }
 
 // o coque atravessava o véu na nuca: o cabelo de trás, que o véu já esconde, sai (a linha do cabelo na testa fica)
+// as pontas da faixa da túnica também ficam debaixo do manto
+function dropSash(sc) { for (const k of ['SaiaPonta0', 'SaiaPonta1']) sc.getObjectByName(k)?.removeFromParent(); }
+// manto por cima da túnica (Atenas): a saia da túnica, do quadril para baixo, fica toda debaixo do manto e furava o pano nas dobras
+function trimUnderWrap(sc, hip) {
+  sc.traverse((o) => { if (!o.isSkinnedMesh || !/^Saia/.test(o.name) || /Toga|Palla/.test(o.material.name) || !o.geometry.index) return;
+    const p = o.geometry.attributes.position, ix = o.geometry.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (Math.max(p.getY(ix[i]), p.getY(ix[i + 1]), p.getY(ix[i + 2])) > hip) keep.push(ix[i], ix[i + 1], ix[i + 2]); o.geometry.setIndex(keep); });
+}
 function trimUnderVeil(sc) {
   const hair = sc.getObjectByName('Peruca'); let veil = false; sc.traverse((o) => { if (o.isSkinnedMesh && o.material.name === 'Palla') veil = true; });
   if (!veil || !hair?.geometry.index) return; const g = hair.geometry, p = g.attributes.position, ix = g.index.array, keep = []; g.computeBoundingBox();
@@ -149,12 +156,13 @@ function woolFar(g) {
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
 }
 
-export async function loadPeople(names, { wool = false } = {}) {
+export async function loadPeople(names, { wool = false, wrapped = false } = {}) {
   const L = new GLTFLoader();
   await Promise.all(names.filter((n) => !PEOPLE[n]).map(async (n) => {
-    const g = await L.loadAsync(ver(DIR + n + '.glb')), sc = g.scene; let sk = null; joinParts(sc); trimUnderVeil(sc);
+    const g = await L.loadAsync(ver(DIR + n + '.glb')), sc = g.scene; let sk = null; const wrap = wrapped && !!sc.getObjectByName('SaiaToga'); if (wrap) dropSash(sc); joinParts(sc); trimUnderVeil(sc);
     sc.traverse((o) => { if (o.isSkinnedMesh) sk = o.skeleton; });
     const idx = {}, pos = {}; sk.bones.forEach((b, i) => { const k = b.name.replace(/^mixamorig\d*:?/, ''); idx[k] = i; pos[k] = new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()); });
+    if (wrap) trimUnderWrap(sc, pos.LeftUpLeg.y * 0.97);
     sc.traverse((o) => {
       if (!o.isSkinnedMesh) return; const m = o.material; if (o.name === 'Longe') { if (wool) woolFar(o.geometry); farMesh(o, idx, pos.LeftLeg.y); return; } o.castShadow = !/Cilios|Sobrancelha|Olhos/.test(o.name); o.receiveShadow = true;
       if (m.map) m.map.anisotropy = 8;

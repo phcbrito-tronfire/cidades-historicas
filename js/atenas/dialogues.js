@@ -7,7 +7,7 @@
 export const NPCS = [
   {
     id: 'herodoto', name: 'Heródoto', title: 'Viajante e historiador de Halicarnasso', objective: 'herodoto',
-    look: { outfit: 'himation', base: 'brian', cloth: 0xb89a6a, border: 0x5a3a1e, beard: 'full', hair: 'short', extras: ['staff', 'petasos'] },
+    look: { person: 'cidadao2', wrap: 0xb89a6a, outfit: 'himation', base: 'brian', cloth: 0xb89a6a, border: 0x5a3a1e, beard: 'full', hair: 'short', lean: [0.05, 0, 0.27], extras: ['staff', 'petasos'] },
     greet: 'Salve, estrangeiro! Somos dois, então: eu também não nasci aqui. Sou Heródoto, de Halicarnasso, na Cária. Você está na ágora de Atenas, no arcontado de Pitodoro — pelo seu calendário, 432 anos antes do nascimento do seu Cristo.',
     topics: [
       { q: 'Onde exatamente eu estou?', a: [
@@ -32,7 +32,7 @@ export const NPCS = [
   },
   {
     id: 'socrates', name: 'Sócrates', title: 'Filho de Sofronisco, do demo de Alopeke', objective: 'socrates',
-    look: { outfit: 'himation', base: 'bryce', cloth: 0x9a8e78, border: 0x6a5a40, beard: 'full', hair: 'bald', barefoot: true },
+    look: { person: 'socrates', outfit: 'himation', base: 'bryce', cloth: 0x9a8e78, border: 0x6a5a40, beard: 'full', hair: 'bald', barefoot: true },
     greet: 'Ah, um rosto novo! Sente-se aqui na oficina do Simão. Sou Sócrates. Meu pai era escultor de pedra e minha mãe, parteira. Eu? Faço o trabalho dela, só que com as ideias: ajudo os outros a darem à luz o que já trazem dentro de si.',
     topics: [
       { q: 'Você é um sábio?', a: [
@@ -55,7 +55,7 @@ export const NPCS = [
   },
   {
     id: 'mirrina', name: 'Mírrina', title: 'Vende figos e azeitonas na ágora', objective: 'mirrina',
-    look: { outfit: 'peplos', cloth: 0xc87a3a, border: 0x5a2a14, hair: 'up' },
+    look: { person: 'ateniense', outfit: 'peplos', cloth: 0xc87a3a, border: 0x5a2a14, hair: 'up' },
     greet: 'Figos da Ática, os mais doces da Grécia! Azeitonas, queijo de cabra... Chegue, estrangeiro! Sou Mírrina. Prove um figo, vai — se gostar, leva uma dúzia por um óbolo.',
     topics: [
       { q: 'Como funciona o dinheiro aqui?', a: [
@@ -72,7 +72,7 @@ export const NPCS = [
   },
   {
     id: 'mnesicles', name: 'Mnésicles', title: 'Arquiteto dos Propileus', objective: 'mnesicles',
-    look: { outfit: 'chiton', cloth: 0xd8cfb8, border: 0x3a4f86, beard: 'short', hair: 'short', extras: ['scroll'] },
+    look: { person: 'cidadao2', wrap: 0xd8cfb8, outfit: 'chiton', cloth: 0xd8cfb8, border: 0x3a4f86, beard: 'short', hair: 'short', extras: ['scroll'] },
     greet: 'Cuidado com os blocos! Sou Mnésicles, o arquiteto desta entrada: os Propileus, a "porta da frente" da Acrópole. Começamos há cinco anos, e a cada mês o tesouro aperta mais...',
     topics: [
       { q: 'O que são os Propileus?', a: [
@@ -89,7 +89,7 @@ export const NPCS = [
   },
   {
     id: 'fidias', name: 'Fídias', title: 'Escultor, supervisor das obras de Péricles', objective: 'fidias',
-    look: { outfit: 'himation', base: 'brian', cloth: 0xe8e0cc, border: 0x8e2c22, beard: 'full', hair: 'short' },
+    look: { person: 'fidias', outfit: 'himation', base: 'brian', cloth: 0xe8e0cc, border: 0x8e2c22, beard: 'full', hair: 'short' },
     greet: 'Entre devagar, deixe os olhos se acostumarem à penumbra... Eis a Atena Partenos, a Virgem. Sou Fídias. Fiz esta, a de bronze lá fora, e desenhei os mármores do templo inteiro.',
     topics: [
       { q: 'Do que a estátua é feita?', a: [
@@ -109,7 +109,7 @@ export const NPCS = [
   },
   {
     id: 'ictino', name: 'Ictino', title: 'Arquiteto do Parthenon', objective: 'ictino',
-    look: { outfit: 'chiton', cloth: 0x6a7f9a, border: 0xe8e0cc, beard: 'short', hair: 'short', extras: ['staff'] },
+    look: { person: 'cidadao', wrap: 0x6a7f9a, outfit: 'chiton', cloth: 0x6a7f9a, border: 0xe8e0cc, beard: 'short', hair: 'short', lean: [0.05, 0, 0.27], extras: ['staff'] },
     greet: 'Gosta do que vê? Eu e Calícrates desenhamos este templo, e em nove anos ele ficou de pé. Sou Ictino. Agora me diga: ele parece reto para você?',
     topics: [
       { q: 'O templo não é reto?', a: [
@@ -126,7 +126,7 @@ export const NPCS = [
   },
   {
     id: 'lisimaque', name: 'Lisímaque', title: 'Sacerdotisa de Atena Pólias', objective: 'lisimaque',
-    look: { outfit: 'peplos', cloth: 0xf2ecdc, border: 0xb8862c, hair: 'veil', extras: ['diadem'] },
+    look: { person: 'sacerdotisa', outfit: 'peplos', cloth: 0xf2ecdc, border: 0xb8862c, hair: 'veil', extras: ['diadem'] },
     greet: 'Paz, estrangeiro. Sou Lisímaque, sacerdotisa de Atena Pólias, a protetora da cidade. Você está diante do lugar mais antigo e sagrado de Atenas: a oliveira da deusa.',
     topics: [
       { q: 'Por que essa oliveira é sagrada?', a: [
@@ -143,7 +143,7 @@ export const NPCS = [
   },
   {
     id: 'sofocles', name: 'Sófocles', title: 'Poeta trágico, ex-estratego', objective: 'sofocles',
-    look: { outfit: 'himation', base: 'brian', cloth: 0x7a2e2a, border: 0xd9b45a, beard: 'full', hair: 'short', extras: ['scroll'] },
+    look: { person: 'anciao', wrap: 0x8a3a30, outfit: 'himation', base: 'brian', cloth: 0x7a2e2a, border: 0xd9b45a, beard: 'full', hair: 'short', extras: ['scroll'] },
     greet: 'Silêncio, por favor, o coro está ensaiando! ...Ah, um visitante. Sou Sófocles. Já ganhei mais concursos de tragédia do que consigo contar — e até fui estratego, ao lado de Péricles, na guerra contra Samos.',
     topics: [
       { q: 'O que é uma tragédia?', a: [
@@ -160,7 +160,7 @@ export const NPCS = [
   },
   {
     id: 'aspasia', name: 'Aspásia', title: 'De Mileto', objective: 'aspasia',
-    look: { outfit: 'peplos', base: 'elizabeth', cloth: 0x3a5f8a, border: 0xe0c070, hair: 'up', extras: ['diadem'] },
+    look: { person: 'aspasia', outfit: 'peplos', base: 'elizabeth', cloth: 0x3a5f8a, border: 0xe0c070, hair: 'up', extras: ['diadem'] },
     greet: 'Seja bem-vindo à nossa casa. Sou Aspásia, de Mileto. Péricles não está; ele passa os dias na ágora e na Pnyx. Mas aqui também se conversa — e às vezes melhor.',
     topics: [
       { q: 'Quem é você?', a: [
@@ -177,7 +177,7 @@ export const NPCS = [
   },
   {
     id: 'calias', name: 'Cálias', title: 'Oleiro do Cerâmico', objective: 'calias',
-    look: { outfit: 'exomis', cloth: 0x8a6a48, border: null, beard: 'short', hair: 'short', skin: 0xa87652 },
+    look: { person: 'operario', outfit: 'exomis', cloth: 0x8a6a48, border: null, beard: 'short', hair: 'short', skin: 0xa87652 },
     greet: 'Mãos sujas de barro, desculpe! Sou Cálias, oleiro, filho de oleiro, neto de oleiro. Aqui no Cerâmico se fazem os vasos mais bonitos do mundo — pergunte a qualquer etrusco que os compra a peso de ouro.',
     topics: [
       { q: 'Como se fazem os vasos pretos e vermelhos?', a: [
@@ -193,7 +193,7 @@ export const NPCS = [
   },
   {
     id: 'demon', name: 'Dêmon', title: 'Hoplita, de guarda no Dípilon', objective: 'demon',
-    look: { outfit: 'hoplite', cloth: 0x9a2a1e, beard: 'short', hair: 'short', extras: ['spear', 'aspis', 'helmet'] },
+    look: { person: 'hoplita', lean: [0.04, 0, 0.24], outfit: 'hoplite', cloth: 0x9a2a1e, beard: 'short', hair: 'short', extras: ['spear', 'aspis', 'helmet'] },
     greet: 'Alto lá! ...Ah, um viajante. Pode passar. Sou Dêmon, do demo de Acarnas, hoplita. Esta é a porta do Dípilon, a maior de Atenas: por aqui sai a estrada para a Academia e entra a procissão das Panateneias.',
     topics: [
       { q: 'O que é um hoplita?', a: [
@@ -210,7 +210,7 @@ export const NPCS = [
   },
   {
     id: 'formiao', name: 'Formião', title: 'Estratego e almirante', objective: 'formiao',
-    look: { outfit: 'chiton', cloth: 0x2c4f8c, border: 0xe8e0cc, beard: 'full', hair: 'short', extras: ['helmet_up'] },
+    look: { person: 'pericles', wrap: 0x2c4f8c, outfit: 'chiton', cloth: 0x2c4f8c, border: 0xe8e0cc, beard: 'full', hair: 'short', extras: ['helmet_up'] },
     greet: 'Gosta de navios? Então gostou da Páralos: a trirreme sagrada do Estado, a mais rápida da frota. Sou Formião, estratego deste ano. Logo devo levar homens para Potideia.',
     topics: [
       { q: 'Como é uma trirreme?', a: [
@@ -227,7 +227,7 @@ export const NPCS = [
   },
   {
     id: 'glauco', name: 'Glauco', title: 'Pescador do Falero', objective: 'glauco',
-    look: { outfit: 'exomis', cloth: 0xa89a7a, border: null, beard: 'full', hair: 'short', extras: ['pilos'], skin: 0x9a6a48 },
+    look: { person: 'fidias', outfit: 'exomis', cloth: 0xa89a7a, border: null, beard: 'full', hair: 'short', extras: ['pilos'], skin: 0x9a6a48 },
     greet: 'Opa! Cuidado com a rede. Sou Glauco, pescador. Meu pai pescava aqui, no Falero, antes de existirem o Pireu e as muralhas. Esta praia era o porto de Atenas, sabia?',
     topics: [
       { q: 'Como vocês pescam?', a: [
@@ -244,7 +244,7 @@ export const NPCS = [
   },
   {
     id: 'euripides', name: 'Eurípides', title: 'Poeta trágico, na sua gruta de Salamina', objective: 'euripides',
-    look: { outfit: 'himation', cloth: 0x6a5a48, border: 0x2a2018, beard: 'full', hair: 'short', hairColor: 0x8a8a82 },
+    look: { person: 'anciao', wrap: 0x7a6a56, outfit: 'himation', cloth: 0x6a5a48, border: 0x2a2018, beard: 'full', hair: 'short', hairColor: 0x8a8a82 },
     greet: 'Shhh... o mar fala baixo aqui, e eu escuto. Sou Eurípides, filho de Mnesarco. Venho a esta gruta para escrever longe da ágora e dos que me criticam no teatro. Sente-se nesta pedra, se não tiver pressa.',
     topics: [
       { q: 'Por que escrever numa gruta?', a: [
@@ -261,7 +261,7 @@ export const NPCS = [
   },
   {
     id: 'aminias', name: 'Amínias de Palene', title: 'Veterano de Salamina', objective: 'aminias',
-    look: { outfit: 'himation', cloth: 0xd8cfb8, border: 0x8e2c22, beard: 'full', hair: 'short', hairColor: 0xd8d8d0, extras: ['pilos'] },
+    look: { person: 'anciao', wrap: 0xd8cfb8, outfit: 'himation', cloth: 0xd8cfb8, border: 0x8e2c22, beard: 'full', hair: 'short', hairColor: 0xd8d8d0, extras: ['pilos'] },
     greet: 'Um visitante em Psitália? Ninguém vem a esta pedra. Eu venho todo ano, no aniversário da batalha, trazer vinho a Pã. Sou Amínias, do demo de Palene. Já fui trierarca — comandante de trirreme.',
     topics: [
       { q: 'O que aconteceu aqui?', a: [
@@ -278,7 +278,7 @@ export const NPCS = [
   },
   {
     id: 'pericles', name: 'Péricles', title: 'Estratego de Atenas, filho de Xantipo', objective: 'pericles',
-    look: { outfit: 'himation', base: 'brian', cloth: 0xf0ead8, border: 0x7a2e2a, beard: 'full', hair: 'short', extras: ['helmet_up'] },
+    look: { person: 'pericles', outfit: 'himation', base: 'brian', cloth: 0xf0ead8, border: 0x7a2e2a, beard: 'full', hair: 'short', extras: ['helmet_up'] },
     greet: 'Então você é o estrangeiro de quem a ágora inteira fala: o que pergunta a todos e quer entender tudo. Sou Péricles. Em breve falarei ao povo daqui da tribuna. Pergunte enquanto o povo não chega.',
     locked: 'Péricles está concentrado no discurso que fará à assembleia. Volte quando conhecer melhor a cidade.',
     topics: [
