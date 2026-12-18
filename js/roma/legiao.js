@@ -4,6 +4,8 @@
 // as fileiras se apertam, a da frente e as das pontas fecham os escudos para fora e as de dentro os erguem por cima.
 import * as THREE from 'three';
 import { makeHumanoid, animateHumanoid } from '../comum/mixamo.js';
+import { scutumBody } from '../comum/gente_objetos.js';
+import { cast } from './elenco.js';
 import { COL } from './coliseu.js';
 import { terrainHeight } from './terrain.js';
 import { pick, rr } from '../comum/util.js';
@@ -21,7 +23,7 @@ export class Legion {
       const look = { outfit: 'chiton', cloth: 0xa82a20, border: null, skin: pick(skins), beard: Math.random() < 0.4 ? 'short' : null, extras: ['lorica', 'galea', 'scutum', 'gladius'], shieldColor: 0xa8261e };
       if (role === 'signifer') look.extras = ['lorica', 'galea'];
       if (role === 'centurio') { look.extras = ['lorica', 'galea', 'rudis']; look.crest = 0xe8e0d0; }
-      const r = makeHumanoid(look); scene.add(r.root);
+      const r = makeHumanoid(cast(look)); scene.add(r.root);
       if (role === 'signifer') { // o estandarte: haste com discos (phalerae), a mão aberta no alto e a franja
         const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 0.9, roughness: 0.3 });
         g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x5a3a20 }))).position.y = 0.9;
@@ -32,7 +34,7 @@ export class Legion {
       }
       let ts = null;
       if (role === 'miles') { // o escudo da tartaruga (fica escondido na marcha): frente, lado de fora ou por cima
-        ts = new THREE.Mesh(sGeo, sMat); ts.visible = false; ts.castShadow = true;
+        ts = r.person ? scutumBody(0xa8261e) : new THREE.Mesh(sGeo, sMat); ts.visible = false; ts.castShadow = true;
         if (row === 0) ts.position.set(0, 0.95, 0.45);
         else if (Math.abs(col) > 2) { const sd = col > 0 ? -1 : 1; ts.position.set(sd * 0.42, 0.95, 0); ts.rotation.y = sd * Math.PI / 2; }
         else { ts.position.set(0, 1.95, 0); ts.rotation.x = -Math.PI / 2; }

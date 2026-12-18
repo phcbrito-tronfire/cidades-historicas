@@ -167,6 +167,12 @@ setWater(waterLevelAt);
 // Roma é verde: colinas de grama e jardins (o Palatino, os horti), pinheiros e ciprestes; na cidade, ruas e praças
 // calçadas de pedra (basalto nas vias, travertino em volta do Coliseu e do Fórum) e terra batida só nos becos
 // Canais: [areia/barro da margem, terra batida, grama, calçamento]
+// o que é calçado por si (praças, rampa e alto do Capitólio, Fórum Boário), sem contar as ruas entre os prédios
+export function paved(x, z) {
+  const colPlaza = 1 - ss(1.25, 1.55, Math.hypot(x / (COL.A + 30), z / (COL.B + 30))), forum = Math.max(0, 1 - Math.max(Math.abs(x - FORUM.x) - FORUM.hw, Math.abs(z - FORUM.z) - FORUM.hd, 0) / 14);
+  const fbq = x > FB.x0 - 40 && x < FB.x1 && z > FB.z0 - 4 && z < FB.z1 + 4 && tiberDist(x, z).d > FB.quay - 1 ? 1 : 0;
+  return Math.max(fbq, colPlaza, forum, 1 - ss(0.82, 0.96, Math.hypot((x - CAPITOL.x) / CAPITOL.rx, (z - CAPITOL.z) / CAPITOL.rz)), 1 - ss(3.5, 5.5, clivus(x, z).d));
+}
 function surface(x, z, h, slope) {
   const d = -coastC(x, z);
   const n = fbm(x * 0.02 + 11, z * 0.02, 3), n2 = fbm(x * 0.09, z * 0.09, 2), n3 = fbm(x * 0.35 + 5, z * 0.35, 2);

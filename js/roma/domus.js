@@ -52,14 +52,14 @@ export function buildDomus(B, M, out) {
   for (const s of [-1, 1]) { B.box(M.tiles, 2 * gx + 6, 0.2, 3.2, X, Y + 3.7, s < 0 ? gz0 - 1.3 : gz1 + 1.3); B.box(M.tiles, 3.2, 0.2, gz1 - gz0, X + s * (gx + 1.3), Y + 3.7, (gz0 + gz1) / 2); }
   B.box(M.earth, 2 * gx - 0.6, 0.15, gz1 - gz0 - 0.6, X, Y - 0.02, (gz0 + gz1) / 2);
   const bush = new THREE.IcosahedronGeometry(0.5, 0);
-  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; B.geo(bush, M.plant, X + Math.cos(a) * 6.5, Y + 0.35, (gz0 + gz1) / 2 + Math.sin(a) * 4.2); }
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; B.geo(M.plants?.shrub || bush, M.plant, X + Math.cos(a) * 6.5, Y + (M.plants ? 0 : 0.35), (gz0 + gz1) / 2 + Math.sin(a) * 4.2, M.plants ? { s: 2.3, ry: i } : {}); }
   { const fz = (gz0 + gz1) / 2; B.geo(new THREE.CylinderGeometry(1.8, 1.9, 0.5, 20), M.marble, X, Y + 0.25, fz); B.geo(new THREE.CylinderGeometry(1.6, 1.6, 0.05, 20), M.water, X, Y + 0.48, fz); B.geo(new THREE.CylinderGeometry(0.15, 0.25, 1.4, 10), M.marble, X, Y + 0.7, fz); addCircle(X, fz, 1.9, Y - 1, Y + 0.5); }
   // ---- triclínio: a sala de jantar no fundo, com os três leitos em U e a mesinha
   wall(x0, zP, x1, zP, [[X, 3.2]], M.plasterRed);
   for (const [cx, cz, w, d] of [[X - 3.2, zP - 4, 1.2, 5], [X + 3.2, zP - 4, 1.2, 5], [X, zP - 6.6, 5.6, 1.2]]) { B.box(M.marbleWall, w, 0.75, d, cx, Y, cz); B.box(M.plasterRed, w - 0.1, 0.12, d - 0.1, cx, Y + 0.75, cz); addBox(cx, cz, w, d, Y - 1, Y + 0.85); }
   B.geo(new THREE.CylinderGeometry(0.6, 0.6, 0.06, 16), M.marble, X, Y + 0.7, zP - 4); B.geo(new THREE.CylinderGeometry(0.06, 0.08, 0.7, 8), M.bronze, X, Y + 0.35, zP - 4);
   // ---- afrescos: rodapé escuro e friso dourado nas paredes do átrio
-  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const z = zA0 - 2.5 - k * 5, x = (s < 0 ? ax0 : ax1) - s * 0.27; B.box(M.dark, 0.04, 0.9, 4.6, x, Y, z); B.box(M.gold, 0.04, 0.06, 4.2, x, Y + 2.9, z); }
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const z = zA0 - 2.5 - k * 5, x = (s < 0 ? ax0 : ax1) - s * 0.27; B.box(M.black || M.dark, 0.04, 0.9, 4.6, x, Y, z); B.box(M.gold, 0.04, 0.06, 4.2, x, Y + 2.9, z); }
   // ---- telhados por cima de tudo (menos o jardim e a abertura do átrio)
   for (const [cx, cz, w, d] of [[X, (z1 + zA0) / 2, W, 6], [X, (zA1 + zT) / 2, W, 6], [X, (zP + z0) / 2, W, 8]]) for (const s of [-1, 1]) B.geo(roofHalf(w + 0.6, d / 2 + 0.4, 1.4), M.tiles, cx, Y + H + 1.4, cz, { ry: s > 0 ? 0 : Math.PI });
   for (const s of [-1, 1]) B.geo(roofHalf(16.2, 4.5, 1.2), M.tiles, s < 0 ? (x0 + ax0) / 2 : (ax1 + x1) / 2, Y + H + 1.2, (zA0 + zA1) / 2, { ry: s < 0 ? Math.PI / 2 : -Math.PI / 2 });

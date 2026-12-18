@@ -11,6 +11,7 @@
 // vitórias, a rudis — a espada de madeira que dava a liberdade.
 import * as THREE from 'three';
 import { makeHumanoid, animateHumanoid, playOnce, hasClip } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { groundAt } from '../comum/collision.js';
 import { COL } from './coliseu.js';
 import { HIT_AT, makeWeapon } from '../comum/luta.js';
@@ -172,7 +173,7 @@ export class Arena {
     artifacts.prizes = () => { const g = prizesGot(); return Object.keys(PRIZES).filter((id) => g[id]).map((id) => PRIZES[id]); }; // (a coleção, K, mostra os prêmios)
     this.mode = null; this.foes = []; this.diff = 1; this.round = 0;
     // o guarda: legionário de serviço na entrada oeste, de lança e escudo
-    this.guard = makeHumanoid({ outfit: 'chiton', cloth: 0xb0402c, border: 0xd8b45a, beard: 'short', extras: ['lorica', 'galea', 'spear', 'scutum'], shieldColor: 0xa8261e });
+    this.guard = makeHumanoid(cast({ outfit: 'chiton', cloth: 0xb0402c, border: 0xd8b45a, beard: 'short', extras: ['lorica', 'galea', 'spear', 'scutum'], shieldColor: 0xa8261e }));
     const gy = groundAt(GUARD.x, GUARD.z, Y + 4);
     this.guard.root.position.set(GUARD.x, gy, GUARD.z); this.guard.root.rotation.y = -Math.PI / 2; this.guard.root.visible = false; scene.add(this.guard.root);
     this.guardPos = this.guard.root.position;

@@ -16,8 +16,10 @@ import { buildPortus } from './portus.js';
 import { buildTrajan } from './trajano.js';
 import { buildTiberina } from './tiberina.js';
 import { buildDomus } from './domus.js';
+import { dressRome, streetMask } from './cidade_alta.js';
+import { plantTrees } from './plantas_alto.js';
 import { buildDistricts } from './insulae.js';
-import { terrainHeight, tiberDist, TIBER_HALF, coastC, FORUM, CIRCUS, PALATINE, CAPITOL, NAUMACHIA, DOMUS } from './terrain.js';
+import { terrainHeight, paved, tiberDist, TIBER_HALF, coastC, FORUM, CIRCUS, PALATINE, CAPITOL, NAUMACHIA, DOMUS } from './terrain.js';
 
 export function createMaterials(tex) {
   const P = tex.pbr, T = getTextures();
@@ -48,6 +50,7 @@ export function createMaterials(tex) {
   M.dark = std({ color: 0x1e140c, roughness: 1 });
   M.tiles = std({ ...pbrSet(P.clay_roof_tiles_02, 1), color: 0xffd0b0 }); M.tiles.userData.uv = { s: 2.2 }; // telhas de barro, bem vermelhas
   M.plaster = std({ ...pbrSet(P.cal_branca, 1), color: 0xf6e6c8, roughness: 0.92 }); M.plaster.userData.uv = { s: 3 };
+  M.curia = M.plaster; // (no gráfico alto, o estuque que imita mármore: cidade_alta.js)
   M.plasterOchre = std({ ...pbrSet(P.barro_ocre, 1), color: 0xffd8a0 }); M.plasterOchre.userData.uv = { s: 3 };
   M.plasterRed = std({ ...pbrSet(P.cal_branca, 1), color: 0xd88468, roughness: 0.92 }); M.plasterRed.userData.uv = { s: 3 };
   M.road = std({ ...pbrSet(P.seaworn_stone_tiles, 1), color: 0xcfc4b0, polygonOffset: true, polygonOffsetFactor: -2 }); M.road.userData.uv = { s: 3 }; // basalto das vias
@@ -61,8 +64,22 @@ export function createMaterials(tex) {
   return M;
 }
 
+// a via numa fita contínua, que acompanha o terreno e faz a curva sem degrau entre uma placa e outra (gráfico alto)
+function ribbon(B, M, pts, w, closed) {
+  const P = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 3)); for (let k = 0; k < n; k++) P.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); } P.push(pts.at(-1));
+  const N = P.length - 1, across = 6, dir = P.map((p, i) => { const a = P[i ? i - 1 : closed ? N - 1 : 0], b = P[i < N ? i + 1 : closed ? 1 : N], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; });
+  for (let s = 0; s < N; s += 12) {
+    const e = Math.min(N, s + 12), [cx, cz] = P[(s + e) >> 1], cy = terrainHeight(cx, cz), pos = [], idx = [], row = across + 3;
+    for (let i = s; i <= e; i++) for (let j = -1; j <= across + 1; j++) { const t = Math.min(across, Math.max(0, j)) / across - 0.5, x = P[i][0] + dir[i][0] * t * w, z = P[i][1] + dir[i][1] * t * w, skirt = j < 0 || j > across; pos.push(x - cx, terrainHeight(x, z) + (skirt ? -0.4 : 0.07 + 0.05 * (1 - 4 * t * t)) - cy, z - cz); } // (um pouco mais alta no meio: a água da chuva corre para os lados)
+    for (let i = 0; i < e - s; i++) for (let j = 0; j < row - 1; j++) { const a = i * row + j, b = a + row; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals();
+    B.geo(g, M.road, cx, cy, cz);
+  }
+}
+
 function buildStreets(B, M) {
-  const strip = (pts, w) => {
+  const strip = (pts, w, closed) => {
+    if (M.plants) return ribbon(B, M, pts, w, closed);
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4);
       for (let k = 0; k < n; k++) {
@@ -73,7 +90,7 @@ function buildStreets(B, M) {
   };
   strip([[-COL.A - 6, -4], [-110, -10], [FORUM.x + FORUM.hw, FORUM.z]], 8);
   const ring = []; for (let i = 0; i <= 48; i++) { const t = (i / 48) * Math.PI * 2; ring.push([(COL.A + 12) * Math.cos(t), (COL.B + 12) * Math.sin(t)]); }
-  strip(ring, 9);
+  strip(ring, 9, true);
 }
 
 // árvores: pinheiros-mansos (a copa em guarda-chuva, típica de Roma) e ciprestes, nas colinas, jardins, margens do
@@ -113,14 +130,18 @@ function buildTrees(scene, M, ex = [], quality = 'leve') {
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
   };
-  const inst = (geo, mat, list, f) => {
+  const inst = (geo, mat, list, f, extra) => {
     // (em quadras de 200 m: o que está fora da vista não é desenhado e o que está longe troca pela versão simples — lod.js)
     const cells = new Map(), d = new THREE.Object3D(); for (const p of list) { const k = Math.floor(p[0] / 200) + ',' + Math.floor(p[2] / 200); (cells.get(k) || cells.set(k, []).get(k)).push(p); }
     for (const part of cells.values()) {
       const im = new THREE.InstancedMesh(geo, mat, part.length); part.forEach((p, i) => { f(d, p); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
-      im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); if (list.length > 300) im.userData.many = true; scene.add(im);
+      im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); if (list.length > 300) im.userData.many = true; extra?.(im); scene.add(im);
     }
   };
+  if (M.plants) { // gráfico alto: pinheiros e ciprestes de ramos (plantas_alto.js)
+    plantTrees(M.plants, pines, cyps, inst); for (const [x, y, z] of [...pines, ...cyps]) addCircle(x, z, 0.4, y - 1, y + 6);
+    return pines.length + cyps.length;
+  }
   const trunk = new THREE.CylinderGeometry(0.22, 0.32, 9, 7); trunk.translate(0, 4.5, 0); trunk.rotateZ(0.06);
   // pinheiro-manso: a copa em guarda-chuva, larga e chata, feita de vários tufos
   const crown = mergeGeometries([tuft(3.6, 1.25, 3.6, 0.5, 9.8, 0, 1), tuft(2.3, 1.0, 2.2, 2.5, 9.3, 1.3, 2), tuft(2.4, 1.0, 2.2, -1.7, 9.3, -1.4, 3), tuft(2.1, 0.9, 2.2, -0.4, 9.4, 2.4, 5)]);
@@ -137,6 +158,7 @@ function buildTrees(scene, M, ex = [], quality = 'leve') {
 
 export function buildCity(scene, tex) {
   const M = createMaterials(tex);
+  if (tex.fine) dressRome(M, tex.fine); // gráfico alto: travertino, mármore, tijolo e basalto novos (cidade_alta.js)
   const B = new Batcher();
   B.yxz = true;
   B.ground = terrainHeight; // bases apoiadas no chão descem até o terreno nos cantos (sem nada flutuando em declive)
@@ -157,6 +179,7 @@ export function buildCity(scene, tex) {
   out.spots.start = new THREE.Vector3(-COL.A - 16, terrainHeight(-COL.A - 16, -6), -6);
   B.build(scene);
   for (const o of out.extra || []) scene.add(o);
+  if (tex.fine) streetMask(tex.fine, paved); // ruas calçadas só entre os prédios
   out.trees = buildTrees(scene, M, out.exclusions, tex.quality);
   out.floors = floors;
   return out;

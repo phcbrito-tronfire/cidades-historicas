@@ -342,8 +342,15 @@ function meshAt(geo, mat, x, y, z, rot) {
 
 // gente de verdade (comum/gente.js, só no gráfico alto): devolve a mesma estrutura do makeHumanoid, com as mesmas animações
 const PERSON_H = (model) => { let h = 1.7; model.traverse((n) => { if (n.name === 'Pele' && n.isSkinnedMesh) { n.geometry.boundingBox || n.geometry.computeBoundingBox(); h = n.geometry.boundingBox.max.y; } }); return h; };
+// a gálea do legionário, na medida da cabeça de cada um
+function galeaOn(model, place) {
+  const p = model.getObjectByName('Pele').geometry.attributes.position; let top = 0, x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
+  for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - top + 0.1) < 0.02) { x0 = Math.min(x0, p.getX(i)); x1 = Math.max(x1, p.getX(i)); z0 = Math.min(z0, p.getZ(i)); z1 = Math.max(z1, p.getZ(i)); }
+  gearOn('galea', { depth: 0.13, gap: 0.012, tilt: 0.06, dz: -0.01, metal: 0.6 }, () => ({ rx: (x1 - x0) / 2, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, top }), (bone, g, v, r) => place(bone, g, [v.x, v.y, v.z], r));
+}
 function makePerson(o) {
-  const root = new THREE.Group(), model = personModel(o.person, o.tint, o.linenTint), bones = {}; root.add(model); model.updateMatrixWorld(true);
+  const root = new THREE.Group(), model = personModel(o.person, o.tint, o.linenTint, o.wrapTint), bones = {}; root.userData.rig = true; root.add(model); model.updateMatrixWorld(true);
+  root.updateMatrixWorld = function (force) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force); }; // (escondido = fora da conta, como nos outros bonecos)
   model.traverse((n) => { if (n.isBone) bones[n.name.replace(/^mixamorig\d*:?/, '')] = n; });
   const hand = (side, dx, rz) => { const g = new THREE.Group(), b = bones[side + 'Hand']; if (!b) return g;
     g.position.setFromMatrixPosition(b.matrixWorld).add(new THREE.Vector3(dx, -0.01, 0.02)); g.rotation.z = rz; g.updateMatrixWorld(); g.applyMatrix4(b.matrixWorld.clone().invert()); b.add(g); return g; };
@@ -354,7 +361,8 @@ function makePerson(o) {
   const place = (bone, obj, pos, rot = [0, 0, 0]) => { const b = bones[bone]; if (!b) return; obj.position.set(...pos); obj.rotation.set(...rot); obj.updateMatrix(); obj.matrix.premultiply(b.matrixWorld.clone().invert()).decompose(obj.position, obj.quaternion, obj.scale); obj.traverse((c) => { if (c.isMesh) c.castShadow = true; }); b.add(obj); };
   // (o meio da cabeça: o cesto vai equilibrado sobre ela, não sobre a testa)
   let mid = 0; { const p = (wig || model.getObjectByName('Pele')).geometry.attributes.position; let a = 9, b = -9; for (let i = 0; i < p.count; i++) if (p.getY(i) > top - 0.09) { a = Math.min(a, p.getZ(i)); b = Math.max(b, p.getZ(i)); } mid = (a + b) / 2; }
-  giveProps(o.extras, { handR, handL, place, top, mid });
+  if (o.extras?.includes('galea')) galeaOn(model, place);
+  giveProps(o.extras, { handR, handL, place, top, mid, look: o });
   root.scale.setScalar(o.scale || (o.height ? o.height / PERSON_H(model) : 1));
   model.traverse((n) => { if (n.isSkinnedMesh) { n.frustumCulled = true; n.boundingSphere = BODY_SPHERE; } });
   root.traverse((n) => { n.layers.set(2); n.layers.enable(0); }); // (na camada 0 também: entram na sombra de contato, senão a do chão de trás aparecia por cima da roupa)
@@ -1148,8 +1156,11 @@ export function playOnce(r, name, duration) {
   (r.w ||= {}); if (!(name in r.w)) r.w[name] = 0;
 }
 
+let EYE = null; // (o olho de quem vê: a cidade o entrega uma vez, e cada pessoa escolhe sozinha a malha de perto ou a de longe)
+export function setEye(camera) { EYE = camera.position; }
 export function animateHumanoid(r, dt, speed, mode, t) {
   if (r.statue) return;
+  if (r.person && EYE && !r.managed && r.root.visible) { const e = r.root.matrixWorld.elements; personDetail(r, (e[12] - EYE.x) ** 2 + (e[13] - EYE.y) ** 2 + (e[14] - EYE.z) ** 2, 1600); }
   r.w = r.w || {};
   let T; let fade = 6;
   if (r.once) { r.once.t -= dt; if (r.once.t <= 0) r.once = null; }
@@ -1378,7 +1389,7 @@ function lodGeometry(g) {
   _lod.set(g, ng); return ng;
 }
 export function rigDetail(rig, d2, shadowR2 = 1600) {
-  if (rig.person) { personDetail(rig, d2, shadowR2); return; }
+  if (rig.person) { rig.managed = true; personDetail(rig, d2, shadowR2); return; }
   const near = d2 < 64, far = d2 > 14 * 14, ud = rig.root.userData;
   if (!ud.parts) { ud.parts = []; ud.lashes = []; rig.root.traverse((o) => { if (!o.isSkinnedMesh) return; if (/eyelash|eyebrow|Cilios|Sobrancelha/i.test(o.name)) ud.lashes.push(o); else ud.parts.push({ o, hi: o.geometry }); }); }
   if (ud.near !== near) { ud.near = near; for (const o of ud.lashes) o.visible = near; }

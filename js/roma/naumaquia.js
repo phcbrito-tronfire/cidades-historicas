@@ -10,6 +10,7 @@ import { Batcher } from '../comum/batcher.js';
 import { addCircle } from '../comum/collision.js';
 import { sculptureInstance } from '../comum/sculptures.js';
 import { makeHumanoid, animateHumanoid, playOnce } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { Blood } from './combate.js';
 import { NAUMACHIA, terrainHeight } from './terrain.js';
 import { rand, pick, rr, angleLerp, lerp } from '../comum/util.js';
@@ -68,7 +69,7 @@ export function buildNaumachia(scene, M, crowdGeo, crowdMat, { fx = null, toast 
       s.ready = true;
     });
     for (let k = 0; k < CREW; k++) {
-      const r = makeHumanoid(look(fleet)); r.root.visible = false; scene.add(r.root);
+      const r = makeHumanoid(cast(look(fleet))); r.root.visible = false; scene.add(r.root);
       s.crew.push({ r, ship: s, home: new V3((k - (CREW - 1) / 2) * (S.len * 0.5 / CREW), 0, k % 2 ? 0.9 : -0.9), state: 'deck', hp: 3, pos: new V3(), ry: 0, t: 0, vel: new V3(), foe: null, cd: rr(0.5, 2) });
     }
     ships.push(s);

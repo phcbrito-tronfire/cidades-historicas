@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { makeAnimal, animateAnimal, makeBird } from '../comum/animals.js';
 import { makeHumanoid, animateHumanoid, rigDetail } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { NPCS, VILLAGER_LINES, SOLDIER_LINES, WORKER_LINES, SAILOR_LINES, CHILD_LINES, PRIEST_LINES } from './dialogues.js';
 import { groundAt, moveWithCollision, terrainAt, waterAt, dryAt } from '../comum/collision.js';
 import { terrainHeight, coastPoint } from './terrain.js'; // (os lugares de Atenas usados abaixo serão trocados pelos de Roma)
@@ -34,7 +35,7 @@ export class Actors {
   }
 
   addHuman(look, x, z, ry = 0, y) {
-    const rig = makeHumanoid({ skin: pick(SKINS_GR), ...look });
+    const rig = makeHumanoid(cast({ skin: pick(SKINS_GR), ...look }));
     // o piso é procurado a partir da superfície da água (cais e plataformas sobre o rio ou o mar ficam ao alcance)
     const pos = new V3(x, y ?? groundAt(x, z, Math.max(terrainAt(x, z), waterAt(x, z)) + 1.6), z);
     rig.root.position.copy(pos);
@@ -282,7 +283,7 @@ export class Actors {
     rig._acc = (rig._acc || 0) + dt;
     const p = rig.root.position;
     const d2 = (p.x - this.pp.x) ** 2 + (p.z - this.pp.z) ** 2;
-    castsShadow(rig.root, d2 < (this.shadowR ?? 40) ** 2); rigDetail(rig, d2); // (sombra só de quem está perto; cílios só bem de perto)
+    if (!rig.person) castsShadow(rig.root, d2 < (this.shadowR ?? 40) ** 2); rigDetail(rig, d2, (this.shadowR ?? 40) ** 2); // (sombra só de quem está perto; cílios só bem de perto)
     let every = 0;
     if (this.camera) {
       this._s.center.set(p.x, p.y + 0.95, p.z); this._s.radius = 1.6;

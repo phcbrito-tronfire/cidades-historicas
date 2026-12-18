@@ -54,7 +54,7 @@ export function setupLod(scene, camera, skip) {
     scene.traverse((o) => {
       if (!o.isMesh || o.isSkinnedMesh || !o.geometry || Array.isArray(o.material) || o.morphTargetInfluences || o.userData.lodHi || !o.geometry.attributes.position) return;
       for (let p = o; p; p = p.parent) if (p === skip || p.userData?.rig || p.userData?.noLod) return;
-      const g = o.geometry, m = o.material, t = trisOf(g), inst = o.isInstancedMesh; if (g.drawRange.count !== Infinity || m.isShaderMaterial || (m.transparent && !m.alphaTest)) return;
+      const g = o.geometry, m = o.material, t = trisOf(g), inst = o.isInstancedMesh; if (g.drawRange.count !== Infinity || m.isShaderMaterial || m.userData.noLod || (m.transparent && !m.alphaTest)) return;
       if (inst ? t < 300 || t * o.count < 4000 : t < 3000) return;
       if (!g.boundingSphere) g.computeBoundingSphere(); if (inst && !o.boundingSphere) o.computeBoundingSphere();
       const scale = o.matrixWorld.getMaxScaleOnAxis(), s = inst ? scale * new THREE.Matrix4().fromArray(o.instanceMatrix.array, 0).getMaxScaleOnAxis() : scale, r = (inst ? o.boundingSphere : g.boundingSphere).radius * scale;

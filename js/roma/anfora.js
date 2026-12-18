@@ -10,7 +10,7 @@ export function amphoraGeo() { // 0,8 m de altura, com o pé em y = 0 (de pé, e
   const body = new THREE.LatheGeometry(prof, 14);
   const parts = [body];
   for (const s of [-1, 1]) { const h = new THREE.TorusGeometry(0.06, 0.013, 5, 10, Math.PI); h.rotateY(s > 0 ? 0 : Math.PI); h.rotateZ(-Math.PI / 2 * s); h.translate(s * 0.07, 0.68, 0); parts.push(h); }
-  GEO = mergeGeometries(parts.map((g) => g.toNonIndexed()).map((g) => { g.deleteAttribute('uv'); return g; }));
+  GEO = mergeGeometries(parts.map((g) => g.toNonIndexed()));
   GEO.computeVertexNormals(); return GEO;
 }
 // pilha de ânforas deitadas (fileiras cruzadas, as de cima no vão das de baixo); y = chão; ry = direção da pilha

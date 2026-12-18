@@ -7,7 +7,7 @@
 export const NPCS = [
   {
     id: 'apolodoro', name: 'Apolodoro de Damasco', title: 'Arquiteto do imperador Trajano', objective: 'apolodoro',
-    look: { outfit: 'himation', base: 'brian', cloth: 0xd8c8a0, border: 0x5a3a1e, beard: 'full', hair: 'short', extras: ['scroll'] },
+    look: { person: 'arquiteto', outfit: 'himation', base: 'brian', cloth: 0xd8c8a0, border: 0x5a3a1e, beard: 'full', hair: 'short', extras: ['scroll'] },
     greet: 'Ave, viajante! Sou Apolodoro, de Damasco, na Síria. Construo para o imperador Trajano: a ponte sobre o Danúbio, as termas no Ópio, o novo Fórum com a coluna. Você parece alguém que olha os prédios com atenção.',
     topics: [
       { q: 'O que o senhor construiu em Roma?', a: [
@@ -24,7 +24,7 @@ export const NPCS = [
   },
   {
     id: 'tacito', name: 'Públio Cornélio Tácito', title: 'Senador e historiador', objective: 'tacito',
-    look: { outfit: 'himation', cloth: 0xf4efe2, border: 0x6a1a4a, beard: null, hair: 'short', hairColor: 0x8a8a82, extras: ['scroll'] },
+    look: { person: 'senador', outfit: 'himation', cloth: 0xf4efe2, border: 0x6a1a4a, beard: null, hair: 'short', hairColor: 0x8a8a82, extras: ['scroll'] },
     greet: 'Salve. Tácito. Fui cônsul, governei a Ásia, e agora escrevo a história de Roma — o que é bem mais perigoso. A Cúria, onde o Senado se reúne, é logo ali.',
     topics: [
       { q: 'Onde está o imperador Trajano?', a: [
@@ -41,7 +41,7 @@ export const NPCS = [
   },
   {
     id: 'cornelia', name: 'Cornélia', title: 'Virgem vestal', objective: 'cornelia',
-    look: { outfit: 'peplos', cloth: 0xf6f2ea, border: 0xd8b45a, hair: 'veil', veilColor: 0xf6f2ea },
+    look: { person: 'vestal', outfit: 'peplos', cloth: 0xf6f2ea, border: 0xd8b45a, hair: 'veil', veilColor: 0xf6f2ea },
     greet: 'A paz de Vesta esteja com você. Sou Cornélia, uma das seis vestais. Aqui dentro, no templo redondo, guardamos o fogo sagrado de Roma.',
     topics: [
       { q: 'Por que o fogo é tão importante?', a: [
@@ -101,7 +101,7 @@ export const NPCS = [
   // Jovem, mandou a lista dos livros do tio (Cartas 3.5). A audiência final de Roma: dá o grão da ampulheta.
   {
     id: 'macro', name: 'Quinto Bébio Macro', title: 'Prefeito da cidade', objective: 'prefeito',
-    look: { outfit: 'himation', base: 'brian', cloth: 0xf4efe2, border: 0x6a1a4a, beard: null, hair: 'short', hairColor: 0x9a968c, extras: ['scroll'] },
+    look: { person: 'magistrado', outfit: 'himation', base: 'brian', cloth: 0xf4efe2, border: 0x6a1a4a, beard: null, hair: 'short', hairColor: 0x9a968c, extras: ['scroll'] },
     greet: 'Quinto Bébio Macro, prefeito da cidade. Com o imperador no Oriente, Roma é responsabilidade minha: a ordem, os tribunais, as ruas. Disseram-me que há um estrangeiro que pergunta tudo a todos. Sente-se. Seja breve, as cartas não param de chegar.',
     locked: 'O prefeito da cidade está ocupado com os processos e as cartas do Oriente. Um secretário pede que você volte quando conhecer melhor a cidade.',
     topics: [

@@ -171,13 +171,28 @@ export async function createPost(renderer, scene, camera) {
     const aoSetSize = ao.setSize.bind(ao);
     ao.setSize = (w, h) => aoSetSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
     // o GTAO esconde pontos e linhas varrendo a cena inteira duas vezes por quadro (~25 mil objetos, ~10 ms):
-    // guarda a lista deles e só a refaz de vez em quando
+    // guarda a lista deles e só a refaz de vez em quando. (noAO: folhagem de cartões — aqui ela seria desenhada sem o
+    // recorte, e cada cartão virava um retângulo escuro em volta das folhas, até no céu)
     let pl = null, plFrame = 0;
     ao.overrideVisibility = () => {
-      if (!pl || ++plFrame % 300 === 0) { pl = []; scene.traverse((o) => { if (o.isPoints || o.isLine || o.material?.side === THREE.BackSide) pl.push(o); }); }
+      if (!pl || ++plFrame % 300 === 0) { pl = []; scene.traverse((o) => { if (o.isPoints || o.isLine || o.material?.side === THREE.BackSide || o.material?.userData?.noAO) pl.push(o); }); }
       for (const o of pl) { o._aoVis = o.visible; o.visible = false; }
     };
     ao.restoreVisibility = () => { for (const o of pl) o.visible = o._aoVis; };
+    // folhagem de cartões (noAO): fica fora do desenho comum acima e entra num segundo, só dela, com as folhas recortadas.
+    // (uma cena à parte, que só aponta para essas peças: desenhar a cidade de novo só por elas percorria 25 mil objetos)
+    const leafScene = new THREE.Scene(); leafScene.matrixWorldAutoUpdate = false;
+    const over = ao.renderOverride.bind(ao); let leafN = null;
+    ao.renderOverride = (r, mat, target, color, alpha) => {
+      over(r, mat, target, color, alpha); if (mat !== ao.normalMaterial || !pl) return;
+      const L = pl.filter((o) => o.material?.userData?.noAO && o._aoVis); if (!L.length) return;
+      if (!leafN) { const map = { value: L[0].material.map }; leafN = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide }); leafN.onBeforeCompile = (s) => { s.uniforms.tLeaf = map;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLeaf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf = uv;');
+        s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif ( texture2D( tLeaf, vLeaf ).a < 0.36 ) discard;').replace('#include <normal_pars_fragment>', 'uniform sampler2D tLeaf; varying vec2 vLeaf;\n#include <normal_pars_fragment>').replace('packNormalToRGB( normal )', 'vec3( 0.5, 0.5, 1.0 )'); }; } // (a folha vale como virada para o olho: com a direção da copa inteira, as bordas saíam pretas)
+      const auto = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(target);
+      for (const o of L) o.visible = true; leafScene.children = L; leafScene.overrideMaterial = leafN; r.render(leafScene, aoCam);
+      leafScene.children = []; for (const o of L) o.visible = false; r.autoClear = auto; r.shadowMap.autoUpdate = sh;
+    };
     composer.addPass(ao);
   } catch (e) { console.warn('GTAO indisponível', e); }
   const focus = new FocusPass(camera, scenePass);

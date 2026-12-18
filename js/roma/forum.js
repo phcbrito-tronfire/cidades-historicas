@@ -52,7 +52,7 @@ export function temple(B, M, out, o) {
       B.geo(new THREE.PlaneGeometry(bw, bh), M.banner, front + r * 0.4, P + H - bh / 2, lz, { frame: F, ry: Math.PI / 2, uv: false }); } }
   const cellaL = D - deep * ic - r * 2;
   box(o.cellaMat || M.marbleWall, cellaL, H, W - r * 3, -D / 2 + cellaL / 2 + r, P, 0);
-  box(M.dark, 0.1, H * 0.62, W * 0.22, -D / 2 + cellaL + r + 0.06, P, 0); // porta (bronze escuro)
+  box(M.curiaDoor || M.dark, 0.1, H * 0.62, W * 0.22, -D / 2 + cellaL + r + 0.06, P, 0); // porta (bronze escuro)
   // entablamento, frontão e telhado
   box(M.marble, D, H * 0.16, W, 0, P + H, 0);
   const pg = pedimentGeo(W, W * 0.2, 0.9);
@@ -95,7 +95,7 @@ export function arch(B, M, out, o) {
   const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -d / 2);
   B.geo(g, M.marbleWall, o.x, y, o.z, { ry: o.ry || 0 });
   B.box(M.marble, w + 0.6, h * 0.3, d + 0.6, o.x, y + h, o.z, { ry: o.ry || 0 }); // ático
-  B.box(M.dark, w * 0.6, h * 0.16, 0.05, o.x + Math.sin(o.ry || 0) * (d / 2 + 0.32), y + h + h * 0.07, o.z + Math.cos(o.ry || 0) * (d / 2 + 0.32), { ry: o.ry || 0 }); // inscrição
+  B.box(M.inscr?.[o.id] || M.dark, w * 0.6, h * 0.16, 0.05, o.x + Math.sin(o.ry || 0) * (d / 2 + 0.32), y + h + h * 0.07, o.z + Math.cos(o.ry || 0) * (d / 2 + 0.32), { ry: o.ry || 0 }); // inscrição (no gráfico alto, com as letras)
   for (const sd of [-1, 1]) for (const fr of [-1, 1]) { const cx = o.x + Math.cos(o.ry || 0) * sd * (w / 2 - 1.1) + Math.sin(o.ry || 0) * fr * (d / 2 + 0.3), cz = o.z - Math.sin(o.ry || 0) * sd * (w / 2 - 1.1) + Math.cos(o.ry || 0) * fr * (d / 2 + 0.3); for (const cg of corinthian(h * 0.88, 0.3)) B.geo(cg, M.colMarble, cx, y, cz, { uv: false }); }
   // colisão: os dois pilares (o vão fica livre)
   const ax = Math.abs(Math.cos(o.ry || 0)) > 0.5;
@@ -138,7 +138,11 @@ export function buildForum(B, M, out) {
     S.rostra = new V3(x, y + H, z);
   }
   // Cúria Júlia (o Senado): caixa alta de tijolo rebocado, portas de bronze e frontão
-  { const x = F.x - F.hw + 34, z = F.z - F.hd - 14, y = terrainHeight(x, z) - 0.2; B.box(M.plaster, 18, 21, 26, x, y, z); B.box(M.dark, 0.1, 6, 3.6, x + 9.05, y + 0.6, z); B.geo(pedimentGeo(26, 4, 1), M.plaster, x + 8.6, y + 21, z, { ry: Math.PI / 2 }); for (let i = 0; i < 6; i++) B.box(M.marble, 0.35, (i + 1) * 0.12, 7, x + 9.2 + 0.35 * (6 - i - 0.5), y, z); addBox(x, z, 18, 26, y - 1, y + 21); out.exclusions.push([x - 14, x + 14, z - 18, z + 18]); S.curia = new V3(x + 12, y, z); }
+  { const x = F.x - F.hw + 34, z = F.z - F.hd - 14, y = terrainHeight(x, z) - 0.2; B.box(M.curia, 18, 21, 26, x, y, z); B.box(M.curiaDoor || M.dark, 0.1, 6, 3.6, x + 9.05, y + 0.6, z);
+    if (M.curia !== M.plaster) { // gráfico alto: as três janelas altas da fachada e a cornija de mármore embaixo do frontão
+      for (const dz of [-6, 0, 6]) { B.box(M.dark, 0.1, 3.6, 2.3, x + 9.05, y + 12.2, z + dz); B.box(M.marble, 0.3, 0.25, 2.9, x + 9.1, y + 12.0, z + dz); }
+      B.box(M.marble, 18.8, 0.7, 26.8, x, y + 20.4, z); B.box(M.marble, 18.4, 0.3, 26.4, x, y + 6.9, z);
+    } B.geo(pedimentGeo(26, 4, 1), M.curia, x + 8.6, y + 21, z, { ry: Math.PI / 2 }); for (let i = 0; i < 6; i++) B.box(M.marble, 0.35, (i + 1) * 0.12, 7, x + 9.2 + 0.35 * (6 - i - 0.5), y, z); addBox(x, z, 18, 26, y - 1, y + 21); out.exclusions.push([x - 14, x + 14, z - 18, z + 18]); S.curia = new V3(x + 12, y, z); }
   basilica(B, M, out, { x: F.x + 8, z: F.z - F.hd - 16, L: 88, W: 26 }); // Basílica Emília (norte)
   basilica(B, M, out, { x: F.x - 6, z: F.z + F.hd + 18, L: 92, W: 30 }); // Basílica Júlia (sul)
   temple(B, M, out, { id: 'saturno', x: F.x - F.hw + 6, z: F.z + F.hd + 8, face: '+x', w: 14, d: 24, h: 11, podium: 5, cols: 6 });

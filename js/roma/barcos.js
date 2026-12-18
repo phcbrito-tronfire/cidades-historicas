@@ -6,6 +6,7 @@ import { sculptureInstance } from '../comum/sculptures.js';
 import { hullMask } from '../comum/casco.js';
 import { terrainHeight, coastPoint, WATER_Y } from './terrain.js';
 import { animateHumanoid, makeHumanoid, rowPose } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { rr, rand, pick, clamp, lerp } from '../comum/util.js';
 import { blocked, groundAt } from '../comum/collision.js';
 
@@ -153,7 +154,7 @@ export class Boats {
     b.crew = [];
     const sailor = () => ({ outfit: 'exomis', cloth: pick([0xd8cfb8, 0x8a7a5a, 0x3a5f8a, 0xa89a7a]), beard: rand() < 0.6 ? 'short' : null, extras: ['pilos'] });
     const hoplite = () => ({ outfit: 'hoplite', cloth: pick([0x8e2c22, 0x9a3a24]), border: 0x2a1a10, beard: 'short', extras: ['spear', 'aspis', 'helmet', 'cuirass'], device: 'owl', pose: 'spear' });
-    const L = d.len, put = (look, fx, fz, mode, ry = Math.PI / 2) => { const r = makeHumanoid(look); b.crew.push({ r, lx: L * fx, lz: fz, mode, ry }); g.add(r.root); };
+    const L = d.len, put = (look, fx, fz, mode, ry = Math.PI / 2) => { const r = makeHumanoid(cast(look)); b.crew.push({ r, lx: L * fx, lz: fz, mode, ry }); g.add(r.root); };
     if (GAL.has(d.model) && (d.moored || d.route)) {
       put(sailor(), -0.4, 0, 'idle'); // timoneiro
       put(sailor(), -0.3, 0.6, 'sit'); // auletes

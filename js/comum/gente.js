@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ver } from './util.js';
 
 const C = THREE.ShaderChunk, PEOPLE = {}, DIR = 'assets/models/gente/';
@@ -94,12 +95,12 @@ function farMesh(o, idx, knee) {
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, knee); o.customDepthMaterial = d;
 }
 const FAR_TINT = new Map();
-// o tom de pele e de linho de cada um vai na própria cor dos pontos (uv.x diz o que é: pele, linho ou o resto)
-function farGeometry(g, skin, linen) {
-  const k = g.uuid + skin + '/' + linen; if (FAR_TINT.has(k)) return FAR_TINT.get(k);
+// o tom de pele e de linho de cada um vai na própria cor dos pontos (uv.x diz o que é: pele, linho, o resto, ou o manto)
+function farGeometry(g, skin, linen, wrap) {
+  const k = g.uuid + skin + '/' + linen + '/' + wrap; if (FAR_TINT.has(k)) return FAR_TINT.get(k);
   const n = new THREE.BufferGeometry(); for (const a in g.attributes) n.setAttribute(a, g.attributes[a]); n.setIndex(g.index); n.boundingBox = g.boundingBox; n.boundingSphere = g.boundingSphere;
-  const c = g.attributes.color.clone(), uv = g.attributes.uv, A = new THREE.Color(skin || 0xffffff), B = new THREE.Color(linen || 0xffffff);
-  for (let i = 0; i < c.count; i++) { const t = uv.getX(i) < 0.25 ? A : uv.getX(i) < 0.5 ? B : null; if (t) c.setXYZ(i, c.getX(i) * t.r, c.getY(i) * t.g, c.getZ(i) * t.b); }
+  const c = g.attributes.color.clone(), uv = g.attributes.uv, A = new THREE.Color(skin || 0xffffff), B = new THREE.Color(linen || 0xffffff), D = new THREE.Color(wrap || 0xffffff);
+  for (let i = 0; i < c.count; i++) { const t = uv.getX(i) < 0.25 ? A : uv.getX(i) < 0.5 ? B : uv.getX(i) > 0.75 ? D : null; if (t) c.setXYZ(i, c.getX(i) * t.r, c.getY(i) * t.g, c.getZ(i) * t.b); }
   n.setAttribute('color', c); FAR_TINT.set(k, n); return n;
 }
 // perto: as peças todas; a mais de 13 m: só a malha de longe. De 5 a 13 m ela continua ali, sem aparecer, fazendo a sombra de uma vez
@@ -107,7 +108,7 @@ export function personDetail(rig, d2, shadowR2) {
   const P = (rig.parts ||= (() => { const near = [], props = []; let far = null; rig.root.traverse((o) => { if (!o.isMesh) return; if (o.name === 'Longe') far = o; else if (o.isSkinnedMesh) near.push({ o, s: o.castShadow, hair: /Cilios|Sobrancelha/.test(o.name) }); else props.push(o); }); return { near, props, far, solid: far && far.material, state: '' }; })());
   if (!P.far) return; const full = d2 < 169, close = d2 < 25, sh = d2 < shadowR2, st = `${+full}${+close}${+sh}${+(d2 < 64)}`; if (st === P.state) return; P.state = st;
   for (const e of P.near) { e.o.visible = full && (!e.hair || d2 < 64); e.o.castShadow = close && e.s; }
-  P.far.visible = !full || (sh && !close); P.far.material = full ? GHOST : P.solid; P.far.layers.set(full ? 2 : 0); // (só sombra: fora da camada 0, a da penumbra, onde ela aparecia em pé, parada, e manchava a roupa de verdade) P.far.castShadow = sh && !close;
+  P.far.visible = !full || (sh && !close); P.far.material = full ? GHOST : P.solid; { const L = P.far.layers, m = full ? 4 : 1, u = P.far.userData; if (u.cullMask === undefined || L.mask === u.cullMask) L.mask = m; u.cullMask = m; } P.far.castShadow = sh && !close; // (só sombra: fora da camada 0, a da penumbra, onde ela aparecia em pé, parada, e manchava a roupa de verdade)
   for (const o of P.props) if (o.material && !o.isSprite) o.castShadow = sh;
 }
 
@@ -117,18 +118,41 @@ export function clothMaterial(mat, pleats) {
   mat.map = L.d; mat.normalMap = L.n; mat.normalScale.set(0.9, 0.9); mat.side = THREE.DoubleSide; mat.metalness = 0; mat.roughness = 0.92; mat.envMapIntensity = 1;
 }
 
-export async function loadPeople(names) {
+// as peças do mesmo material viram uma malha só (a armadura do legionário são 60 pecinhas): a mesma figura, com bem menos desenhos
+function joinParts(sc) {
+  const sets = new Map();
+  sc.traverse((o) => {
+    if (!o.isSkinnedMesh || /^(Longe|Pele|Olhos|Cilios|Sobrancelha|Peruca|Touca|Cabelo)/.test(o.name)) return;
+    const k = [o.material.name, /^Saia/.test(o.name), /^Cinto/.test(o.name), /^(Linho|Vestido)/.test(o.name), /Pregas/.test(o.name), o.parent.uuid].join(); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(o);
+  });
+  for (const L of sets.values()) {
+    if (L.length < 2) continue; const tinted = L.find((o) => o.geometry.attributes.color), C = tinted && tinted.geometry.attributes.color;
+    const gs = L.map((o) => { const g = o.geometry.clone(); if (C && !g.attributes.color) { const n = g.attributes.position.count, a = new C.array.constructor(n * C.itemSize).fill(C.normalized ? (C.array instanceof Uint8Array ? 255 : 65535) : 1); g.setAttribute('color', new THREE.BufferAttribute(a, C.itemSize, C.normalized)); } return g; });
+    let g = null; try { g = mergeGeometries(gs); } catch { /* (medidas diferentes: ficam separadas) */ } if (!g) continue;
+    const first = L[0]; first.geometry = g; if (tinted) first.material = tinted.material; for (const o of L.slice(1)) o.removeFromParent();
+  }
+}
+
+// a foto do tecido é de linho cru, amarelado (Egito). A lã romana é branca ou tingida: aqui se tira esse amarelo, de perto e de longe
+const WOOL = [1.15, 1.32, 1.8], WOOL_PLEATS = [1.5, 1.75, 2.4], byWool = (c, k) => { c.r *= k[0]; c.g *= k[1]; c.b *= k[2]; };
+function woolFar(g) {
+  const c = g.attributes.color, uv = g.attributes.uv, a = new Float32Array(c.count * 3);
+  for (let i = 0; i < c.count; i++) { const u = uv.getX(i), k = (u > 0.25 && u < 0.5) || u > 0.75 ? WOOL : null; a[i * 3] = c.getX(i) * (k ? k[0] : 1); a[i * 3 + 1] = c.getY(i) * (k ? k[1] : 1); a[i * 3 + 2] = c.getZ(i) * (k ? k[2] : 1); }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+}
+
+export async function loadPeople(names, { wool = false } = {}) {
   const L = new GLTFLoader();
   await Promise.all(names.filter((n) => !PEOPLE[n]).map(async (n) => {
-    const g = await L.loadAsync(ver(DIR + n + '.glb')), sc = g.scene; let sk = null;
+    const g = await L.loadAsync(ver(DIR + n + '.glb')), sc = g.scene; let sk = null; joinParts(sc);
     sc.traverse((o) => { if (o.isSkinnedMesh) sk = o.skeleton; });
     const idx = {}, pos = {}; sk.bones.forEach((b, i) => { const k = b.name.replace(/^mixamorig\d*:?/, ''); idx[k] = i; pos[k] = new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()); });
     sc.traverse((o) => {
-      if (!o.isSkinnedMesh) return; const m = o.material; if (o.name === 'Longe') { farMesh(o, idx, pos.LeftLeg.y); return; } o.castShadow = !/Cilios|Sobrancelha|Olhos/.test(o.name); o.receiveShadow = true;
+      if (!o.isSkinnedMesh) return; const m = o.material; if (o.name === 'Longe') { if (wool) woolFar(o.geometry); farMesh(o, idx, pos.LeftLeg.y); return; } o.castShadow = !/Cilios|Sobrancelha|Olhos/.test(o.name); o.receiveShadow = true;
       if (m.map) m.map.anisotropy = 8;
       if (o.name === 'Pele') skinMaterial(m);
       if (/^Saia|^Cinto/.test(o.name)) { o.material = m.clone(); }
-      if ((/^Saia|^Linho|^Vestido|^Cinto/.test(o.name) && !/Couro|Leopardo/.test(m.name)) || m.name === 'PanoTouca') clothMaterial(o.material, /Pregas/.test(o.name));
+      if ((/^Saia|^Linho|^Vestido|^Cinto/.test(o.name) && !/Couro|Leopardo|Ferro|Latao/.test(m.name)) || m.name === 'PanoTouca') { const first = !o.material.userData.cloth, p = /Pregas/.test(o.name); clothMaterial(o.material, p); o.material.userData.cloth = true; if (wool && first) byWool(o.material.color, p ? WOOL_PLEATS : WOOL); }
       if (/^Saia/.test(o.name)) { skirtShader(o.material, idx, pos.LeftLeg.y); skirtAttrs(o.geometry, idx, pos.LeftLeg.y); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, pos.LeftLeg.y); o.customDepthMaterial = d; o.userData.depth = d; }
     });
     PEOPLE[n] = sc;
@@ -147,14 +171,17 @@ function tinted(mat, color, key) {
   const k = mat.uuid + key; if (TINTED.has(k)) return TINTED.get(k);
   const m = mat.clone(); m.color.copy(mat.color).multiply(new THREE.Color(color)); m.defines = { ...mat.defines }; m.onBeforeCompile = mat.onBeforeCompile; m.customProgramCacheKey = mat.customProgramCacheKey; TINTED.set(k, m); return m;
 }
-export function personModel(n, skin, linen) {
-  const model = SkeletonUtils.clone(PEOPLE[n]);
+const UNDYED = /CintoCor|Leopardo|Toga|Palla|Purpura|Ferro|Latao|Couro/; // (o que não leva a tinta da túnica)
+export function personModel(n, skin, linen, wrap) {
+  const model = SkeletonUtils.clone(PEOPLE[n]); let sk = null;
+  model.traverse((o) => { if (!o.isSkinnedMesh) return; if (!sk) sk = o.skeleton; else if (o.skeleton.bones.length === sk.bones.length && o.skeleton.bones.every((b, i) => b === sk.bones[i])) o.skeleton = sk; }); // (um esqueleto só para a pessoa inteira: a conta dos ossos é feita uma vez, não uma por peça)
   model.traverse((o) => {
     if (!o.isSkinnedMesh) return;
-    if (o.name === 'Longe') { o.customDepthMaterial = PEOPLE[n].getObjectByName('Longe').customDepthMaterial; if (skin || linen) o.geometry = farGeometry(o.geometry, skin, linen); return; }
+    if (o.name === 'Longe') { o.customDepthMaterial = PEOPLE[n].getObjectByName('Longe').customDepthMaterial; if (skin || linen || wrap) o.geometry = farGeometry(o.geometry, skin, linen, wrap); return; }
     if (/^Saia/.test(o.name)) o.customDepthMaterial = PEOPLE[n].getObjectByName(o.name)?.customDepthMaterial;
     if (skin && o.name === 'Pele') o.material = tinted(o.material, skin, skin);
-    if (linen && o.material.name !== 'CintoCor' && o.material.name !== 'Leopardo' && /^Saia|^Cinto/.test(o.name)) o.material = tinted(o.material, linen, linen);
+    if (linen && !UNDYED.test(o.material.name) && /^Saia|^Cinto/.test(o.name)) o.material = tinted(o.material, linen, linen);
+    if (wrap && /Toga|Palla/.test(o.material.name)) o.material = tinted(o.material, wrap, wrap); // (a toga e a palla: o manto tem a sua própria cor)
   });
   return model;
 }

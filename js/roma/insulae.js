@@ -54,7 +54,7 @@ export function insula(B, M, out, o) {
         continue;
       }
       const shut = rand() < 0.22, oy = 0; // loja fechada com as tábuas encaixadas
-      box(shut ? M.shutter : M.dark, 2.4, 2.75, 0.08, u, oy, fz + front);
+      box(shut ? M.boards || M.shutter : M.dark, 2.4, 2.75, 0.08, u, oy, fz + front);
       box(accent, 2.9, 0.34, 0.14, u, oy + 2.75, fz + sd * 0.06); // verga reta de tijolo
       geo(archRing(2.4, 0.3, 0.14), accent, u, oy + 3.09, fz + sd * 0.06); // arco de descarga
       box(M.dark, 0.9, 0.62, 0.06, u, oy + 3.25, fz + front); // janelinha do mezanino
@@ -77,14 +77,14 @@ export function insula(B, M, out, o) {
       box(M.travertine, w - 1.2, 0.5, depth + 0.4, 0, H0 - 0.5, fz + sd * (depth / 2 + 0.1));
       for (let i = 0; i < Math.floor((w - 1.4) / 0.9); i++) box(M.travertine2, 0.12, 0.8, 0.12, -w / 2 + 0.8 + i * 0.9, H0, fz + sd * (depth - 0.1)); // balaústres (só em cima da laje)
       box(M.travertine2, w - 1.4, 0.1, 0.18, 0, H0 + 0.8, fz + sd * (depth - 0.1));
-      for (let k = 0; k < 4; k++) { const u = rr(-w / 2 + 2, w / 2 - 2); const v = fz + sd * rr(1, Math.min(2.6, depth - 0.4)); geo(pot, M.terracotta, u, H0 + 0.15, v); geo(bush, M.plant, u, H0 + 0.5, v); } // (o arbusto dentro do vaso, e o vaso sobre a laje)
+      for (let k = 0; k < 4; k++) { const u = rr(-w / 2 + 2, w / 2 - 2); const v = fz + sd * rr(1, Math.min(2.6, depth - 0.4)); geo(pot, M.terracotta, u, H0 + 0.15, v); geo(M.plants?.shrub || bush, M.plant, u, H0 + (M.plants ? 0.27 : 0.5), v, 0, k * 2, 0); } // (o arbusto dentro do vaso, e o vaso sobre a laje)
     } else if (o.balcony && sd === (o.balconySide || 1)) { // sacada de madeira no primeiro andar, sobre vigas
       const bw = w * rr(0.55, 0.8), bu = rr(-(w - bw) / 2, (w - bw) / 2);
       box(M.wood, bw, 0.14, 1.15, bu, H0 + 0.26, fz + sd * 0.6);
       for (let k = 0; k <= Math.floor(bw / 1.5); k++) box(M.darkWood, 0.14, 0.18, 1.3, bu - bw / 2 + k * (bw / Math.floor(bw / 1.5)), H0 + 0.1, fz + sd * 0.6);
       for (let k = 0; k <= Math.floor(bw / 0.6); k++) box(M.darkWood, 0.06, 0.85, 0.06, bu - bw / 2 + k * (bw / Math.floor(bw / 0.6)), H0 + 0.4, fz + sd * 1.15);
       box(M.darkWood, bw, 0.08, 0.1, bu, H0 + 1.25, fz + sd * 1.15);
-      if (rand() < 0.7) for (let k = 0; k < 3; k++) { const u = bu + rr(-bw / 2 + 0.5, bw / 2 - 0.5); geo(pot, M.terracotta, u, H0 + 0.55, fz + sd * 0.8); geo(bush, M.plant, u, H0 + 0.85, fz + sd * 0.8); }
+      if (rand() < 0.7) for (let k = 0; k < 3; k++) { const u = bu + rr(-bw / 2 + 0.5, bw / 2 - 0.5); geo(pot, M.terracotta, u, H0 + 0.55, fz + sd * 0.8); geo(M.plants?.shrub || bush, M.plant, u, H0 + (M.plants ? 0.67 : 0.85), fz + sd * 0.8, 0, k * 2, 0); }
       if (rand() < 0.5) box(pick(M.awning), bw * 0.9, 0.04, 1.3, bu, H0 + 2.6, fz + sd * 0.55, { rx: sd * 0.25 }); // toldo
     }
     // janelas dos andares: peitoril de travertino, venezianas abertas ou fechadas

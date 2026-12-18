@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { creature } from '../comum/fauna.js';
 import { makeHumanoid, animateHumanoid } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { addCircle } from '../comum/collision.js';
 import { CIRCUS, terrainHeight } from './terrain.js';
 import { rand, lerp, clamp, angleLerp } from '../comum/util.js';
@@ -37,7 +38,7 @@ export class Races {
       const pole = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 2.6), wood); pole.position.set(0, 0.75, 1.6); pole.rotation.x = -0.12; g.add(pole);
       g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       // o auriga: túnica curta na cor da equipe, de pé no carro, inclinado para a frente
-      const rig = makeHumanoid({ outfit: 'chiton', cloth: tm.c, border: null, beard: rand() < 0.5 ? 'short' : null });
+      const rig = makeHumanoid(cast({ outfit: 'chiton', cloth: tm.c, border: null, beard: rand() < 0.5 ? 'short' : null }));
       rig.root.position.set(0, 0.58, -0.05); rig.root.rotation.x = 0.12; g.add(rig.root);
       this.group.add(g);
       const car = carState({ team: tm, idx: i, g, wheels, rig, horses: [], p: {}, h: undefined, roll: 0 }, i, U0);
@@ -75,7 +76,7 @@ export class Races {
     scene.add(im); this.crowd = im;
     // o organizador das corridas: toga com a faixa púrpura, de pé na areia ao lado das baias, de olho na largada
     { const oy = terrainHeight(ORG.x, ORG.z);
-      const rig = makeHumanoid({ outfit: 'himation', cloth: 0xf4efe2, border: 0x6a1a4a, beard: 'short', hairColor: 0x5a4a3a });
+      const rig = makeHumanoid(cast({ outfit: 'himation', cloth: 0xf4efe2, border: 0x6a1a4a, beard: 'short', hairColor: 0x5a4a3a }));
       rig.root.position.set(ORG.x, oy, ORG.z); rig.root.rotation.y = Math.atan2(26, -13); scene.add(rig.root);
       rig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       addCircle(ORG.x, ORG.z, 0.35, oy - 1, oy + 1.8);

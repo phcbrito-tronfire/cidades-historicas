@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { creature } from '../comum/fauna.js';
 import { sculptureInstance } from '../comum/sculptures.js';
 import { makeHumanoid, animateHumanoid } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { terrainHeight, TIBER, FORUM, waterLevelAt } from './terrain.js';
 import { COL } from './coliseu.js';
 import { rr, rand, lerp, angleLerp } from '../comum/util.js';
@@ -29,7 +30,7 @@ export class Daily {
     for (let i = 0; i < nDonkey; i++) {
       const route = routes[i];
       const w = { route, s: rr(0, route.L), dir: rand() < 0.5 ? 1 : -1, v: 1.2, wait: 0, p: {}, h: 0, d: null, acts: null };
-      w.man = makeHumanoid({ outfit: 'chiton', cloth: [0x9a8a70, 0x8a6a3a, 0xb0a080][i], border: null, beard: 'short' });
+      w.man = makeHumanoid(cast({ outfit: 'chiton', cloth: [0x9a8a70, 0x8a6a3a, 0xb0a080][i], border: null, beard: 'short' }));
       scene.add(w.man.root);
       creature('jumento', 1.85, { still: true }).then((c) => {
         if (!c) return;

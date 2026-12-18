@@ -10,6 +10,7 @@ import { Bout, Blood, GATE } from './combate.js';
 import { Hunt } from './caca.js';
 import { COL, rowCutNS } from './coliseu.js';
 import { makeHumanoid, animateHumanoid, playOnce, loadAnims, rigDetail } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { SonsFeras } from '../comum/sons-feras.js';
 import { rr, rand, pick, angleLerp, lerp } from '../comum/util.js';
 
@@ -73,7 +74,7 @@ export class Games {
     { const LK = [(c) => ({ outfit: 'chiton', cloth: c, border: null, beard: rand() < 0.6 ? 'short' : null, base: 'bryce' }), (c) => ({ outfit: 'chiton', cloth: c, border: 0x8e2c22, beard: 'full', base: 'brian' }),
         (c) => ({ outfit: 'peplos', cloth: c, border: 0xd8b45a, hair: 'veil', veilColor: pick([0xf2ecdc, 0xd8c8a8, 0x8e6a4a]) }), (c) => ({ outfit: 'peplos', cloth: c, border: null, hair: 'up' })];
       const nP = quality === 'alto' ? 22 : quality === 'leve' ? 14 : 7;
-      for (let i = 0; i < nP; i++) { const r = makeHumanoid(LK[i % 4](pick(tunics))); if (r.skirt) r.skirt.visible = false; r.root.visible = false; scene.add(r.root); this.pool.push({ r, seat: -1, ph: rand() * 9 }); } }
+      for (let i = 0; i < nP; i++) { const r = makeHumanoid(cast(LK[i % 4](pick(tunics)))); if (r.skirt) r.skirt.visible = false; r.root.visible = false; scene.add(r.root); this.pool.push({ r, seat: -1, ph: rand() * 9 }); } }
     // ---- lutadores, juiz, venatores e feras (criados uma vez; aparecem conforme o programa)
     const skin = () => pick([0xc8a07e, 0xb48662, 0xa87a58, 0x8a5a3a, 0xd2aa8a]);
     const fighter = (kind) => {
@@ -87,7 +88,7 @@ export class Games {
         : kind === 'musician' ? { outfit: 'chiton', cloth: 0xd8c8a0, border: 0x8e2c22, skin: skin() }
         : kind === 'bearer' ? { outfit: 'worker', cloth: 0x4a3a2a, skin: skin(), beard: 'short' }
         : { outfit: 'chiton', cloth: 0xb0402c, border: 0xd8b45a, beard: 'short', extras: ['lorica', 'galea'] };
-      const r = makeHumanoid(look); r.root.visible = false; r.root.userData.cullFar = 200; scene.add(r.root); this.rigs.push(r); // (vistos de qualquer degrau da arquibancada)
+      const r = makeHumanoid(cast(look)); r.root.visible = false; r.root.userData.cullFar = 200; scene.add(r.root); this.rigs.push(r); // (vistos de qualquer degrau da arquibancada)
       return { r, kind, pos: new THREE.Vector3(), h: 0, hp: 1, down: false };
     };
     // várias lutas ao mesmo tempo, cada uma com o seu árbitro, espalhadas pela arena: mirmilão × trácio, reciário ×

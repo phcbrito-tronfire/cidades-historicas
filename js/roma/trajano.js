@@ -22,7 +22,7 @@ export function buildTrajan(B, M, out) {
   const S = out.spots, T = TRAJAN, cx = T.x;
   const zS = T.z + T.hd - 2, zN = -178; // a praça vai do arco de entrada (sul) até a basílica (norte)
   // ---- a praça: lajes de mármore branco
-  for (let x = cx - 44; x < cx + 44; x += 11) for (let z = zN; z < zS; z += 11) B.box(M.marble, 11.05, 0.3, 11.05, x + 5.5, Y, z + 5.5); // 10 cm acima do chão (sem briga de profundidade)
+  for (let x = cx - 44; x < cx + 44; x += 11) for (let z = zN; z < zS; z += 11) B.box(M.marbleFloor || M.marble, 11.05, 0.3, 11.05, x + 5.5, Y, z + 5.5); // 10 cm acima do chão (sem briga de profundidade)
   // ---- pórticos dos lados leste e oeste: colunas coríntias de mármore colorido e o telhado
   for (const s of [-1, 1]) {
     const xc = cx + s * 40;
@@ -47,7 +47,7 @@ export function buildTrajan(B, M, out) {
     B.geo(pedimentGeo(20, 3, 12.4), M.tiles, bx, Y + 13, zc, { ry: Math.PI / 2 });
     addBox(bx, zc, 12, 20, Y - 1, Y + 13);
   }
-  B.box(M.marble, 18, 0.3, 22, cx, Y - 0.1, zc); // piso do pátio
+  B.box(M.marbleFloor || M.marble, 18, 0.3, 22, cx, Y - 0.1, zc); // piso do pátio
   // ---- a Coluna de Trajano: pedestal com a porta, fuste com a faixa em espiral (23 voltas), capitel e a estátua
   {
     const r = 1.85, H0 = 5.4, H = 26.6, x = cx, z = zc;

@@ -9,58 +9,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ver, fbm, mulberry32 } from '../comum/util.js';
 import { clothMaterial } from '../comum/gente.js';
+import { layerMaterial } from '../comum/camadas.js';
+export { layerMaterial };
 
 const DIR = 'assets/piloto/', loader = new THREE.TextureLoader();
 const load = (f, { srgb = false, rep = true } = {}) => loader.loadAsync(ver(DIR + f)).then((t) => { if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 
-// Três materiais fotografados num só, misturados pela altura (a areia enche os vãos antes de cobrir a pedra).
-// máscara: R = quanto aparece do material de baixo, G = tom, B = sombra nos vãos. As fotos guardam a altura no azul.
-export function layerMaterial({ mask, normal, A, B, C, sA, sB, sC, relief = 1, detail = [1, 1, 1], fade = false, edge = false, pre = '' }) {
-  const mat = new THREE.MeshStandardMaterial({ map: A.d, normalMap: normal, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
-  const U = { tMask: { value: mask }, tAn: { value: A.n }, tB: { value: B.d }, tBn: { value: B.n }, tC: { value: C.d }, tCn: { value: C.n } };
-  mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 tanU;\nattribute vec2 metros;\nvarying vec3 vTanU;\nvarying vec2 vM;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTanU = normalize( normalMatrix * tanU );\nvM = metros;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D tMask, tAn, tB, tBn, tC, tCn;
-varying vec3 vTanU; varying vec2 vM;
-vec3 lyN; float lyAO, lyR;
-vec3 unp( vec3 t ) { vec2 n = t.xy * 2.0 - 1.0; return vec3( n, sqrt( max( 0.05, 1.0 - dot( n, n ) ) ) ); }
-// duas escalas da mesma foto, trocadas por manchas: a repetição some
-vec4 two( sampler2D t, vec2 p, float k ) { return mix( texture2D( t, p ), texture2D( t, p.yx * 0.61 + 0.37 ), k ); }`)
-      .replace('#include <map_fragment>', `
-vec4 mk = texture2D( tMask, vMapUv );
-float k2 = smoothstep( 0.35, 0.65, texture2D( tB, vM * 0.043 ).g + ( mk.g - 0.5 ) * 0.3 );
-vec2 pA = vM / ${sA.toFixed(3)}, pB = vM / ${sB.toFixed(3)}, pC = vM / ${sC.toFixed(3)};
-vec3 nA = texture2D( tAn, pA ).xyz, nB = two( tBn, pB, k2 ).xyz, nC = two( tCn, pC, k2 ).xyz;
-float wA = clamp( ( mk.r - 0.5 ) * 3.2 + ( nA.z - 0.5 ) * 1.1 + 0.5, 0.0, 1.0 );
-float wC = clamp( ( mk.g - 0.5 ) * 3.0 + ( nC.z - nB.z ) * 1.0 + 0.5, 0.0, 1.0 );
-vec3 cA = texture2D( map, pA ).rgb, cB = two( tB, pB, k2 ).rgb, cC = two( tC, pC, k2 ).rgb;
-cA *= 0.62 + 0.76 * mk.g;
-LY_PRE
-${edge ? 'wA = max( wA, smoothstep( 0.42, 0.10, vTopo + texture2D( tMask, vec2( vM.x * 0.21, 0.5 ) ).g * 0.9 - 0.30 + nB.z * 0.12 ) );' : ''}
-vec3 ly = mix( mix( cB, cC, wC ), cA, wA );
-diffuseColor.rgb *= ly * mix( vec3( 0.62, 0.52, 0.44 ), vec3( 1.0 ), mk.b );
-lyAO = mk.b;
-lyN = mix( mix( unp( nB ) * vec3( ${detail[1].toFixed(2)}, ${detail[1].toFixed(2)}, 1.0 ), unp( nC ) * vec3( ${detail[2].toFixed(2)}, ${detail[2].toFixed(2)}, 1.0 ), wC ), unp( nA ) * vec3( ${detail[0].toFixed(2)}, ${detail[0].toFixed(2)}, 1.0 ), wA );
-lyR = mix( 0.98, 0.80 - 0.25 * smoothstep( 0.45, 0.8, nA.z ), wA );
-${fade ? 'if ( vFade < 0.02 + 0.9 * mix( nB.z, nC.z, wC ) ) discard;' : ''}`)
-      .replace('LY_PRE', pre)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = lyR;')
-      .replace('#include <normal_fragment_maps>', `
-vec3 mN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0; mN.xy *= ${relief.toFixed(2)};
-vec3 T0 = normalize( vTanU - normal * dot( vTanU, normal ) ), B0 = cross( T0, normal );
-vec3 nn = normalize( vec3( mN.xy + lyN.xy, mN.z * lyN.z ) );
-normal = normalize( T0 * nn.x + B0 * nn.y * LY_V + normal * nn.z );`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= lyAO * lyAO; reflectedLight.indirectSpecular *= lyAO * lyAO;');
-    s.fragmentShader = s.fragmentShader.replace('LY_V', fade ? '1.0' : '-1.0');
-    if (edge) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float topo;\nvarying float vTopo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTopo = topo;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTopo;'); }
-    if (fade) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float fade;\nvarying float vFade;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = fade;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;'); }
-  };
-  mat.customProgramCacheKey = () => 'camadas' + (fade ? 'F' : '') + (edge ? 'E' : '') + pre + [sA, sB, sC, relief, ...detail].join();
-  return mat;
-}
 
 const X0 = 36, X1 = 110.6, Z0 = -16, Z1 = 16, NX = 497, NZ = 214, TOP = 1.15;
 const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };

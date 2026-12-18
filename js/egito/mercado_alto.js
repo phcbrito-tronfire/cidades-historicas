@@ -101,6 +101,7 @@ const JARS = [ // ânfora de alças sem alça, pote bojudo, jarro de cerveja, ga
   [V(0, 0), V(0.13, 0.01), V(0.27, 0.12), V(0.33, 0.3), V(0.28, 0.48), V(0.17, 0.57), V(0.16, 0.61), V(0.21, 0.66), V(0.19, 0.665), V(0.14, 0.61), V(0.13, 0.5)],
   [V(0, 0), V(0.06, 0.01), V(0.15, 0.1), V(0.23, 0.34), V(0.25, 0.56), V(0.18, 0.7), V(0.13, 0.74), V(0.13, 0.79), V(0.16, 0.82), V(0.14, 0.82), V(0.105, 0.77), V(0.1, 0.66)]];
 const jarG = (k, near = true) => once('jarro' + k + near, () => { const g = near ? smooth(JARS[k], 24, 26) : smooth(JARS[k], 14, 13), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = 1 + 0.008 * Math.sin(y * 95) + 0.012 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) + y * 4); p.setX(i, p.getX(i) * w); p.setZ(i, p.getZ(i) * w); } g.computeVertexNormals(); return g; }); // (as voltas do torno marcadas no barro)
+export const SHAPES = { smooth, loaf, figG, dateG, pomG, melonG, onionG, fishG, heapG, basketG, poleG, jarG }; // (usadas também no mercado de Roma)
 let jarN = 0;
 export function jarFine(B, M, x, y, z, s = 1, near = true) { const k = jarN++; B.geo(jarG(k % 3, near), M.terracotta, x, y, z, { s, ry: k * 1.7 }); }
 

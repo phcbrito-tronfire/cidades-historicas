@@ -11,6 +11,7 @@ import { terrainHeight, FB, TIBER } from './terrain.js';
 import { temple, roundTemple } from './forum.js';
 import { roofHalf, pedimentGeo } from '../atenas/arquitetura.js';
 import { rr } from '../comum/util.js';
+import { stallRome } from './mercado_alto.js';
 import { amphoraPile, amphoraLean } from './anfora.js';
 
 const V3 = THREE.Vector3;
@@ -73,7 +74,9 @@ export function buildMarket(B, M, out) {
   for (let i = 0; i < 10; i++) {
     const side = i < 5 ? -1 : 1, x = MARKET.x - 2 + side * 9, z = ZS[i % 5], type = TYPES[i];
     const fx = -side; // a frente da barraca aponta para o corredor
-    B.box(M.wood, 1.2, 0.95, 3.4, x + fx * 0.6, y, z); addBox(x + fx * 0.6, z, 1.2, 3.4, y - 1, y + 1);
+    addBox(x + fx * 0.6, z, 1.2, 3.4, y - 1, y + 1);
+    if (M.goods) { stallRome(B, M, x, y, z, fx, type, i); out.marketStalls.push({ x: x - fx * 0.6, z, ry: side < 0 ? Math.PI / 2 : -Math.PI / 2, type }); continue; } // gráfico alto
+    B.box(M.wood, 1.2, 0.95, 3.4, x + fx * 0.6, y, z);
     for (const dz of [-1.7, 1.7]) for (const dx of [-0.9, 1.3]) B.box(M.darkWood, 0.12, 2.6, 0.12, x + fx * dx, y, z + dz);
     B.box(M.awning[i % 4], 3.0, 0.05, 4.0, x + fx * 0.3, y + 2.55, z, { rz: fx * 0.18 });
     const top = y + 0.95, cx = x + fx * 0.6;
@@ -131,7 +134,8 @@ export function buildMarket(B, M, out) {
   out.marketPen = { x: px, z: pz, y };
   // ---- vasos com loureiros nas bordas da praça
   for (const [x, z] of [[FB.x0 + 1, FB.z0 + 22], [FB.x0 + 1, FB.z0 + 44], [FB.x0 + 1, FB.z1 - 14], [FB.x1 - 6, FB.z1 - 6], [FB.x0 + 6, FB.z1 - 6]]) {
-    B.geo(new THREE.CylinderGeometry(0.55, 0.42, 0.75, 12), M.terracotta, x, y + 0.37, z);
+    B.geo(new THREE.CylinderGeometry(0.55, 0.42, 0.75, M.plants ? 32 : 12), M.terracotta, x, y + 0.37, z); if (M.plants) for (const [r, h] of [[0.58, 0.7], [0.5, 0.2]]) B.geo(new THREE.TorusGeometry(r, 0.035, 8, 36), M.terracotta, x, y + h, z, { rx: Math.PI / 2 });
+    if (M.plants) { B.geo(M.plants.laurel, M.plant, x, y + 0.75, z, { ry: x + z }); B.geo(new THREE.CylinderGeometry(0.035, 0.05, 0.7, 7), M.darkWood, x, y + 0.95, z); addCircle(x, z, 0.6, y - 1, y + 1.2); continue; } // (loureiro de folhas)
     const g = new THREE.IcosahedronGeometry(0.9, 1); g.scale(1, 1.25, 1); B.geo(g, M.plant, x, y + 1.6, z);
     addCircle(x, z, 0.6, y - 1, y + 1.2);
   }

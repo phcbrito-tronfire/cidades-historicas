@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { ver } from '../comum/util.js';
 import { terrainHeight } from './terrain.js';
-import { layerMaterial } from './avenida.js';
+import { layerMaterial, bakedMaterial, wornPaint } from '../comum/camadas.js';
 
 const DIR = 'assets/piloto/', loader = new THREE.TextureLoader();
 const load = (f, srgb = false, rep = true) => loader.loadAsync(ver(DIR + f)).then((t) => { if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
@@ -17,45 +17,6 @@ export async function loadCity() {
   const [temple, ashlar, floor, obelisk, granite, column, wallN, wallM] = await Promise.all([...['templo', 'cantaria', 'piso', 'obelisco', 'granito', 'coluna'].map(pair), load('bairro/normal.jpg'), load('bairro/mascara.jpg')]);
   for (const t of [wallN, wallM]) t.wrapT = THREE.ClampToEdgeWrapping;
   return { temple, ashlar, floor, obelisk, granite, column, wallN, wallM };
-}
-
-// Superfície com a cor e o relevo prontos (w x h metros por volta) e, de perto, o grão da foto da pedra por cima
-function bakedMaterial({ d, n }, [w, h], [mu, mv], stone, { grain = 1, rough = 0.95, relief = 1, gloss = 0 } = {}) {
-  d.repeat.set(w, h); n.repeat.set(w, h); // (w, h: voltas por unidade de uv; mu, mv: metros por unidade de uv)
-  const m = new THREE.MeshStandardMaterial({ map: d, normalMap: n, roughness: rough, metalness: 0, envMapIntensity: 0.8 }), U = { tD: { value: stone.d }, tDn: { value: stone.n } };
-  const K = `vec2( ${(mu / w).toFixed(4)}, ${(mv / h).toFixed(4)} )`;
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tD, tDn;\nfloat bkAO;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
-vec2 bkM = vMapUv * ${K} / 1.9;
-vec4 bkN = texture2D( tDn, bkM );
-diffuseColor.rgb *= mix( vec3( 1.0 ), texture2D( tD, bkM ).rgb / max( textureLod( tD, vec2( 0.5 ), 20.0 ).rgb, vec3( 0.02 ) ), ${(0.6 * grain).toFixed(2)} );
-vec3 bkB = texture2D( normalMap, vNormalMapUv ).xyz; bkAO = bkB.z;
-diffuseColor.rgb *= mix( vec3( 0.66, 0.57, 0.50 ), vec3( 1.0 ), bkAO );`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = clamp( roughnessFactor - ${gloss.toFixed(2)} * smoothstep( 0.4, 0.8, bkN.z ), 0.2, 1.0 );`)
-      .replace('#include <normal_fragment_maps>', `vec2 bkQ = ( bkB.xy * 2.0 - 1.0 ) * ${relief.toFixed(2)} + ( bkN.xy * 2.0 - 1.0 ) * ${(0.55 * grain).toFixed(2)};
-normal = normalize( tbn * normalize( vec3( bkQ, 1.0 ) ) );`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= bkAO * bkAO; reflectedLight.indirectSpecular *= bkAO * bkAO;\n#include <aomap_fragment>');
-  };
-  const key = ['pronta', w, h, mu, mv, grain, relief, gloss].join(); m.customProgramCacheKey = () => key;
-  return m;
-}
-
-// Tinta gasta: no que é pintado liso (capitéis, cornijas, faixas), a pedra aparece onde a tinta caiu
-function wornPaint(m, stone, mask, amount = 0.5, flat = false) {
-  const U = { tS: { value: stone.d }, tW: { value: mask } };
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tS, tW;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
-{ vec3 wp = cameraPosition + vFogRay; vec2 q = ${flat ? 'wp.xz' : 'vec2( wp.x * 0.8 + wp.z, wp.y )'};
-vec3 st = texture2D( tS, q / 8.0 ).rgb;
-float a = texture2D( tW, fract( q / vec2( 9.0, 5.0 ) ) * vec2( 1.0, 0.7 ) + vec2( 0.0, 0.25 ) ).g, b = texture2D( tW, fract( q.yx / vec2( 3.1, 1.9 ) ) * vec2( 1.0, 0.7 ) + vec2( 0.0, 0.25 ) ).g;
-float keep = smoothstep( ${(amount - 0.05).toFixed(2)}, ${(amount + 0.07).toFixed(2)}, a * 0.6 + b * 0.4 + 0.02 );
-diffuseColor.rgb = mix( st, diffuseColor.rgb * 0.82 + st * 0.12, keep * 0.9 ); }`);
-  };
-  const key = 'gasta' + amount + flat; m.customProgramCacheKey = () => key; m.needsUpdate = true; return m;
 }
 
 // Parede de barro das casas: cada peça escolhe o seu pedaço da foto e mede a altura a partir do chão de verdade

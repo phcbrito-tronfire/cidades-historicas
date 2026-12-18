@@ -21,13 +21,16 @@ import { makeUnderwater } from '../comum/submerso.js';
 import { Artifacts } from './artifacts.js';
 import { isTouch, canTouch, setupTouch } from '../comum/touch.js';
 import { setupAmpulheta } from '../comum/ampulheta.js';
-import { pressTerrain, buildTerrain, buildHorizon, terrainHeight, coastC, inRiver, WATER_Y, BOUNDS, FORUM, CIRCUS, PALATINE, CAPITOL, NAUMACHIA, ISOLA } from './terrain.js';
+import { FB, pressTerrain, buildTerrain, buildHorizon, terrainHeight, coastC, inRiver, WATER_Y, BOUNDS, FORUM, CIRCUS, PALATINE, CAPITOL, NAUMACHIA, ISOLA } from './terrain.js';
 import { COL, dOf } from './coliseu.js';
 import { buildCity } from './buildings.js';
+import { loadRome, dressPaving } from './cidade_alta.js';
+import { loadPeople } from '../comum/gente.js';
+import { CAST } from './elenco.js';
 import { placeColossus } from './forum.js';
 import { placeLandmarks } from './domus.js';
 import { registerSculptures } from '../comum/sculptures.js';
-import { loadHumanModel } from '../comum/mixamo.js';
+import { loadHumanModel, setEye } from '../comum/mixamo.js';
 import { Actors } from './npcs.js';
 import { Player } from '../comum/player.js';
 import { Quests, OBJECTIVES } from './quests.js';
@@ -100,15 +103,19 @@ async function main() {
 
   const step = async (f, t) => { ui.progress(f, t); await nextFrame(); await nextFrame(); };
   await step(0.03, 'Cortando travertino nas pedreiras de Tívoli...');
+  // gráfico alto: as superfícies de Roma no padrão de Mênfis (cidade_alta.js), baixadas junto com as fotos comuns
+  const fineRome = quality === 'alto' ? loadRome() : null, finePeople = quality === 'alto' ? loadPeople(CAST, { wool: true }) : null; fineRome?.catch(() => {}); finePeople?.catch(() => {});
   const pbr = await loadPBR('assets/textures', (f) => ui.progress(0.03 + f * 0.15));
   retint(pbr.marble_01.map, { desat: 0.88, gain: 1.22, tint: [1, 1, 1.02] }); // mármore branco de Carrara, não cor de areia
   retint(pbr.pedra_clara.map, { desat: 0.6, gain: 1.12, tint: [1.02, 1, 0.97] }); // travertino: claro, quase branco
   retint(pbr.clay_roof_tiles_02.map, { desat: 0.08, gain: 1.2, tint: [1.04, 1, 0.94] }); // telhas de barro alaranjadas e vivas
   const tex = getTextures(); tex.pbr = pbr;
+  if (fineRome) try { tex.fine = await fineRome; } catch (e) { console.warn('Sem as superfícies do gráfico alto; seguem as comuns', e); }
   await step(0.18, 'Chamando o povo de Roma...');
   await loadHumanModel(null, tex, (f) => ui.progress(0.18 + f * 0.07));
   await step(0.26, 'Moldando as sete colinas e o Tibre...');
   const world = buildTerrain(scene, tex);
+  if (tex.fine) dressPaving(world.mat, tex.fine, { FORUM, COL, FB });
   // o Tibre e o mar Tirreno: um plano d'água só (o rio é mais barrento perto da cidade, o mar mais azul)
   const water = makeWater({
     width: 7000, height: 7000, x: -350, z: 250, y: WATER_Y, normals: tex.waterNormals, waterColor: 0x1b6a8a, shallowColor: 0x6fb8a4, tint: 0.3, tintDepth: 12, reflect: 0.5, bright: 0.45,
@@ -132,6 +139,7 @@ async function main() {
   const sea = await buildSea(scene, tex, { onSting: () => { health.damage(12); ui.toast('Ai! Uma água-viva — queima como fogo.'); } });
 
   await step(0.68, 'Abrindo os portões do Coliseu...');
+  if (finePeople) try { await finePeople; } catch (e) { console.warn('Sem as pessoas detalhadas; seguem as comuns', e); }
   const actors = new Actors(scene, city);
   actors.camera = camera;
   actors.spawnRome(); // povo de Roma pelas ruas, no Fórum e em volta do Coliseu
@@ -158,9 +166,10 @@ async function main() {
   mount.onHoof = (o) => { audio.hoof(o); if (o.wet) fx.ripple(new THREE.Vector3(o.at.x, o.wl + 0.02, o.at.z), 1.2); };
 
   await step(0.9, 'Acendendo as tochas do ambulacro...');
+  if (tex.fine) { PRESETS.tarde.hemiGround = 0xa89a88; PRESETS.manha.hemiGround = 0x7c7168; PRESETS.tarde.hemiSky = 0xe2e1de; } // (o chão agora é pedra e terra: a claridade que volta dele não é mais esverdeada)
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: city.lights });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.42, leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
-  setupAmbiente(sky, PRESETS, { fill: { manha: 1.7 }, env: { manha: 4.8 }, tint: { manha: [0.8, 1.04, 1.1] } }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
+  setupAmbiente(sky, PRESETS, { fill: { manha: 1.7 }, env: { manha: 4.8 }, tint: { manha: [0.8, 1.04, 1.1], ...(tex.fine && { tarde: [1.18, 1.01, 0.82] }) } }); // (a pedra clara na sombra ficava azul) // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   const quests = new Quests(scene, city, tex.glow, ui, audio);
   const amp = setupAmpulheta({ cidade: 'roma', quests, player, final: 'prefeito' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   const extraLooks = []; // (a roupa de gladiador: entra na lista quando o resto de Roma estiver pronto, logo abaixo)
@@ -170,6 +179,7 @@ async function main() {
   // os jogos do Coliseu: o programa muda a cada novo dia (gladiadores, caçada, desfile, batalha naval)
   const games = new Games(scene, city, { toast: (m, k, ms) => ui.toast(m, k, ms), info: (c) => artifacts.showInfo(c), audio, quality, renderer });
   games.lastPhase = sky.current;
+  setEye(camera); // (a centúria, as tripulações, o circo: de longe, cada pessoa numa malha só)
   const legion = new Legion(scene); // uma centúria marchando em volta do Coliseu
   const naumachia = buildNaumachia(scene, city.M, games.crowd.geometry, games.crowd.material, { fx, toast: (m, k, ms) => ui.toast(m, k, ms), quality });
   const races = new Races(scene, { crowdGeo: games.crowd.geometry, crowdMat: games.crowd.material, quality, toast: (m, k, ms) => ui.toast(m, k, ms), excite: () => { games.excite = 1; } }); // bigas no Circo Máximo
