@@ -133,6 +133,14 @@ function joinParts(sc) {
   }
 }
 
+// o coque atravessava o véu na nuca: o cabelo de trás, que o véu já esconde, sai (a linha do cabelo na testa fica)
+function trimUnderVeil(sc) {
+  const hair = sc.getObjectByName('Peruca'); let veil = false; sc.traverse((o) => { if (o.isSkinnedMesh && o.material.name === 'Palla') veil = true; });
+  if (!veil || !hair?.geometry.index) return; const g = hair.geometry, p = g.attributes.position, ix = g.index.array, keep = []; g.computeBoundingBox();
+  const { min, max } = g.boundingBox, cut = min.z + (max.z - min.z) * 0.3;
+  for (let i = 0; i < ix.length; i += 3) if ((p.getZ(ix[i]) + p.getZ(ix[i + 1]) + p.getZ(ix[i + 2])) / 3 > cut) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+  g.setIndex(keep);
+}
 // a foto do tecido é de linho cru, amarelado (Egito). A lã romana é branca ou tingida: aqui se tira esse amarelo, de perto e de longe
 const WOOL = [1.15, 1.32, 1.8], WOOL_PLEATS = [1.5, 1.75, 2.4], byWool = (c, k) => { c.r *= k[0]; c.g *= k[1]; c.b *= k[2]; };
 function woolFar(g) {
@@ -144,7 +152,7 @@ function woolFar(g) {
 export async function loadPeople(names, { wool = false } = {}) {
   const L = new GLTFLoader();
   await Promise.all(names.filter((n) => !PEOPLE[n]).map(async (n) => {
-    const g = await L.loadAsync(ver(DIR + n + '.glb')), sc = g.scene; let sk = null; joinParts(sc);
+    const g = await L.loadAsync(ver(DIR + n + '.glb')), sc = g.scene; let sk = null; joinParts(sc); trimUnderVeil(sc);
     sc.traverse((o) => { if (o.isSkinnedMesh) sk = o.skeleton; });
     const idx = {}, pos = {}; sk.bones.forEach((b, i) => { const k = b.name.replace(/^mixamorig\d*:?/, ''); idx[k] = i; pos[k] = new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()); });
     sc.traverse((o) => {
