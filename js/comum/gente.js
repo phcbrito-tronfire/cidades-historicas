@@ -5,6 +5,7 @@
 //  - saia: o pano acompanha a perna que o empurra (a da frente na frente, a de trás atrás), em vez de furar no passo
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ver } from './util.js';
@@ -186,7 +187,7 @@ function woolFar(g) {
 }
 
 export async function loadPeople(names, { wool = false, wrapped = false } = {}) {
-  const L = new GLTFLoader();
+  const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // (as malhas vêm compactadas: um terço do tamanho)
   await Promise.all(names.filter((n) => !PEOPLE[n]).map(async (n) => {
     const g = await L.loadAsync(ver(DIR + n + '.glb')), sc = g.scene; let sk = null; const wrap = wrapped && !!sc.getObjectByName('SaiaToga'); if (wrap) dropSash(sc); joinParts(sc); trimUnderVeil(sc);
     sc.traverse((o) => { if (o.isSkinnedMesh) sk = o.skeleton; });

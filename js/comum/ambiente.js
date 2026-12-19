@@ -10,6 +10,22 @@ import './ceu.js';
 
 const C = THREE.ShaderChunk;
 
+// ---------------- lanternas, tochas e fogueiras em laço ----------------
+// O three.js escreve a conta da luz por extenso, uma vez para cada luz de ponto: com 19 luzes, cada programa ficava enorme e
+// a placa levava 30% mais tempo para compilar. Num laço a conta é a mesma; e a luz que não chega ao ponto (apagada ou longe)
+// nem é calculada. Com sombra nas luzes de ponto (nenhuma cidade usa) continua por extenso, como o three.js precisa.
+{ const s = C.lights_fragment_begin, a = s.indexOf('#pragma unroll_loop_start'), e = '#pragma unroll_loop_end', b = s.indexOf(e, a), head = s.slice(0, a);
+  if (a > 0 && b > a && head.includes('PointLight pointLight;') && s.slice(a, b).includes('pointLight = pointLights[ i ]')) C.lights_fragment_begin = head + /* glsl */`#if NUM_POINT_LIGHT_SHADOWS > 0
+	` + s.slice(a, b + e.length) + /* glsl */`
+	#else
+	for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+		pointLight = pointLights[ i ];
+		getPointLightInfo( pointLight, geometryPosition, directLight );
+		if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
+	}
+	#endif` + s.slice(b + e.length);
+  else console.warn('luzes em laço: o trecho do three.js mudou; ficam por extenso'); }
+
 // ---------------- contraluz ----------------
 export const RIM = {
   sun: { value: new THREE.Vector3(0.3, 0.8, 0.5) }, // direção do sol ou da lua, no mundo

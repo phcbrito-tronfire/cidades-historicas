@@ -85,6 +85,12 @@ export function polyDist(L, x, z) {
   return { d: best, x: bx, z: bz, s: bs };
 }
 
+// a mesma distância para quem só quer saber de perto: fora do retângulo da linha (com m metros de folga) nem faz a conta.
+// (a altura do chão é pedida milhões de vezes na abertura, e quase sempre longe da trilha e do riacho)
+const AWAY = { d: 1e9, x: 0, z: 0, s: 0 }, boxOf = (L) => [Math.min(...L.map((p) => p[0])), Math.max(...L.map((p) => p[0])), Math.min(...L.map((p) => p[1])), Math.max(...L.map((p) => p[1]))];
+const TRAIL_BOX = boxOf(TRAIL), STREAM_BOX = boxOf(STREAM);
+function nearLine(L, B, x, z, m) { return x < B[0] - m || x > B[1] + m || z < B[2] - m || z > B[3] + m ? AWAY : polyDist(L, x, z); }
+
 // ---- o Fuji: perfil côncavo (manso embaixo, ~35° no alto), cratera rasa e as ravinas que descem do cume
 export function fujiR(x, z) { return Math.hypot(x - FUJI.x, z - FUJI.z); }
 export function fujiH(x, z) {
@@ -143,7 +149,7 @@ function landRaw(x, z) {
   // arrozais: o chão quase plano, em leve degrau (os tabuleiros vêm depois)
   { const d = Math.max(FIELDS.x0 - 4 - x, x - FIELDS.x1 - 4, FIELDS.z0 - 4 - z, z - FIELDS.z1 - 4, 0); h = lerp(FIELDS.y, h, ss(0, 40, d)); } // (o campo inteiro num nível só: nada de degrau nem de terreno afundado)
   // a trilha: um banco cortado na encosta (sem degraus bruscos de um lado para o outro)
-  { const T = polyDist(TRAIL, x, z); if (T.d < 14 && z > 200) { const hc = base(T.x, T.z); h = lerp(hc, h, ss(TRAIL_HW, 12, T.d)); } }
+  { const T = z > 200 ? nearLine(TRAIL, TRAIL_BOX, x, z, 14) : AWAY; if (T.d < 14) { const hc = base(T.x, T.z); h = lerp(hc, h, ss(TRAIL_HW, 12, T.d)); } }
   // os patamares das estações (cortados na encosta, com a trilha ao lado no mesmo nível)
   for (const st of STATIONS) { const d = Math.hypot(x - st.x, z - st.z); if (d < 26) h = lerp(st.y, h, ss(9.5, 20, d)); }
   // o lago: fundo de até 12 m, praia de seixos na borda
@@ -173,7 +179,7 @@ export function terrainHeight(x, z) {
   // o riacho: o leito plano, um barranco curto que passa logo da altura da água (a fita d'água entra nele: nada de
   // água flutuando sobre a margem) e depois a encosta suave;
   // onde o chão de um lado é mais baixo que a água, um dique baixo de terra segura o riacho
-  { const S = polyDist(STREAM, x, z); if (S.d < 14) { const bed = bedAt(S.s), bank = S.d < 5 ? bed + 0.85 * ss(3.0, 5.0, S.d) : lerp(bed + 0.85, Math.max(h, bed + 1.0), ss(5.0, 11.5, S.d)); h = lerp(bank, h, ss(11.5, 14, S.d)); } }
+  { const S = nearLine(STREAM, STREAM_BOX, x, z, 14); if (S.d < 14) { const bed = bedAt(S.s), bank = S.d < 5 ? bed + 0.85 * ss(3.0, 5.0, S.d) : lerp(bed + 0.85, Math.max(h, bed + 1.0), ss(5.0, 11.5, S.d)); h = lerp(bank, h, ss(11.5, 14, S.d)); } }
   // o tameike: fundo de até 1,6 m, margem de terra
   { const e = inTameike(x, z); if (e < 1.8) { const W = tameikeLevel(), bed = W - 0.35 - 1.25 * Math.pow(Math.max(0, 1 - e * e), 0.6); h = e < 1 ? Math.min(h, bed) : lerp(Math.min(h, lerp(W - 0.35, W + 0.45, (e - 1) / 0.14)), h, ss(1.0, 1.8, e)); } }
   // o laguinho da cratera: até ~75 cm de fundo, a margem baixa logo acima da água
@@ -205,10 +211,10 @@ setWater(waterLevelAt);
 function surface(x, z, h, slope) {
   const n = fbm(x * 0.02 + 11, z * 0.02, 3), n2 = fbm(x * 0.09, z * 0.09, 2);
   let shore = 0; if (inLake(x, z, 26)) shore = 1 - ss(0.4, 2.6, h);
-  const S = polyDist(STREAM, x, z); shore = Math.max(shore, 1 - ss(STREAM_HW, STREAM_HW + 3, S.d), 1 - ss(1.0, 1.3, inTameike(x, z)));
+  const S = nearLine(STREAM, STREAM_BOX, x, z, STREAM_HW + 3); shore = Math.max(shore, 1 - ss(STREAM_HW, STREAM_HW + 3, S.d), 1 - ss(1.0, 1.3, inTameike(x, z)));
   const st = Math.max(Math.abs(x - STREET.x) - STREET.hw, z < STREET.z0 ? STREET.z0 - z : z > STREET.z1 + 60 ? z - STREET.z1 - 60 : 0, 0);
   let road = 1 - ss(0, 1.5, st);
-  const T = polyDist(TRAIL, x, z); const trail = z > 120 ? 1 - ss(TRAIL_HW - 0.4, TRAIL_HW + 1.2, T.d) : 0;
+  const T = nearLine(TRAIL, TRAIL_BOX, x, z, TRAIL_HW + 2); const trail = z > 120 ? 1 - ss(TRAIL_HW - 0.4, TRAIL_HW + 1.2, T.d) : 0;
   road = Math.max(road, z > 120 ? 0 : 0);
   const fuji = fujiH(x, z), high = ss(290, 380, fuji); // acima disto acaba a floresta: cascalho e escória
   let ground = Math.max(road, ss(0.6, 0.85, n2) * 0.25) + high * 0.6;
@@ -253,8 +259,8 @@ export function forestAt(x, z) {
   if (Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < TEMPLE.r * 0.55) f = 0;
   if (inLake(x, z, 30)) f = 0;
   if (x > FARMLAND.x0 - 8 && x < FARMLAND.x1 + 8 && z > FARMLAND.z0 - 8 && z < FARMLAND.z1 + 8) f = 0;
-  if (polyDist(TRAIL, x, z).d < TRAIL_HW + 2.5) f = 0;
-  if (polyDist(STREAM, x, z).d < STREAM_HW + 2.6 || inTameike(x, z) < 1.9) f = 0;
+  if (nearLine(TRAIL, TRAIL_BOX, x, z, TRAIL_HW + 3).d < TRAIL_HW + 2.5) f = 0;
+  if (nearLine(STREAM, STREAM_BOX, x, z, STREAM_HW + 3).d < STREAM_HW + 2.6 || inTameike(x, z) < 1.9) f = 0;
   return f;
 }
 

@@ -14,6 +14,21 @@ const onTarget = (renderer, rt, fn) => { const prev = renderer.getRenderTarget()
 // o mesmo material vira programas diferentes conforme o objeto que o usa (instâncias, ossos, cor por vértice...)
 const variant = (o) => { const a = o.geometry?.attributes || {}; return `${+!!o.isInstancedMesh}${+!!o.instanceColor}${+!!o.isSkinnedMesh}${+!!o.isPoints}${+!!o.isLine}${+!!a.color}${+!!a.tangent}${+!!a.uv1}${+!!o.morphTargetInfluences}`; };
 
+// Ensaio da primeira imagem: o quadro corre inteiro, mas em vez de desenhar só anota que material cada peça usa. É assim que
+// aparecem os programas que não estão nos materiais da cena (a sombra de cada tipo de peça, as normais da penumbra, o brilho,
+// o passe final): eles eram compilados um a um dentro do primeiro quadro, com a página parada ~5 s; anotados antes, são
+// pedidos junto com os outros e a placa compila todos ao mesmo tempo.
+function rehearse(renderer, frame) {
+  const out = new Map(), roots = [], draw = renderer.renderBufferDirect, render = renderer.render;
+  renderer.render = function (root, cam) { roots.push(root); try { return render.call(this, root, cam); } finally { roots.pop(); } };
+  renderer.renderBufferDirect = (cam, sc, _geometry, m, o) => { // (o material da sombra é um só, que muda de lado e de recorte a cada peça: guarda como ele estava)
+    const root = roots[roots.length - 1], direct = renderer.getRenderTarget() === null, k = [m.uuid, variant(o), m.side, +!!m.map, +!!m.alphaMap, +(m.alphaTest > 0), root.id, +direct, +!sc].join();
+    if (!out.has(k)) out.set(k, { m, o, root, direct, cam, bare: !sc, was: { side: m.side, map: m.map, alphaMap: m.alphaMap, alphaTest: m.alphaTest } });
+  };
+  try { frame(); } finally { renderer.renderBufferDirect = draw; renderer.render = render; }
+  return [...out.values()];
+}
+
 function texturesOf(materials) {
   const out = new Set();
   for (const m of materials) {
@@ -44,12 +59,26 @@ export async function warmUp(renderer, scene, camera, frame = null, onProgress =
   // dezenas de milhares de objetos a cada lote só para achar as luzes)
   const target = Object.create(scene); target.traverseVisible = (cb) => { for (const l of lights) cb(l); };
   report(0, 'Preparando os gráficos para o seu computador...');
+  await breath();
+  const shadows = () => { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; };
+  scene.updateMatrixWorld();
+  let extra = []; if (frame) try { shadows(); extra = rehearse(renderer, frame); } catch (e) { console.warn('ensaio da primeira imagem:', e); }
   let t0 = performance.now();
   for (let i = 0; i < todo.length; i += 24) {
     const end = Math.min(i + 24, todo.length);
     const batch = { traverse: (cb) => { for (let j = i; j < end; j++) cb(todo[j]); }, traverseVisible: () => {} };
     onTarget(renderer, rt, () => renderer.compile(batch, camera, target));
     if (performance.now() - t0 > 14) { report((end / todo.length) * 0.08); await breath(); t0 = performance.now(); }
+  }
+
+  // ... e os que o ensaio achou: cada um com as luzes da cena em que é desenhado e do jeito que o material estava na hora
+  for (const { m, o, root, direct, cam, bare, was } of extra) {
+    if (root === scene && !direct && !bare && seen.has(m.uuid + variant(o)) && [].concat(o.material).includes(m)) continue;
+    const now = {}; for (const k in was) now[k] = m[k]; Object.assign(m, was);
+    const obj = Object.create(o, { material: { value: m } }), to = Object.create(root, { isScene: { value: !bare && root.isScene === true }, traverseVisible: { value: (cb) => { if (root === scene) for (const l of lights) cb(l); } } });
+    onTarget(renderer, direct ? null : rt, () => renderer.compile({ traverse: (cb) => cb(obj), traverseVisible: () => {} }, cam, to));
+    Object.assign(m, now);
+    if (performance.now() - t0 > 14) { await breath(); t0 = performance.now(); }
   }
 
   // 2) espera a placa terminar, sem parar a página: é esta espera que antes congelava a tela
@@ -74,10 +103,10 @@ export async function warmUp(renderer, scene, camera, frame = null, onProgress =
   // (um só: desenhar também num alvo minúsculo antes repetia a cena inteira, sem culling, à toa)
   report(0.88, 'Quase lá: montando a primeira imagem...');
   await sleep(30);
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
-  scene.updateMatrixWorld();
+  shadows();
+  const asked = renderer.info.programs.length;
   if (frame) frame(); else onTarget(renderer, rt, () => renderer.render(scene, camera));
+  if (renderer.info.programs.length > asked) console.info('aquecimento:', renderer.info.programs.length - asked, 'programas só na primeira imagem');
   rt.dispose();
   renderer.shadowMap.autoUpdate = auto;
   camera.layers.mask = mask;

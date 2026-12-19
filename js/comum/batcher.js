@@ -14,10 +14,12 @@ import { installDetail, markDetail } from './superficie.js';
   const C = THREE.ShaderChunk;
   C.map_pars_fragment += `
 #ifdef MACRO_VAR
-	float mvHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+	// (os oito cantos do cubo em duas contas de quatro: o mesmo resultado, com um programa bem menor para a placa compilar)
 	float mvNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
-		return mix( mix( mix( mvHash( i ), mvHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( mvHash( i + vec3( 0, 1, 0 ) ), mvHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
-			mix( mix( mvHash( i + vec3( 0, 0, 1 ) ), mvHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( mvHash( i + vec3( 0, 1, 1 ) ), mvHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+		vec3 a = fract( i * 0.3183099 + 0.1 ) * 17.0, b = fract( ( i + 1.0 ) * 0.3183099 + 0.1 ) * 17.0;
+		vec4 px = vec4( a.x, b.x, a.x, b.x ), py = vec4( a.y, a.y, b.y, b.y );
+		vec4 q = mix( fract( px * py * a.z * ( px + py + a.z ) ), fract( px * py * b.z * ( px + py + b.z ) ), f.z );
+		vec2 r = mix( q.xz, q.yw, f.x ); return mix( r.x, r.y, f.y ); }
 #endif`;
   C.map_fragment += `
 #if defined( MACRO_VAR ) && defined( USE_FOG )
