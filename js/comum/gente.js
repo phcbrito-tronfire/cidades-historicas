@@ -55,6 +55,35 @@ const SKIRT = /* glsl */`
 }
 #endif
 `;
+// as mangas largas do quimono: cada ponto guarda quanto está abaixo do braço (_drop). O braço leva o alto da manga e o resto pende para
+// baixo, para onde quer que ele vá; com o braço caído, o pano sobra para trás, em vez de virar uma tira fina
+const SLEEVE = /* glsl */`
+#ifdef USE_SKINNING
+{
+  mat4 mB = getBoneMatrix( skinIndex.x ) * skinWeight.x + getBoneMatrix( skinIndex.y ) * skinWeight.y + getBoneMatrix( skinIndex.z ) * skinWeight.z + getBoneMatrix( skinIndex.w ) * skinWeight.w;
+  float sd = sign( position.x ), big = length( modelMatrix[ 0 ].xyz );
+  float vert = smoothstep( 0.78, 0.99, -normalize( ( mB * bindMatrix * vec4( sd * 0.7071, -0.7071, 0.0, 0.0 ) ).xyz ).y );
+  vec3 hang = normalize( vec3( 0.0, -1.0, 0.0 ) + normalize( mat3( modelMatrix ) * vec3( sd * 0.28, 0.0, -1.0 ) ) * 0.42 * vert );
+  big *= 1.0 - 0.50 * vert * smoothstep( 0.17, 0.42, abs( position.x ) ); // (do lado do punho ele se junta e sobe um pouco)
+  #ifdef SK_POS
+    transformed = ( bindMatrixInverse * vec4( ( mB * bindMatrix * vec4( position.x, position.y + _drop, position.z, 1.0 ) ).xyz + hang * _drop * big, 1.0 ) ).xyz;
+  #else
+    vec3 nW = normalize( ( mB * bindMatrix * vec4( normal, 0.0 ) ).xyz ); nW = normalize( mix( nW, nW - hang * dot( nW, hang ) + vec3( 1e-4 ), smoothstep( 0.0, 0.06, _drop ) * 0.85 ) );
+    objectNormal = normalize( ( bindMatrixInverse * vec4( nW, 0.0 ) ).xyz );
+  #endif
+}
+#endif
+`;
+// (rest: a regra dos pontos que não pendem — a comum, ou a da saia na malha de longe)
+function sleeveShader(mat, rest = false) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+  mat.onBeforeCompile = function (s, r) {
+    if (prev) prev.call(this, s, r); const v = s.vertexShader, pos = rest ? '#define SK_POS\n' + SKIRT : '#include <skinning_vertex>', nor = rest ? SKIRT : '#include <skinnormal_vertex>';
+    if (!v.includes(pos)) console.warn('manga: o trecho do three.js mudou');
+    s.vertexShader = v.replace('#include <common>', 'attribute float _drop;\n#include <common>').replace(pos, `#define SK_POS\nif ( _drop > 0.0 ) {${SLEEVE}} else {\n${rest ? SKIRT : C.skinning_vertex}\n}`).replace(nor, `if ( _drop > 0.0 ) {${SLEEVE}} else {\n${rest ? SKIRT : C.skinnormal_vertex}\n}`);
+  };
+  mat.customProgramCacheKey = () => 'manga' + (rest ? 'longe' : ''); void key; return mat;
+}
 export function skirtShader(mat, idx, knee) {
   mat.defines = { ...mat.defines, SK_HIPS: idx.Hips + '.0', SK_LUP: idx.LeftUpLeg + '.0', SK_RUP: idx.RightUpLeg + '.0', SK_LLEG: idx.LeftLeg + '.0', SK_RLEG: idx.RightLeg + '.0' };
   const prev = mat.onBeforeCompile;
@@ -77,13 +106,13 @@ export function skirtAttrs(g, idx, knee) {
   g.setAttribute('aoSk', new THREE.BufferAttribute(a, 2)); g.setAttribute('aoLeg', new THREE.BufferAttribute(b, 4));
 }
 export function skirtNormalMaterial(mat) {
-  mat.defaultAttributeValues = { ...mat.defaultAttributeValues, aoSk: [0, 0], aoLeg: [0, 0, 0, 0] }; // (quem não é pano: 0 = como sempre)
+  mat.defaultAttributeValues = { ...mat.defaultAttributeValues, aoSk: [0, 0], aoLeg: [0, 0, 0, 0], _drop: [0] }; // (quem não é pano: 0 = como sempre)
   const prev = mat.onBeforeCompile, C = THREE.ShaderChunk;
   mat.onBeforeCompile = function (s, r) {
     if (prev) prev.call(this, s, r);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aoSk;\nattribute vec4 aoLeg;\n#define SK_HIPS aoSk.y\n#define SK_LUP aoLeg.x\n#define SK_RUP aoLeg.y\n#define SK_LLEG aoLeg.z\n#define SK_RLEG aoLeg.w\n#define uKnee aoSk.x')
-      .replace('#include <skinnormal_vertex>', `if ( aoSk.x > 0.0 ) {${SKIRT}} else {\n${C.skinnormal_vertex}\n}`)
-      .replace('#include <skinning_vertex>', `if ( aoSk.x > 0.0 ) {\n#define SK_POS\n${SKIRT}} else {\n${C.skinning_vertex}\n}`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aoSk;\nattribute vec4 aoLeg;\nattribute float _drop;\n#define SK_HIPS aoSk.y\n#define SK_LUP aoLeg.x\n#define SK_RUP aoLeg.y\n#define SK_LLEG aoLeg.z\n#define SK_RLEG aoLeg.w\n#define uKnee aoSk.x')
+      .replace('#include <skinnormal_vertex>', `if ( _drop > 0.0 ) {${SLEEVE}} else if ( aoSk.x > 0.0 ) {${SKIRT}} else {\n${C.skinnormal_vertex}\n}`)
+      .replace('#include <skinning_vertex>', `\n#define SK_POS\nif ( _drop > 0.0 ) {${SLEEVE}} else if ( aoSk.x > 0.0 ) {\n${SKIRT}} else {\n${C.skinning_vertex}\n}`);
   };
   mat.customProgramCacheKey = () => 'normal-saia'; mat.needsUpdate = true; return mat;
 }
@@ -92,7 +121,7 @@ export function skirtNormalMaterial(mat) {
 const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); // (só faz sombra)
 function farMesh(o, idx, knee) {
   const m = o.material; m.side = THREE.DoubleSide; m.vertexColors = true; m.metalness = 0; skirtShader(m, idx, knee); skirtAttrs(o.geometry, idx, knee); m.customProgramCacheKey = () => 'longe'; o.receiveShadow = true; o.castShadow = true; o.visible = false;
-  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, knee); o.customDepthMaterial = d;
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, knee); if (o.geometry.attributes._drop) { sleeveShader(m, true); sleeveShader(d, true); } o.customDepthMaterial = d;
 }
 const FAR_TINT = new Map();
 // o tom de pele e de linho de cada um vai na própria cor dos pontos (uv.x diz o que é: pele, linho, o resto, ou o manto)
@@ -123,7 +152,7 @@ function joinParts(sc) {
   const sets = new Map();
   sc.traverse((o) => {
     if (!o.isSkinnedMesh || /^(Longe|Pele|Olhos|Cilios|Sobrancelha|Peruca|Touca|Cabelo)/.test(o.name)) return;
-    const k = [o.material.name, /^Saia/.test(o.name), /^Cinto/.test(o.name), /^(Linho|Vestido)/.test(o.name), /Pregas/.test(o.name), o.parent.uuid].join(); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(o);
+    const k = [o.material.name, /^Saia/.test(o.name), /^Cinto/.test(o.name), /^(Linho|Vestido)/.test(o.name), /Pregas/.test(o.name), /^Manga/.test(o.name), o.parent.uuid].join(); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(o);
   });
   for (const L of sets.values()) {
     if (L.length < 2) continue; const tinted = L.find((o) => o.geometry.attributes.color), C = tinted && tinted.geometry.attributes.color;
@@ -167,9 +196,10 @@ export async function loadPeople(names, { wool = false, wrapped = false } = {}) 
       if (!o.isSkinnedMesh) return; const m = o.material; if (o.name === 'Longe') { if (wool) woolFar(o.geometry); farMesh(o, idx, pos.LeftLeg.y); return; } o.castShadow = !/Cilios|Sobrancelha|Olhos/.test(o.name); o.receiveShadow = true;
       if (m.map) m.map.anisotropy = 8;
       if (o.name === 'Pele') skinMaterial(m);
-      if (/^Saia|^Cinto/.test(o.name)) { o.material = m.clone(); }
-      if ((/^Saia|^Linho|^Vestido|^Cinto/.test(o.name) && !/Couro|Leopardo|Ferro|Latao/.test(m.name)) || m.name === 'PanoTouca') { const first = !o.material.userData.cloth, p = /Pregas/.test(o.name); clothMaterial(o.material, p); o.material.userData.cloth = true; if (wool && first) byWool(o.material.color, p ? WOOL_PLEATS : WOOL); }
+      if (/^Saia|^Cinto|^Manga/.test(o.name)) { o.material = m.clone(); }
+      if ((/^Saia|^Linho|^Vestido|^Cinto|^Manga/.test(o.name) && !/Couro|Leopardo|Ferro|Latao/.test(m.name)) || m.name === 'PanoTouca') { const first = !o.material.userData.cloth, p = /Pregas/.test(o.name); clothMaterial(o.material, p); o.material.userData.cloth = true; if (wool && first) byWool(o.material.color, p ? WOOL_PLEATS : WOOL); }
       if (/^Saia/.test(o.name)) { skirtShader(o.material, idx, pos.LeftLeg.y); skirtAttrs(o.geometry, idx, pos.LeftLeg.y); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); skirtShader(d, idx, pos.LeftLeg.y); o.customDepthMaterial = d; o.userData.depth = d; }
+      if (/^Manga/.test(o.name)) { sleeveShader(o.material); o.customDepthMaterial = sleeveShader(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })); }
     });
     PEOPLE[n] = sc;
   }));
@@ -183,12 +213,18 @@ function shareSkin() {
 }
 // a mesma pessoa com outro tom de pele e de linho (o material é repartido entre os que têm o mesmo tom)
 const TINTED = new Map();
-function tinted(mat, color, key) {
-  const k = mat.uuid + key; if (TINTED.has(k)) return TINTED.get(k);
-  const m = mat.clone(); m.color.copy(mat.color).multiply(new THREE.Color(color)); m.defines = { ...mat.defines }; m.onBeforeCompile = mat.onBeforeCompile; m.customProgramCacheKey = mat.customProgramCacheKey; TINTED.set(k, m); return m;
+function tinted(mat, color, key, pat) {
+  const k = mat.uuid + key + (pat ? pat.key : ''); if (TINTED.has(k)) return TINTED.get(k);
+  const m = mat.clone(); m.color.copy(mat.color).multiply(new THREE.Color(color)); m.defines = { ...mat.defines }; m.onBeforeCompile = mat.onBeforeCompile; m.customProgramCacheKey = mat.customProgramCacheKey; if (pat) patterned(m, pat); TINTED.set(k, m); return m;
 }
-const UNDYED = /CintoCor|Leopardo|Toga|Palla|Purpura|Ferro|Latao|Couro/; // (o que não leva a tinta da túnica)
-export function personModel(n, skin, linen, wrap) {
+// a estampa do pano (listras, quadradinhos...): um desenho em preto e branco; onde é branco entra a cor do fio. pat = { key, tex, color, scale }
+function patterned(m, pat) {
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey.call(m), U = { uPat: { value: pat.tex }, uPatC: { value: new THREE.Color(pat.color) }, uPatS: { value: pat.scale || 1 } };
+  m.onBeforeCompile = function (s, r) { if (prev) prev.call(this, s, r); Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPat; uniform vec3 uPatC; uniform float uPatS;').replace('#include <map_fragment>', '#include <map_fragment>\n{ float pk = texture2D( uPat, vMapUv * uPatS ).r; diffuseColor.rgb = mix( diffuseColor.rgb, uPatC * ( 0.75 + 0.35 * sampledDiffuseColor.g ), pk * 0.92 ); }'); };
+  m.customProgramCacheKey = () => key + '/estampa';
+}
+const UNDYED = /CintoCor|Juban|Gola|Motoyui|PanoPerna|Polaina|Tabi|Cordao|Mon|Leopardo|Toga|Palla|Purpura|Ferro|Latao|Couro/; // (o que não leva a tinta da túnica)
+export function personModel(n, skin, linen, wrap, dyes) { // (dyes: { obi, pattern, wrapPattern } — as roupas japonesas)
   const model = SkeletonUtils.clone(PEOPLE[n]); let sk = null;
   model.traverse((o) => { if (!o.isSkinnedMesh) return; if (!sk) sk = o.skeleton; else if (o.skeleton.bones.length === sk.bones.length && o.skeleton.bones.every((b, i) => b === sk.bones[i])) o.skeleton = sk; }); // (um esqueleto só para a pessoa inteira: a conta dos ossos é feita uma vez, não uma por peça)
   model.traverse((o) => {
@@ -196,8 +232,10 @@ export function personModel(n, skin, linen, wrap) {
     if (o.name === 'Longe') { o.customDepthMaterial = PEOPLE[n].getObjectByName('Longe').customDepthMaterial; if (skin || linen || wrap) o.geometry = farGeometry(o.geometry, skin, linen, wrap); return; }
     if (/^Saia/.test(o.name)) o.customDepthMaterial = PEOPLE[n].getObjectByName(o.name)?.customDepthMaterial;
     if (skin && o.name === 'Pele') o.material = tinted(o.material, skin, skin);
-    if (linen && !UNDYED.test(o.material.name) && /^Saia|^Cinto/.test(o.name)) o.material = tinted(o.material, linen, linen);
-    if (wrap && /Toga|Palla/.test(o.material.name)) o.material = tinted(o.material, wrap, wrap); // (a toga e a palla: o manto tem a sua própria cor)
+    if (linen && !UNDYED.test(o.material.name) && /^Saia|^Cinto|^Manga/.test(o.name)) o.material = tinted(o.material, linen, linen, dyes?.pattern);
+    if (dyes?.obi && o.material.name === 'CintoCor') { o.material = tinted(o.material, 0xffffff, 'obi' + dyes.obi, dyes.obiPattern); o.material.color.set(dyes.obi); byWool(o.material.color, WOOL); }
+    if (/^Manga/.test(o.name)) o.customDepthMaterial = PEOPLE[n].getObjectByName(o.name)?.customDepthMaterial;
+    if (wrap && /Toga|Palla/.test(o.material.name)) o.material = tinted(o.material, wrap, wrap, dyes?.wrapPattern); // (a toga e a palla: o manto tem a sua própria cor)
   });
   return model;
 }

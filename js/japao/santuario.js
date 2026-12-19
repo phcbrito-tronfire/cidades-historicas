@@ -35,8 +35,9 @@ function hall(B, M, out, x, y, z, ry, w, d, fl, opts = {}) {
   for (let i = 0; i < 9; i++) f.box(M.blackWood, 0.14, 0.4, 1.2, -hw + (w * (i + 0.5)) / 9, fl + H - 0.25, hd + 0.5); // os caibros aparentes do beiral
   const rw = w + 3.2, rd = d + 3.4;
   f.roof(opts.roof || M.bark, rw, rd, rd * 0.42, fl + H, { thick: 0.45, sori: 0.55, sag: 1.5, irimoya: true });
-  f.box(M.blackWood, Math.max(1, rw - rd) + 1.4, 0.5, 0.6, 0, fl + H + rd * 0.42 - 0.3, 0);
-  if (opts.chigi) for (const sd of [-1, 1]) { f.box(M.blackWood, 0.14, 1.6, 0.14, sd * (Math.max(1, rw - rd) / 2 + 0.7), fl + H + rd * 0.42, 0.3, { rx: 0.45 }); f.box(M.blackWood, 0.14, 1.6, 0.14, sd * (Math.max(1, rw - rd) / 2 + 0.7), fl + H + rd * 0.42, -0.3, { rx: -0.45 }); }
+  const rl = M.fine ? rw / 2 - rd * 0.275 : Math.max(1, rw - rd) / 2 + 0.7; // (meia cumeeira)
+  if (!M.fine) f.box(M.blackWood, Math.max(1, rw - rd) + 1.4, 0.5, 0.6, 0, fl + H + rd * 0.42 - 0.3, 0);
+  if (opts.chigi) for (const sd of [-1, 1]) { f.box(M.blackWood, 0.14, 1.6, 0.14, sd * rl, fl + H + rd * 0.42, 0.3, { rx: 0.45 }); f.box(M.blackWood, 0.14, 1.6, 0.14, sd * rl, fl + H + rd * 0.42, -0.3, { rx: -0.45 }); }
   // dentro: espelho sagrado e as oferendas (sake, arroz, sal) no altar
   f.box(M.blackWood, w * 0.5, 0.9, 1.0, 0, fl, -hd + 1.1); f.geo(new THREE.CylinderGeometry(0.35, 0.35, 0.05, 20), M.gold, 0, fl + 1.35, -hd + 1.05, { rx: Math.PI / 2, uv: false }); f.box(M.blackWood, 0.3, 0.12, 0.3, 0, fl + 0.9, -hd + 1.05); f.box(M.gold, 0.06, 0.08, 0.06, 0, fl + 1.0, -hd + 1.05); // o espelho sagrado no suporte
   for (const dx of [-0.8, 0, 0.8]) f.geo(new THREE.CylinderGeometry(0.1, 0.12, 0.3, 10), M.paper, dx, fl + 1.05, -hd + 1.4, { uv: false });
@@ -46,11 +47,11 @@ function hall(B, M, out, x, y, z, ry, w, d, fl, opts = {}) {
 export function buildShrine(B, M, out) {
   const S = SHRINE, Y = LEVEL.shrine, cx = S.x, z0 = S.z - S.d / 2; // a entrada (norte) e o pátio vão subindo para o sul
   // o chão de cascalho do recinto e a alameda
-  B.box(M.gravel, 7, 0.08, S.d - 4, cx, Y + 0.02, S.z);
+  if (!M.fine) B.box(M.gravel, 7, 0.08, S.d - 4, cx, Y + 0.02, S.z); // (no gráfico alto, no próprio terreno)
   // o grande torii na entrada, de frente para a rua
   torii(B, M, cx, terrainHeight(cx, z0 + 4), z0 + 4, 0, 8.5, 9, 'myojin');
   // os cedros gigantes da alameda (alguns com 30 m e mais de mil anos: o maior tem a corda sagrada em volta)
-  const cedar = (x, z, s) => { const y = terrainHeight(x, z) - 0.3; B.geo(new THREE.CylinderGeometry(0.5 * s, 0.95 * s, 30 * s, 10), M.darkWood, x, y + 15 * s, z, { uv: false });
+  const cedar = (x, z, s) => { const y = terrainHeight(x, z) - 0.3; if (M.fine) { (out.garden.giant ||= []).push([x, y + 0.3, z, s, (x * 7 + z * 3) % 6.28]); addCircle(x, z, 1.15 * s, y - 1, y + 8); return; } B.geo(new THREE.CylinderGeometry(0.5 * s, 0.95 * s, 30 * s, 10), M.darkWood, x, y + 15 * s, z, { uv: false });
     for (let k = 0; k < 6; k++) B.geo(new THREE.ConeGeometry((4.2 - k * 0.55) * s, 7 * s, 10, 1), M.cedarLeaf, x + Math.sin(k * 2.4) * 0.4, y + (13 + k * 3.6) * s, z + Math.cos(k * 2.4) * 0.4, { uv: false });
     addCircle(x, z, 0.95 * s, y - 1, y + 8); };
   for (let z = z0 + 10; z < z0 + 50; z += 7) for (const sd of [-1, 1]) cedar(cx + sd * (6.5 + (z % 3)), z, 0.85 + ((z * 7) % 5) * 0.05);
@@ -66,8 +67,11 @@ export function buildShrine(B, M, out) {
   // a fonte de purificação (temizuya): bacia de pedra com a água correndo e as conchas de bambu
   { const tx = cx + 9, tz = z0 + 64, f = frame(B, tx, Y, tz, -Math.PI / 2);
     for (const px of [-1.4, 1.4]) for (const pz of [-1.1, 1.1]) f.post(M.cedar, px, pz, 2.8, 0.1);
-    f.box(M.stone, 2.2, 0.75, 1.0, 0, 0, 0); f.box(M.water, 1.9, 0.04, 0.75, 0, 0.72, 0, { noGround: true }); f.solid(0, 0, 2.2, 1.0, -1, 0.8);
-    for (let i = 0; i < 4; i++) f.box(M.straw, 0.05, 0.05, 0.4, -0.6 + i * 0.4, 0.8, 0.45);
+    f.box(M.hewn || M.stone, 2.2, 0.75, 1.0, 0, 0, 0); f.box(M.basin || M.water, 1.9, 0.04, 0.75, 0, 0.72, 0, { noGround: true }); f.solid(0, 0, 2.2, 1.0, -1, 0.8);
+    if (M.fine) { // as conchas (hishaku): o copo de cedro na ponta do cabo, deitadas em duas varas de bambu
+      for (const pz of [-0.3, 0.32]) f.geo(new THREE.CylinderGeometry(0.02, 0.02, 2.24, 10), M.pole, 0, 0.775, pz, { rz: Math.PI / 2, uv: false });
+      for (let i = 0; i < 4; i++) { const px = -0.6 + i * 0.4; f.geo(new THREE.CylinderGeometry(0.009, 0.011, 0.62, 7), M.cedarBeam, px, 0.806, 0.12, { rx: Math.PI / 2, uv: false }); f.geo(new THREE.LatheGeometry([[0, -0.035], [0.042, -0.035], [0.045, 0.045], [0.039, 0.045], [0.037, -0.025], [0, -0.025]].map(([a, b]) => new THREE.Vector2(a, b)), 16), M.cedarBeam, px, 0.806, -0.2, { uv: false }); }
+    } else for (let i = 0; i < 4; i++) f.box(M.straw, 0.05, 0.05, 0.4, -0.6 + i * 0.4, 0.8, 0.45);
     f.roof(M.bark, 4.2, 3.6, 1.2, 2.8, { thick: 0.25, sori: 0.4, irimoya: true }); out.spots.temizuya = new V3(...(() => { const [a, b] = f.W(0, 1.6); return [a, Y, b]; })()); }
   // o palco de kagura (as danças sagradas), aberto dos quatro lados
   { const kz = z0 + 70, kx = cx - 10, f = frame(B, kx, Y, kz, Math.PI / 2);

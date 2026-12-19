@@ -43,6 +43,7 @@ export async function loadAnims(names) {
   }));
 }
 export const hasClip = (n) => !!CLIPS[n];
+export const addClip = (clip) => { CLIPS[clip.name] = clip; }; // (movimento montado pela própria cidade)
 
 export async function loadHumanModel(_unused, tex, onProgress) {
   TEX = tex;
@@ -349,7 +350,7 @@ function galeaOn(model, place) {
   gearOn('galea', { depth: 0.13, gap: 0.012, tilt: 0.06, dz: -0.01, metal: 0.6 }, () => ({ rx: (x1 - x0) / 2, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, top }), (bone, g, v, r) => place(bone, g, [v.x, v.y, v.z], r));
 }
 function makePerson(o) {
-  const root = new THREE.Group(), model = personModel(o.person, o.tint, o.linenTint, o.wrapTint), bones = {}; root.userData.rig = true; root.add(model); model.updateMatrixWorld(true);
+  const root = new THREE.Group(), model = personModel(o.person, o.tint, o.linenTint, o.wrapTint, o.dyes), bones = {}; root.userData.rig = true; root.add(model); model.updateMatrixWorld(true);
   root.updateMatrixWorld = function (force) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force); }; // (escondido = fora da conta, como nos outros bonecos)
   model.traverse((n) => { if (n.isBone) bones[n.name.replace(/^mixamorig\d*:?/, '')] = n; });
   const hand = (side, dx, rz) => { const g = new THREE.Group(), b = bones[side + 'Hand']; if (!b) return g;
@@ -362,13 +363,13 @@ function makePerson(o) {
   // (o meio da cabeça: o cesto vai equilibrado sobre ela, não sobre a testa)
   let mid = 0; { const p = (wig || model.getObjectByName('Pele')).geometry.attributes.position; let a = 9, b = -9; for (let i = 0; i < p.count; i++) if (p.getY(i) > top - 0.09) { a = Math.min(a, p.getZ(i)); b = Math.max(b, p.getZ(i)); } mid = (a + b) / 2; }
   if (o.extras?.includes('galea')) galeaOn(model, place);
-  giveProps(o.extras, { handR, handL, place, top, mid, look: o });
+  giveProps(o.extras, { handR, handL, place, top, mid, look: o, model });
   root.scale.setScalar(o.scale || (o.height ? o.height / PERSON_H(model) : 1));
   model.traverse((n) => { if (n.isSkinnedMesh) { n.frustumCulled = true; n.boundingSphere = BODY_SPHERE; } });
   root.traverse((n) => { n.layers.set(2); n.layers.enable(0); }); // (na camada 0 também: entram na sombra de contato, senão a do chão de trás aparecia por cima da roupa)
   const mixer = new THREE.AnimationMixer(model), actions = {};
   const act = (name) => { name = ALIAS[name] || name; if (!actions[name]) { const c = CLIPS[name]; if (!c) return null; actions[name] = mixer.clipAction(c); } return actions[name]; };
-  return { root, model, mixer, act, handR, handL, armR: { hand: handR }, bones, tail: null, skirt: null, holding: false, pose: o.pose || null, walkClip: o.female ? 'andar_f' : 'andar', once: null, person: o.person, stride: o.female || o.person === 'sacerdote' ? 0.6 : 0 };
+  return { root, model, mixer, act, handR, handL, armR: { hand: handR }, bones, tail: null, skirt: null, holding: false, pose: o.pose || null, walkClip: o.female ? 'andar_f' : 'andar', once: null, person: o.person, stride: o.stride ?? (o.female || o.person === 'sacerdote' ? 0.6 : 0) };
 }
 
 export function makeHumanoid(o = {}) {

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { rippleNormals } from '../comum/aguaparada.js';
 import { addBox } from '../comum/collision.js';
 import { mulberry32 } from '../comum/util.js';
+import { riceFine } from './plantas_alto.js';
 import { terrainHeight, FIELDS } from './terrain.js';
 
 const rnd = mulberry32(1793);
@@ -52,12 +53,12 @@ export function buildPaddies(scene, M, B, out) {
   const water = new THREE.Mesh(worldUV(mergeAll(wg)), new THREE.MeshStandardMaterial({ color: 0x5a7a80, roughness: 0.16, metalness: 0.3, transparent: true, opacity: 0.8, normalMap: nrm, normalScale: new THREE.Vector2(0.35, 0.35), depthWrite: false }));
   water.receiveShadow = true; scene.add(water);
   // as fileiras de arroz: tiras verticais com a textura das folhas (cada fileira é uma instância)
-  const rowG = new THREE.PlaneGeometry(1, 1); rowG.translate(0, 0.5, 0);
+  const fine = M.plants && riceFine(M.plants), rowG = fine ? fine.geo : new THREE.PlaneGeometry(1, 1); if (!fine) rowG.translate(0, 0.5, 0); // (fine: o arroz do gráfico alto, plantas_alto.js)
   const tex = riceTex();
-  const riceM = new THREE.MeshStandardMaterial({ map: tex, color: 0x7aa04a, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
+  const riceM = fine ? fine.mat : new THREE.MeshStandardMaterial({ map: tex, color: 0x7aa04a, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
   const rows = new THREE.InstancedMesh(rowG, riceM, rowsPos.length), d = new THREE.Object3D();
   const setRows = (h) => { rowsPos.forEach(([x, y, z, w], k) => { d.position.set(x, y, z); d.rotation.set(0, 0, 0); d.scale.set(w, h * (0.9 + ((k * 7) % 5) * 0.04), 1); d.updateMatrix(); rows.setMatrixAt(k, d.matrix); }); rows.instanceMatrix.needsUpdate = true; };
-  setRows(0.6); rows.receiveShadow = true; scene.add(rows);
+  setRows(0.6); rows.receiveShadow = true; rows.userData.noWind = !!fine; scene.add(rows);
   tex.repeat.set(10, 1);
   // os varais de secar arroz (hazakake), só no outono: postes, a vara e os feixes pendurados
   const racks = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.9 }), straw = new THREE.MeshStandardMaterial({ color: 0xc8a050, roughness: 1 });
@@ -65,7 +66,8 @@ export function buildPaddies(scene, M, B, out) {
     const x0 = p.cx - 12, z = p.cz + 8.5, y = p.y;
     for (let k = 0; k <= 4; k++) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 5), wood); pole.position.set(x0 + k * 6, y + 1.1, z); racks.add(pole); }
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 24, 5), wood); bar.rotation.z = Math.PI / 2; bar.position.set(x0 + 12, y + 1.9, z); racks.add(bar);
-    for (let s = 0; s < 40; s++) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 0.22), straw); sh.position.set(x0 + 0.3 + s * 0.59, y + 1.45, z + (s % 2 ? 0.12 : -0.12)); racks.add(sh); }
+    if (fine) { const im = new THREE.InstancedMesh(fine.sheaf, fine.sheafM, 48); for (let s = 0; s < 48; s++) { d.position.set(x0 + 0.25 + s * 0.495, y + 1.42, z + (s % 2 ? 0.07 : -0.07)); d.rotation.set((s % 2 ? -1 : 1) * 0.12, s * 2.4, 0); d.scale.setScalar(0.92 + ((s * 7) % 5) * 0.04); d.updateMatrix(); im.setMatrixAt(s, d.matrix); } im.castShadow = true; racks.add(im); }
+    else for (let s = 0; s < 40; s++) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 0.22), straw); sh.position.set(x0 + 0.3 + s * 0.59, y + 1.45, z + (s % 2 ? 0.12 : -0.12)); racks.add(sh); }
   }
   racks.visible = false; scene.add(racks);
   // a estação: altura e cor do arroz, a água, os varais
@@ -86,7 +88,7 @@ export function buildPaddies(scene, M, B, out) {
       stepT -= dt * speed / (riding ? 1.3 : 0.75); if (stepT > 0) return null;
       stepT = 1; wet.at.set(p.x, P.y + 0.13, p.z); wet.s = riding ? 1.4 : speed > 4 ? 1.1 : 0.8; wet.splash = true; return wet;
     },
-    setSeason(s) { const S = STAGE[s]; wetNow = S.water > 0.05; setRows(S.h); riceM.color.setHex(S.color); water.visible = S.water > 0.05; water.material.opacity = 0.5 + S.water * 0.4; racks.visible = S.racks; },
+    setSeason(s) { const S = STAGE[s]; wetNow = S.water > 0.05; const ripe = s === 'verao' || s === 'outono'; setRows(fine && !ripe ? S.h * 2 : S.h); riceM.color.setHex(fine ? { primavera: 0x9cc45e, verao: 0x7cae48, outono: 0xcfb16c, inverno: 0xb09a70 }[s] : S.color); fine?.full(ripe); water.visible = S.water > 0.05; water.material.opacity = 0.5 + S.water * 0.4; racks.visible = S.racks; },
   };
 }
 export { rippleNormals };

@@ -13,6 +13,8 @@ import { blocked } from '../comum/collision.js';
 import { labelTexture, markerTexture } from './textures.js';
 import { rr, rand, pick, angleLerp } from '../comum/util.js';
 import { Kyudo, Suburi } from './treino.js';
+import { cast } from './elenco.js';
+import { seedlings } from './lida.js';
 
 const V3 = THREE.Vector3;
 const SKINS = [0xd2aa86, 0xc8a07e, 0xbf9470, 0xd8b496, 0xb48662, 0xc49a78];
@@ -30,11 +32,13 @@ export class Actors {
     this.markerTex = markerTexture('!'); this.t = 0;
   }
   addHuman(look, x, z, ry = 0, y) {
-    const rig = makeHumanoid({ skin: pick(SKINS), ...look });
+    const rig = makeHumanoid(cast({ skin: pick(SKINS), ...look }));
     const pos = new V3(x, y ?? groundAt(x, z, Math.max(terrainAt(x, z), waterAt(x, z)) + 1.6), z);
     rig.root.position.copy(pos); rig.root.rotation.y = ry; this.scene.add(rig.root);
     return { rig, pos };
   }
+  // (gráfico alto) o que cada um faz quando trabalha: plantar, colher, lidar ajoelhado ou rezar, cada um no seu ritmo
+  task(rig, name = 'lida') { if (!rig.person) return; rig.task = name; rig.speeds = { [name]: 0.82 + ((this.nTask = (this.nTask || 0) + 1) * 0.37 % 1) * 0.36 }; if (name === 'plantar') rig.handL.add((rig.sheaf = seedlings())); }
   look(kind) {
     const c = pick(COLS), p = pick(PATS);
     switch (kind) {
@@ -68,7 +72,8 @@ export class Actors {
     };
     for (const def of NPCS) {
       const [x, z, ry] = P[def.id]; if (x === undefined) continue;
-      const h = this.addHuman({ ...def.look }, x, z, ry);
+      const look = { ...def.look }, plant = def.id === 'lavradora' && C.M?.fine; if (plant) look.extras = ['kasa']; // (no alto ela planta de verdade, com as mudas na mão em vez da enxada)
+      const h = this.addHuman(look, x, z, ry); if (plant) this.task(h.rig, 'plantar');
       const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(def.name, def.title), transparent: true, depthWrite: false }));
       label.scale.set(2.6, 0.65, 1); label.position.y = 2.35; label.renderOrder = 5; h.rig.root.add(label);
       const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markerTex, transparent: true, depthWrite: false }));
@@ -86,7 +91,7 @@ export class Actors {
   }
   // ---- a gente da cidade
   spawnTown() {
-    const C = this.city, S = STREET, add = (kind, x, z, ry, o = {}) => { const h = this.addHuman(o.look || this.look(kind), x, z, ry, o.y); const a = { ...h, kind: o.as || kind, ry, lines: o.lines || VILLAGER_LINES, mode: o.mode || 'idle', ...o.extra }; if (a.mode === 'sit' && h.rig.skirt) h.rig.skirt.visible = false; this.agents.push(a); return a; };
+    const C = this.city, S = STREET, add = (kind, x, z, ry, o = {}) => { const h = this.addHuman(o.look || this.look(kind), x, z, ry, o.y); const a = { ...h, kind: o.as || kind, ry, lines: o.lines || VILLAGER_LINES, mode: o.mode || 'idle', ...o.extra }; if (a.mode === 'sit' && h.rig.skirt) h.rig.skirt.visible = false; if (a.mode === 'work') this.task(h.rig, o.task); this.agents.push(a); return a; };
     const walker = (kind, region, n, o = {}) => { for (let i = 0; i < n; i++) { const x = rr(region[0], region[1]), z = rr(region[2], region[3]); add(kind, x, z, rand() * 6, { ...o, extra: { region, speed: o.speed ?? rr(0.9, 1.35), wait: rr(0, 4), run: o.run } }); } };
     const street = [S.x - S.hw + 0.8, S.x + S.hw - 0.8, S.z0 + 10, S.z1 + 40];
     walker('man', street, 9); walker('woman', street, 7); walker('merchant', street, 3, { lines: MERCHANT_LINES }); walker('child', street, 4, { lines: CHILD_LINES, speed: 2.6, run: true, as: 'child' });
@@ -100,7 +105,7 @@ export class Actors {
     // as aldeias: gente andando entre as casas; os pescadores no píer; as colhedoras de chá; o moleiro; quem reza em Inari
     for (const H of C.hamlets || []) { const reg = [H.x - H.r, H.x + H.r, H.z - H.r, H.z + H.r]; walker('man', reg, 2); walker('woman', reg, 2); walker('child', reg, 1, { lines: CHILD_LINES, speed: 2.4, run: true, as: 'child' }); }
     if (C.pier) for (let i = 0; i < 2; i++) add('farmer', C.pier.x + 3 + i * 3, C.pier.z + (i ? 0.6 : -0.6), Math.PI / 2, { mode: i ? 'work' : 'idle', lines: ['O lago dá carpa e enguia. E de manhã, com névoa, dá até medo de tão bonito.', 'A rede tem de secar todo dia, senão apodrece.'], as: 'farmer', y: C.pier.y, extra: { static: true } });
-    if (C.spots.tea) for (let i = 0; i < 4; i++) { const lk = this.look('farmer'); lk.female = true; lk.extras = ['kasa', 'basket_back']; add('farmer', C.spots.tea.x - 20 + i * 12, C.spots.tea.z + 10 + (i % 2) * 6.4, rand() * 6, { look: lk, mode: 'work', lines: ['Só as folhas novas, as três de cima. As outras ficam para a planta crescer.', 'O chá daqui vai para a residência e para as casas de chá da rua.'], as: 'farmer', extra: { static: true, field: true } }); }
+    if (C.spots.tea) for (let i = 0; i < 4; i++) { const lk = this.look('farmer'); lk.female = true; lk.extras = ['kasa', 'basket_back']; add('farmer', C.spots.tea.x - 20 + i * 12, C.spots.tea.z + 10 + (i % 2) * 6.4, rand() * 6, { look: lk, mode: 'work', task: 'colher', lines: ['Só as folhas novas, as três de cima. As outras ficam para a planta crescer.', 'O chá daqui vai para a residência e para as casas de chá da rua.'], as: 'farmer', extra: { static: true, field: true } }); }
     if (C.spots.mill) add('farmer', C.spots.mill.x, C.spots.mill.z, 0, { mode: 'idle', lines: ['A roda gira dia e noite, e a mó lá dentro mói o arroz e o trigo-sarraceno do soba.'], as: 'farmer', extra: { static: true } });
     if (C.spots.oyuki) { const H = C.spots.oyuki; add('woman', H.x, H.z, Math.atan2(3.1, -3.6), { mode: 'work', lines: ['Sou Oyuki. Cuido da cerejeira e do laguinho com o vovô Genzō. A água vem da neve derretida da borda.', 'Aqui no fundo da cratera o vento não entra. É o jardim mais alto do Japão... pelo menos neste jogo!'], extra: { static: true } }); }
     if (C.spots.inari) add('woman', C.spots.inari.x, C.spots.inari.z, 0, { mode: 'talk', lines: ['Inari cuida do arroz e dos negócios. Quem tem um pedido atendido doa um torii novo — por isso o caminho não para de crescer.'], extra: { static: true } });
@@ -113,15 +118,15 @@ export class Actors {
     if (C.dojo) { const d = C.dojo.f; for (const [lx, lz] of [[-3, -1.5], [-1, -1.5], [1, -1.5], [3, -1.5], [-2, 1.2], [2, 1.2]]) { const [x, z] = d.W(lx, lz); const a = add('trainee', x, z, d.ry + (lz < 0 ? 0 : Math.PI), { lines: ['Hai!', 'Mais um golpe e eu caio...', 'O mestre vê tudo, até o que a gente pensa.'], mode: 'guard', as: 'samurai', y: C.dojo.y + C.dojo.FL, extra: { static: true } }); const tr = new Suburi(a.rig, rr(0, 2.5)); a.trainer = tr; a.rig.post = () => tr.apply(); } }
     if (C.range) { const [fx, fz] = C.range.from; for (let i = 0; i < 2; i++) { const a = add('archer', fx + (i ? 2.2 : -2.2) * Math.cos(C.range.f.ry), fz - (i ? 2.2 : -2.2) * Math.sin(C.range.f.ry), C.range.f.ry - Math.PI / 2, { lines: ['Shh. Respire antes de atirar.', 'O alvo é pequeno, a distância é grande, e o vento não ajuda.'], mode: 'idle', as: 'samurai', y: C.range.y, extra: { static: true, archer: true } }); const tr = new Kyudo(a.rig, i ? 0 : 6); tr.onRelease = (from, dir) => this.onArrow?.(from, dir); a.trainer = tr; a.rig.post = () => tr.apply(); } }
     // os lavradores nos arrozais: abaixados no barro, cada um no seu tabuleiro
-    { const P = (C.paddies?.plots || []).slice().sort(() => rand() - 0.5); for (let i = 0; i < 20 && P.length; i++) { const p = P[i % P.length], x = p.cx + rr(-14, 14), z = p.cz + rr(-9, 9); const lk = this.look('farmer'); if (i % 3 === 0) { lk.female = true; lk.extras = ['kasa']; } add('farmer', x, z, rand() * 6, { look: lk, lines: FARMER_LINES, mode: rand() < 0.8 ? 'work' : 'idle', as: 'farmer', y: p.y + 0.03, extra: { static: true, field: true } }); } } // (dentro da água, cada um no seu tabuleiro)
+    { const P = (C.paddies?.plots || []).slice().sort(() => rand() - 0.5); for (let i = 0; i < 20 && P.length; i++) { const p = P[i % P.length], x = p.cx + rr(-14, 14), z = p.cz + rr(-9, 9); const lk = this.look('farmer'); if (i % 3 === 0) { lk.female = true; lk.extras = ['kasa']; } add('farmer', x, z, rand() * 6, { look: lk, lines: FARMER_LINES, task: 'plantar', mode: rand() < 0.8 ? 'work' : 'idle', as: 'farmer', y: p.y + 0.03, extra: { static: true, field: true } }); } } // (dentro da água, cada um no seu tabuleiro)
     walker('farmer', [FIELDS.x0, FIELDS.x1, FIELDS.z0, FIELDS.z1], 4, { lines: FARMER_LINES, as: 'farmer', speed: 0.9 });
     // o templo, o santuário
-    if (C.spots.hondo) { add('monk', C.spots.incense.x - 3, C.spots.incense.z + 6, 1.2, { lines: MONK_LINES, mode: 'work', as: 'monk', extra: { static: true } }); walker('monk', [C.spots.incense.x - 12, C.spots.incense.x + 4, C.spots.incense.z - 10, C.spots.incense.z + 10], 1, { lines: MONK_LINES, as: 'monk', speed: 0.7 }); }
+    if (C.spots.hondo) { add('monk', C.spots.incense.x - 3, C.spots.incense.z + 6, 1.2, { lines: MONK_LINES, mode: 'work', task: 'rezar', as: 'monk', extra: { static: true } }); walker('monk', [C.spots.incense.x - 12, C.spots.incense.x + 4, C.spots.incense.z - 10, C.spots.incense.z + 10], 1, { lines: MONK_LINES, as: 'monk', speed: 0.7 }); }
     if (C.spots.temizuya) add('priest', C.spots.temizuya.x, C.spots.temizuya.z + 1.5, Math.PI, { lines: PRIEST_LINES, as: 'priest', extra: { static: true } });
     walker('woman', [SHRINE.x - 5, SHRINE.x + 5, SHRINE.z - 50, SHRINE.z + 20], 3); walker('man', [SHRINE.x - 5, SHRINE.x + 5, SHRINE.z - 50, SHRINE.z + 20], 2);
     // fregueses sentados nas casas de chá; peregrinos em volta do fogo dentro das casas dos oshi; mercadores nas portas
     for (const s of C.seats) add(rand() < 0.5 ? 'pilgrim' : rand() < 0.5 ? 'woman' : 'man', s.x, s.z, s.ry, { mode: 'sit', lines: rand() < 0.5 ? PILGRIM_LINES : VILLAGER_LINES, y: s.y - 0.46, extra: { static: true } }); // (a pose sentada já traz o quadril a ~0,5 m: o boneco fica no chão e o quadril pousa no banco)
-    for (const h of C.hearths.filter((q, i) => i % 2 === 0).slice(0, 12)) { for (const k of [0, 1]) { const a = (k ? 1 : -1) * 1.0 + h.ry, x = h.x + Math.sin(a) * 1.15, z = h.z + Math.cos(a) * 1.15; add('pilgrim', x, z, a + Math.PI, { mode: 'work', lines: PILGRIM_LINES, as: 'pilgrim', y: h.y, extra: { static: true } }); } }
+    for (const h of C.hearths.filter((q, i) => i % 2 === 0).slice(0, 12)) { for (const k of [0, 1]) { const a = (k ? 1 : -1) * 1.0 + h.ry, x = h.x + Math.sin(a) * 1.15, z = h.z + Math.cos(a) * 1.15; add('pilgrim', x, z, a + Math.PI, { look: C.M?.fine ? { ...this.look('pilgrim'), extras: [] } : undefined, mode: 'work', lines: PILGRIM_LINES, as: 'pilgrim', y: h.y, extra: { static: true } }); } }
     for (const h of C.houses.filter((q) => q.kind === 'shop').slice(0, 10)) { const [x, z] = h.door; add('merchant', x, z, h.ry, { mode: rand() < 0.5 ? 'talk' : 'idle', lines: MERCHANT_LINES, extra: { static: true } }); }
     // os donos das cabanas da montanha
     for (const st of C.stations) { if (st.n === 5) continue; add('farmer', st.bench[0], st.bench[1], st.ry, { mode: 'sit', lines: ['Água quente, chá, sandália nova! E o carimbo no cajado.', 'Daqui para cima o vento muda de humor a cada hora.'], as: 'farmer', y: st.y, extra: { static: true } }); }
@@ -246,10 +251,10 @@ export class Actors {
   }
   // a estação: no inverno os arrozais ficam vazios (a terra descansa) e quem anda na rua usa capa de algodão acolchoado
   setSeason(s) {
-    const winter = s === 'inverno';
+    const winter = s === 'inverno'; for (const a of [...this.key, ...this.agents]) a.rig.sheaf?.userData.season(s);
     for (const a of this.agents) {
       if (a.field) a.rig.root.userData.off = winter;
-      if (a.static || a.route) continue;
+      if (a.static || a.route || a.rig.person) continue; // (as pessoas detalhadas já andam de haori e de mangas compridas)
       if (!a.cloak && winter) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.27, 0.62, 16, 1, true), new THREE.MeshStandardMaterial({ color: pick([0x2a2a34, 0x3a2e26, 0x2e3a3a]), roughness: 0.95, side: THREE.DoubleSide })); m.position.y = 1.12; m.scale.z = 0.82; a.rig.root.add(m); a.cloak = m; }
       if (a.cloak) a.cloak.visible = winter;
     }
@@ -264,11 +269,11 @@ export class Actors {
   anim(rig, dt, speed, mode, t) {
     rig._acc = (rig._acc || 0) + dt;
     const p = rig.root.position, d2 = (p.x - this.pp.x) ** 2 + (p.z - this.pp.z) ** 2;
-    castsShadow(rig.root, d2 < (this.shadowR ?? 40) ** 2); rigDetail(rig, d2); // (sombra só de quem está perto; cílios só bem de perto)
+    if (!rig.person) castsShadow(rig.root, d2 < (this.shadowR ?? 40) ** 2); rigDetail(rig, d2, (this.shadowR ?? 40) ** 2); // (sombra só de quem está perto; cílios só bem de perto)
     let every = 0;
     if (this.camera) { this._s.center.set(p.x, p.y + 0.95, p.z); this._s.radius = 1.6; const seen = this._fr.intersectsSphere(this._s); every = !seen ? 1 / 8 : d2 < 25 * 25 ? 0 : d2 < 45 * 45 ? 1 / 30 : 1 / 15; }
     if (rig._acc < every) return;
-    animateHumanoid(rig, rig._acc, speed, mode, t); rig._acc = 0; rig.post?.();
+    animateHumanoid(rig, rig._acc, speed, mode === 'work' && rig.task ? '@' + rig.task : mode, t); rig._acc = 0; rig.post?.();
   }
   update(dt, t, player, quests, nightFactor) {
     this.t = t; const pp = player.pos; this.pp = pp;

@@ -7,6 +7,7 @@
 // esquiva, G arremessa a katana (é preciso ir buscá-la: P), e sem ela, os punhos.
 import * as THREE from 'three';
 import { makeHumanoid, animateHumanoid, playOnce, hasClip, loadAnims } from '../comum/mixamo.js';
+import { cast } from './elenco.js';
 import { makeWeapon, HIT_AT, KT_LOCO } from '../comum/luta.js';
 import { rr, rand, angleLerp, clamp } from '../comum/util.js';
 
@@ -29,7 +30,7 @@ const CHAIN = ['kt_desce', 'kt_forte', 'kt_baixo', 'kt_giro'];
 class Rival {
   constructor(D, K) {
     this.D = D; this.K = K; this.name = K.name;
-    this.r = makeHumanoid({ outfit: 'samurai', ...K.look, extras: [] }); D.scene.add(this.r.root);
+    this.r = makeHumanoid(cast({ outfit: 'samurai', ...K.look, extras: [] })); D.scene.add(this.r.root);
     const w = makeWeapon('katana'), h = w.userData.hand; w.rotation.set(...h.rot); w.position.set(...h.pos); this.r.handR.add(w);
     this.r.locoSet = KT_LOCO; this.r.root.userData.cullFar = 120;
     this.pos = new THREE.Vector3(); this.h = 0; this.hp = K.hp; this.maxHp = K.hp; this.st = 'enter'; this.cd = rr(1.5, 2.5); this.rad = 0.45; this.side = rand() < 0.5 ? 1 : -1;

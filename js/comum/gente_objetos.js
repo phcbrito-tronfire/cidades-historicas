@@ -2,6 +2,7 @@
 // place(osso, objeto, [x, y, z], [rx, ry, rz]): posição no espaço do modelo em pé, de braços abertos (metros).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeYumi, YUMI } from './yumi.js';
 
 const V = (x, y) => new THREE.Vector2(x, y), M = {}, G = {};
 const mat = (k, color, o = {}) => (M[k] ||= new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o }));
@@ -118,6 +119,64 @@ MAKE.lyre = ({ handL }) => { const g = new THREE.Group(), horn = mat('chifre', 0
   g.add(mesh(geo('lira_trave', () => new THREE.CylinderGeometry(0.009, 0.009, 0.27, 10).rotateZ(Math.PI / 2)), wood(), 0, 0.37, 0.005), mesh(geo('lira_cordas', () => mergeGeometries(Array.from({ length: 7 }, (_, i) => new THREE.CylinderGeometry(0.0012, 0.0012, 0.42, 4).translate((i - 3) * 0.016, 0.16, 0.042)))), mat('corda', 0xeee0c0)));
   g.rotation.set(0.25, 0.4, -0.2); g.position.set(0.02, 0.08, 0.1); handL.add(g); };
 const planks = () => draw('tabuas', 512, (x, s) => { for (let i = 0; i < 7; i++) { const l = 150 + Math.random() * 50; x.fillStyle = `rgb(${l},${l * 0.78},${l * 0.55})`; x.fillRect(i * s / 7, 0, s / 7 - 3, s); } speckle(x, s, 9000, 0.3, ['#3a2414', '#c8a078']); });
+
+// ---- Japão
+const aimAt = (x, y, z) => { const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize())); return [e.x, e.y, e.z]; };
+const held = (hand, look, dx = 0) => { const g = new THREE.Group(); g.rotation.set(...(look?.lean || [0.04, 0, dx])); hand.add(g); return g; }; // (o que é comprido fica inclinado para fora, longe do ombro)
+const lacquer = () => mat('laca', 0x14100f, { roughness: 0.28, metalness: 0.1 }), bamboo = () => mat('bambu', 0xb89a5c, { roughness: 0.6 });
+// o junco trançado dos chapéus: palhas do alto para a beira, costuradas em anéis
+const sedge = () => { const t = draw('junco', 1024, (x, s) => { x.fillStyle = '#6a5228'; x.fillRect(0, 0, s, s); for (let i = 0; i < 190; i++) { const w = s / 190, l = 150 + Math.random() * 62; x.fillStyle = `rgb(${l},${l * 0.84},${l * 0.54})`; x.fillRect(i * w + 0.5, 0, w - 1.1, s); }
+  speckle(x, s, 9000, 0.25, ['#7a5c2c', '#e6d29c']); for (let j = 1; j < 14; j++) { const y = (j / 14) * s; x.fillStyle = 'rgba(70,48,18,0.55)'; x.fillRect(0, y, s, 2.5); x.fillStyle = 'rgba(238,220,170,0.6)'; for (let i = 0; i < 95; i++) x.fillRect((i * s) / 95, y - 2, 5, 2); } }); t.repeat.set(3, 1); return t; };
+const KASA = [V(0.001, 0.15), V(0.022, 0.144), V(0.07, 0.118), V(0.14, 0.072), V(0.205, 0.026), V(0.256, -0.014), V(0.259, -0.02), V(0.253, -0.018)];
+// o chapéu assenta por cima do coque: sobe o que for preciso para nenhum fio furar a palha (medido uma vez por pessoa)
+const LIFT = new Map();
+function kasaLift(model, top, mid, key) {
+  if (!model) return 0; if (LIFT.has(key)) return LIFT.get(key); let up = 0;
+  const cone = (r) => { for (let i = 1; i < 6; i++) if (r <= KASA[i].x) { const a = KASA[i - 1], b = KASA[i]; return a.y + (b.y - a.y) * (r - a.x) / (b.x - a.x); } return -0.014; };
+  model.traverse((n) => { if (!n.isSkinnedMesh || /Longe|Saia|Manga|Cinto/.test(n.name)) return; const p = n.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) - top + 0.05; if (y < -0.12) continue; const r = Math.hypot(p.getX(i), p.getZ(i) - mid); if (r < 0.2) up = Math.max(up, y - cone(r) + 0.008); } });
+  up = Math.min(0.1, up); LIFT.set(key, up); return up;
+}
+MAKE.kasa = ({ place, top, mid, model, look }, pilgrim) => { const g = new THREE.Group();
+  g.add(mesh(geo('kasa', () => lathe(KASA, 56)), mat('junco', 0xffffff, { map: sedge(), roughness: 1, side: THREE.DoubleSide })), mesh(geo('kasa_beira', () => new THREE.TorusGeometry(0.257, 0.004, 6, 56).rotateX(Math.PI / 2)), bamboo(), 0, -0.017, 0));
+  if (pilgrim) for (const a of [0, Math.PI]) g.add(mesh(geo('kasa_letras' + a, () => new THREE.LatheGeometry(new THREE.SplineCurve(KASA.slice(2, 6)).getPoints(14).map((p) => new THREE.Vector2(p.x, p.y + 0.0025)), 8, a - 0.17, 0.34)), mat('kasa_letras', 0xffffff, { map: pilgrimInk(), transparent: true, alphaTest: 0.25, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })));
+  place('Head', g, [0, top - 0.05 + kasaLift(model, top, mid, look?.person), mid], [0.06, 0, 0]); };
+// "dōgyō ninin": dois viajando juntos (o peregrino e o seu guia espiritual)
+const pilgrimInk = () => draw('tinta_peregrino', 512, (x, s) => { x.clearRect(0, 0, s, s); x.translate(0, s); x.scale(1, -1); x.fillStyle = '#1a1512'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold ${s * 0.2}px "Yu Mincho","MS Mincho","Noto Serif CJK JP",serif`; '同行二人'.split('').forEach((c, i) => x.fillText(c, s / 2, s * (0.15 + i * 0.235))); });
+MAKE.kasa_pilgrim = (c) => MAKE.kasa(c, true);
+// o cajado de peregrino (kongō-zue): quadrado, de madeira clara, com o pano no alto e o sino
+MAKE.zue = ({ handR, look }) => { const g = held(handR, look, 0.24); g.add(mesh(geo('zue', () => new THREE.BoxGeometry(0.026, 1.42, 0.026, 1, 8, 1).translate(0, -0.2, 0)), mat('cedro_claro', 0xcbb084, { roughness: 0.85 })), mesh(geo('zue_pano', () => lathe([V(0.001, 0.07), V(0.02, 0.066), V(0.023, 0.03), V(0.021, -0.01), V(0.027, -0.06), V(0.024, -0.066)], 14)), mat('pano_roxo', 0x6a2a3c, { roughness: 1, side: THREE.DoubleSide }), 0, 0.47, 0), mesh(geo('sino', () => new THREE.SphereGeometry(0.012, 12, 9)), brass(), 0.024, 0.39, 0.016)); };
+// as duas espadas no obi, do lado esquerdo: a bainha de laca, curva, com a ponta para trás e para baixo
+const wrapTex = () => { const t = draw('tsuka', 256, (x, s) => { x.fillStyle = '#d8d0bc'; x.fillRect(0, 0, s, s); x.strokeStyle = '#1b1b24'; x.lineWidth = s * 0.17; for (const d of [1, -1]) for (let i = -1; i < 3; i++) { x.beginPath(); x.moveTo(d > 0 ? 0 : s, i * s * 0.5); x.lineTo(d > 0 ? s : 0, i * s * 0.5 + s * 0.5); x.stroke(); } }); t.repeat.set(2, 5); return t; };
+export function sheathed(len) { const g = new THREE.Group(), c = 0.028 * (len / 0.7);
+  const P = []; for (let i = 0; i <= 14; i++) { const t = i / 14; P.push(new THREE.Vector3(0, -t * len, -c * 4 * t * (1 - t) + 0.0001 * i)); }
+  g.add(mesh(geo('saya' + len, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 22, 0.0185, 12).scale(0.72, 1, 1)), lacquer()), mesh(geo('kojiri', () => new THREE.SphereGeometry(0.0188, 12, 8).scale(0.74, 0.7, 1)), lacquer(), 0, -len, 0));
+  g.add(mesh(geo('tsuba', () => new THREE.CylinderGeometry(0.037, 0.037, 0.006, 28).scale(0.9, 1, 1)), mat('tsuba', 0x2e2a26, { metalness: 0.7, roughness: 0.5 }), 0, 0.006, 0), mesh(geo('habaki', () => new THREE.CylinderGeometry(0.02, 0.02, 0.012, 14).scale(0.72, 1, 1)), brass(), 0, -0.006, 0));
+  const h = len * 0.32; g.add(mesh(geo('tsuka' + len, () => new THREE.CylinderGeometry(0.0165, 0.018, h, 16, 4).scale(0.74, 1, 1).translate(0, h / 2, 0)), mat('tsuka', 0xffffff, { map: wrapTex(), roughness: 0.9 }), 0, 0.01, 0), mesh(geo('kashira', () => new THREE.SphereGeometry(0.0172, 12, 8).scale(0.76, 0.6, 1)), mat('tsuba', 0x2e2a26), 0, 0.01 + h, 0));
+  g.add(mesh(geo('sageo', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.014, -0.09, 0], [0.03, -0.13, 0.012], [0.026, -0.24, 0.02], [0.018, -0.3, 0.006], [0.02, -0.2, -0.004], [0.014, -0.1, 0.004]].map((p) => new THREE.Vector3(...p))), 30, 0.0042, 6)), mat('cordao_escuro', 0x2a3448, { roughness: 1 }))); return g; }
+MAKE.katana = ({ place, top }, pair) => { place('Hips', sheathed(0.72), [0.172, top * 0.617, 0.088], aimAt(-0.2, 0.36, 0.9)); if (pair) place('Hips', sheathed(0.46), [0.142, top * 0.64, 0.122], aimAt(-0.42, 0.42, 0.8)); };
+MAKE.daisho = (c) => MAKE.katana(c, true);
+MAKE.yari = ({ handR, look }) => { const g = held(handR, look, 0.24); g.add(mesh(pole(2.5, 0.015, -0.86), mat('laca_vinho', 0x2c1210, { roughness: 0.4 }))); g.add(mesh(geo('yari', () => blade([[0, -0.008, 0.008], [0.03, -0.013, 0.013], [0.2, -0.012, 0.012], [0.27, -0.0005, 0.0005]], 0.007)), steel(), 0, 1.62, 0), mesh(geo('yari_anel', () => new THREE.CylinderGeometry(0.0165, 0.0175, 0.1, 12)), brass(), 0, 1.6, 0)); };
+MAKE.bokken = ({ handR }) => { const P = []; for (let i = 0; i <= 10; i++) { const t = i / 10; P.push(new THREE.Vector3(0, -0.14 + t * 1.0, -0.05 * t * t)); } const g = new THREE.Group(); g.add(mesh(geo('bokken', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 20, 0.0155, 10).scale(0.8, 1, 1.1)), mat('carvalho', 0x9a7448, { roughness: 0.55 }))); g.rotation.x = Math.PI * 0.66; handR.add(g); };
+// a enxada (kuwa), com a lâmina no chão
+MAKE.hoe = ({ handR, look }) => { const g = held(handR, look, 0.24); g.add(mesh(pole(1.35, 0.015, -0.9), wood())); const b = new THREE.Group(); b.add(mesh(geo('kuwa', () => new THREE.BoxGeometry(0.13, 0.2, 0.022)), wood()), mesh(geo('kuwa_fio', () => blade([[-0.1, -0.066, 0.066], [0.02, -0.07, 0.07], [0.13, -0.074, 0.074], [0.14, -0.07, 0.07]], 0.012)), iron(), 0, 0.06, 0)); b.position.set(0, -0.87, 0.08); b.rotation.x = 2.1; g.add(b); };
+// o cesto de bambu nas costas, com a lenha e as alças de palha
+MAKE.basket_back = ({ place, top, look }) => { const g = new THREE.Group(), y = top * 0.665;
+  g.add(mesh(geo('kago', () => lathe([V(0.001, -0.22), V(0.12, -0.22), V(0.15, -0.2), V(0.17, 0), V(0.196, 0.2), V(0.205, 0.215), V(0.196, 0.21), V(0.16, 0), V(0.13, -0.19)], 40).scale(1, 1, 0.82)), mat('vime', 0xffffff, { map: weave(), roughness: 1, side: THREE.DoubleSide })));
+  if (look?.load === 'tea') g.add(mesh(geo('cha_colhido', () => { const q = new THREE.SphereGeometry(0.18, 30, 14, 0, 7, 0, 1.6).scale(1, 0.42, 0.82), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.07 * Math.sin(i * 12.9898) ; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } q.computeVertexNormals(); return q; }), mat('cha_folha', 0x55702c, { roughness: 1 }), 0, 0.17, 0));
+  else g.add(mesh(geo('lenha', () => { const L = []; for (let i = 0; i < 12; i++) { const a = i * 2.4, d = 0.125 * Math.sqrt((i + 0.4) / 12); L.push(new THREE.CylinderGeometry(0.015 + (i % 3) * 0.004, 0.018 + (i % 4) * 0.003, 0.52, 7).rotateZ(Math.sin(i * 5) * 0.12).rotateX(Math.cos(i * 3) * 0.12).translate(Math.sin(a) * d, 0.1 + (i % 5) * 0.015, Math.cos(a) * d * 0.8)); } return mergeGeometries(L); }), mat('lenha', 0x6e573c, { roughness: 1 })));
+  g.add(mesh(geo('alcas', () => mergeGeometries([-1, 1].map((s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.09, 0.15, 0.12], [0.11, 0.235, 0.22], [0.125, 0.225, 0.34], [0.14, 0.1, 0.43], [0.165, -0.06, 0.37], [0.16, -0.14, 0.24], [0.1, -0.17, 0.12]].map(([x, yy, z]) => new THREE.Vector3(x * s, yy, z))), 40, 0.011, 7)))), mat('palha', 0xb59a5e, { roughness: 1 })));
+  place('Spine2', g, [0, y, -0.315], [0.05, 0, 0]); };
+// a lanterna de papel na ponta da vara (a subida de madrugada)
+const paperLamp = () => draw('lanterna', 512, (x, s) => { const q = x.createLinearGradient(0, 0, 0, s); q.addColorStop(0, '#c8823c'); q.addColorStop(0.5, '#ffe9b8'); q.addColorStop(1, '#c8823c'); x.fillStyle = q; x.fillRect(0, 0, s, s); x.fillStyle = 'rgba(90,50,20,0.4)'; for (let i = 0; i < 18; i++) x.fillRect(0, (i * s) / 18, s, 3); });
+MAKE.chochin = ({ handL, look }) => { const g = held(handL, null, -0.2), L = new THREE.Group(); g.add(mesh(geo('vara_lanterna', () => new THREE.CylinderGeometry(0.006, 0.008, 0.42, 8).rotateX(1.25).translate(0, 0.05, 0.13)), bamboo()));
+  L.add(mesh(geo('chochin', () => { const q = lathe([V(0.034, 0.125), V(0.062, 0.105), V(0.084, 0.05), V(0.088, 0), V(0.084, -0.05), V(0.062, -0.105), V(0.034, -0.125)], 28), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.018 * Math.sin(p.getY(i) * 420); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } q.computeVertexNormals(); return q; }), mat('chochin', 0xf2e2c0, { map: paperLamp(), emissive: 0xffb060, emissiveMap: paperLamp(), emissiveIntensity: 1.1, roughness: 0.95 })));
+  for (const y of [0.13, -0.13]) L.add(mesh(geo('chochin_aro', () => new THREE.CylinderGeometry(0.038, 0.038, 0.014, 20)), lacquer(), 0, y, 0)); L.add(mesh(geo('chochin_fio', () => new THREE.CylinderGeometry(0.0018, 0.0018, 0.09, 4)), lacquer(), 0, 0.18, 0)); L.position.set(0, -0.11, 0.325); g.add(L); };
+// o leque dobrável, aberto pela metade
+const fanArt = () => draw('leque', 512, (x, s) => { x.fillStyle = '#efe4c6'; x.fillRect(0, 0, s, s); x.fillStyle = '#b5452c'; x.beginPath(); x.arc(s * 0.62, s * 0.62, s * 0.13, 0, 7); x.fill(); x.fillStyle = 'rgba(40,60,90,0.75)'; x.beginPath(); x.moveTo(0, s * 0.3); for (let i = 0; i <= 8; i++) x.lineTo((i * s) / 8, s * (0.28 + 0.06 * Math.sin(i * 1.7))); x.lineTo(s, 0); x.lineTo(0, 0); x.fill(); });
+MAKE.fan = ({ handR }) => { const g = new THREE.Group(), N = 22, a0 = 0.55, a1 = 2.6; g.add(mesh(geo('leque', () => { const P = [], U = [], I = []; for (let i = 0; i <= N; i++) { const a = a0 + ((a1 - a0) * i) / N, z = i % 2 ? 0.006 : -0.006; for (const r of [0.085, 0.2]) { P.push(Math.cos(a) * r, Math.sin(a) * r, z); U.push(i / N, r > 0.1 ? 1 : 0); } if (i) { const k = i * 2; I.push(k - 2, k, k - 1, k, k + 1, k - 1); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); const n = q.toNonIndexed(); n.computeVertexNormals(); return n; }), mat('leque', 0xffffff, { map: fanArt(), side: THREE.DoubleSide, roughness: 0.95 })),
+  mesh(geo('leque_varas', () => mergeGeometries(Array.from({ length: 12 }, (_, i) => new THREE.BoxGeometry(0.006, 0.1, 0.0016).translate(0, 0.045, 0).rotateZ(a0 + ((a1 - a0) * i) / 11 - Math.PI / 2)))), bamboo())); g.position.set(0, 0.0, 0.03); g.rotation.set(1.1, 0, 0.2); handR.add(g); };
+// o arco longo nas costas, em diagonal
+MAKE.yumi = ({ place, top }) => { const g = new THREE.Group(), b = makeYumi(); b.rotation.y = -Math.PI / 2; b.position.y = -YUMI.mid; g.add(b); place('Spine2', g, [0, top * 0.72, -0.215], [0, 0, 0.32]); };
 
 export function giveProps(list, ctx) {
   for (const e of list || []) MAKE[e]?.(ctx);

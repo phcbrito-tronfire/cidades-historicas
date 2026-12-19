@@ -29,7 +29,12 @@ import { Actors } from './npcs.js';
 import { Festas } from './festas.js';
 import { Seasons, roofSnow } from './estacoes.js';
 import { Artifacts } from './artifacts.js';
-import { loadHumanModel } from '../comum/mixamo.js';
+import { loadHumanModel, setEye } from '../comum/mixamo.js';
+import { loadPeople } from '../comum/gente.js';
+import { CAST } from './elenco.js';
+import { makeWork } from './lida.js';
+import { nearOnly } from '../comum/batcher.js';
+import { loadJapan, dressGround } from './cidade_alta.js';
 import { Player } from '../comum/player.js';
 import { Quests, OBJECTIVES } from './quests.js';
 import { setupWardrobe } from '../comum/roupas.js';
@@ -84,12 +89,15 @@ async function main() {
 
   const step = async (f, t) => { ui.progress(f, t); await nextFrame(); await nextFrame(); };
   await step(0.03, 'Juntando as pedras da trilha de peregrinação...');
+  // gráfico alto: as superfícies detalhadas vêm em paralelo com o resto
+  const fineCity = quality === 'alto' ? loadJapan() : null, finePeople = quality === 'alto' ? loadPeople(CAST, { wool: true, wrapped: true }) : null; fineCity?.catch(() => {}); finePeople?.catch(() => {});
   const pbr = await loadPBR('assets/textures', (f) => ui.progress(0.03 + f * 0.17));
   const tex = getTextures(); tex.pbr = pbr; tex.quality = quality;
   await step(0.2, 'Chamando os peregrinos...');
   await loadHumanModel(null, tex, (f) => ui.progress(0.2 + f * 0.08));
   await step(0.3, 'Erguendo o Fuji, camada por camada de cinza...');
-  const world = buildTerrain(scene, tex);
+  if (fineCity) try { tex.fine = await fineCity; } catch (e) { console.warn('Sem as superfícies do gráfico alto; seguem as comuns', e); }
+  const world = buildTerrain(scene, tex); if (tex.fine) dressGround(world.mat, tex.fine);
   // o lago Kawaguchi: água parada e escura, que espelha a montanha
   const water = makeWater({
     width: 900, height: 520, x: LAKE.x, z: LAKE.z, y: WATER_Y, normals: tex.waterNormals, waterColor: 0x1d5f6e, shallowColor: 0x5f9a8a, tint: 0.35, tintDepth: 8, reflect: 0.62, bright: 0.42,
@@ -101,17 +109,19 @@ async function main() {
   const horizon = buildHorizon(scene, tex);
   await step(0.45, 'Erguendo as casas dos oshi e o santuário Sengen...');
   const city = buildCity(scene, tex);
-  const roofU = roofSnow([city.M.thatch, city.M.kawara, city.M.bark]); // (a neve dos telhados no inverno)
+  const roofU = roofSnow(city.M.snowy ? [...city.M.snowy, ...tex.fine.plants.snowy] : [city.M.thatch, city.M.kawara, city.M.bark]); // (a neve dos telhados no inverno)
   { const n = pressTerrain(world.terrain, city.floors); console.info('lajes de piso:', city.floors.length, '· vértices do chão rebaixados:', n); }
   await step(0.6, 'Plantando os cedros da alameda do santuário...');
   // (depois dos prédios: nenhuma árvore nasce dentro de casa nem nos pátios)
   const avoid = (x, z, m) => city.houses.some((h) => { const c = Math.cos(h.ry), s = Math.sin(h.ry), dx = x - h.x, dz = z - h.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) < h.w / 2 + 1 + m && Math.abs(v) < h.d / 2 + 1 + m; })
     || Object.values(city.zones).some((q) => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m);
-  const nature = buildNature(scene, tex, quality, avoid, city.summitTree ? { sakura: [[city.summitTree.x, city.summitTree.y, city.summitTree.z, 1.5, 0.4]] } : {});
+  const nature = buildNature(scene, tex, quality, avoid, city.summitTree ? { sakura: [[city.summitTree.x, city.summitTree.y, city.summitTree.z, 1.5, 0.4]], ...city.garden } : { ...city.garden }); // (garden: os cedros gigantes e os pinheiros podados, no gráfico alto)
   console.info('árvores:', nature.counts, '· casas:', city.houses.length);
   await step(0.7, 'Chamando o povo da vila e os peregrinos...');
+  if (finePeople) try { await finePeople; } catch (e) { console.warn('Sem as pessoas detalhadas; seguem as comuns', e); }
+  if (city.M.fine) makeWork();
   const actors = new Actors(scene, city);
-  actors.camera = camera;
+  actors.camera = camera; setEye(camera); // (duelo e kagura: de longe, cada pessoa numa malha só)
   actors.spawnKey(); actors.spawnTown(); actors.spawnAnimals();
   const fx = makeWaterFX(scene);
   // a montaria (H): o cavalo japonês, pequeno e forte, com a sela laqueada
@@ -142,7 +152,9 @@ async function main() {
   await step(0.9, 'Acendendo as lanternas...');
   const sky = new TimeOfDay({ scene, renderer, sunLight: sun, hemi, water, materials: city.M, torches: city.torches, glowTex: tex.glow, lightsDef: city.lights });
   sky.horizon = horizon; upgradeSky(sky, { cover: 0.5, haze: [40, 420, 0.9], leve: quality !== 'alto' }); sky.apply(sky.state); // céu, nuvens e ar novos (comum/ceu.js)
-  setupAmbiente(sky, PRESETS, { windows: 0.42 }); // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
+  if (tex.fine) { PRESETS.tarde.hemiGround = 0x9a8c7a; PRESETS.tarde.hemiSky = 0xe4e2dc; PRESETS.manha.hemiGround = 0x7c7164; }
+  setupAmbiente(sky, PRESETS, { windows: 0.42, ...(tex.fine && { tint: { tarde: [1.16, 1.0, 0.84], manha: [0.98, 1.0, 1.04] } }) }); // (a cal e a telha na sombra ficavam azul-esverdeadas)
+  // ambiente por horário, contraluz e preenchimento (comum/ambiente.js)
   const quests = new Quests(scene, city, tex.glow, ui, audio);
   const amp = setupAmpulheta({ cidade: 'japao', quests, player, final: 'audiencia' }); // (a ampulheta do viajante: os grãos, os pensamentos dele, o partir)
   const artifacts = new Artifacts(scene, city, ui, audio, () => quests.complete('artefatos'));
@@ -167,11 +179,11 @@ async function main() {
   ]);
   ui.renderObjectives(quests);
   ui.setTime('Tarde · Primavera');
-  const post = await createPost(renderer, scene, camera);
+  const post = await createPost(renderer, scene, camera); if (city.M.fine) post.setAOFloor(0.34);
   const underwater = makeUnderwater(scene, water, { color: 0x24606a, near: 0.6, far: 22 });
   post.grade.uniforms.uUnderCol.value.setRGB(0.16, 0.42, 0.44);
   post.grade.uniforms.uWarm.value = 0.15; post.grade.uniforms.uSat.value = 1.08; // verdes úmidos, sem o dourado do Mediterrâneo
-  const seasons = new Seasons(scene, { terrainU: world.mat.userData.U, nature, paddies: city.paddies, roofU, post, actors, audio, toast: null });
+  const seasons = new Seasons(scene, { terrainU: world.mat.userData.U, nature, paddies: city.paddies, roofU, post, actors, audio, toast: null, fine: city.M.fine });
   seasons.set(0, true); seasons.toast = (m, k, ms) => ui.toast(m, k, ms); seasons.onSeason = () => cutting.regrow(); // (na troca de estação o bambuzal cortado volta a crescer)
   quests.refs = { ...quests.refs, seasons, nature };
   const timeLabel = () => `${{ manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' }[sky.current]} · ${seasons.label()}`;
@@ -204,6 +216,7 @@ async function main() {
   setupGround(BOUNDS, [0.58, 0.5, 0.4, 0.7]); // sujeira no pé das paredes (comum/superficie.js)
   const extras = setupExtras({ city: 'japao', scene, camera, player, ui, quests, audio, health, post, renderer, sky, objectives: OBJECTIVES, finalId: 'audiencia', fight: () => melee.right, artifacts, M: city.M, glowMap: tex.glow, actorsOf: () => actors.key, side }); // opções, controle, 1ª pessoa, bússola e marcador do objetivo (comum/extras.js)
   await warmUp(renderer, scene, camera, () => post.render(0.016, 0, 0), (f, t) => ui.progressEnd(f, t)); await mapJob;
+  const small = city.M.fine ? nearOnly(scene) : null; // (a mercadoria das lojas)
   const cull = distanceCull(scene, camera, renderer, player.rig.root); cull.set(PROFILE[quality].px, PROFILE[quality].maxD);
   ui.progressEnd(1, 'Pronto!'); await nextFrame();
   ui.doneLoading();
@@ -379,7 +392,7 @@ async function main() {
     if (quests.artifactCount !== artifacts.count) { quests.artifactCount = artifacts.count; ui.renderObjectives(quests); }
     quests.update(dt, t, player);
     sky.update(dt, t, player.pos); wind.update(t);
-    nature.update(dt); nature.cull(camera, dt); cutting.update(dt);
+    nature.update(dt); nature.cull(camera, dt); small?.(camera, dt); cutting.update(dt);
     for (const a of city.animated) { if (a.fn) { a.fn(dt, t); continue; } if (a.spin) a.g.rotation.z += a.spin * dt; if (a.bob) a.g.position.y = 0.12 + Math.sin(t * 1.1 + a.g.position.x) * 0.05; } // o moinho girando e os barcos balançando
     water.material.uniforms.time.value += dt * 0.4;
     { const u = water.material.uniforms.uSwim.value; u.set(player.pos.x, 0, player.pos.z, player.swimming ? Math.min(1, u.w + dt * 2) : Math.max(0, u.w - dt * 2)); }

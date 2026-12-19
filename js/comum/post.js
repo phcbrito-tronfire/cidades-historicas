@@ -163,6 +163,9 @@ export async function createPost(renderer, scene, camera) {
     // as cúpulas do céu e das nuvens, vistas por dentro, ficam de fora logo abaixo
     skirtNormalMaterial(ao.normalMaterial); ao.normalMaterial.side = THREE.DoubleSide;
     ao.blendIntensity = 1.0;
+    // (aoFloor, pedido pela cidade: nas dobras fundas do pano claro a luz rebate e nunca chega ao preto; 0 = a penumbra inteira, como sempre)
+    ao.blendMaterial.uniforms.uFloor = { value: 0 };
+    ao.blendMaterial.fragmentShader = ao.blendMaterial.fragmentShader.replace('uniform float intensity;', 'uniform float intensity; uniform float uFloor;').replace('texel.rgb, intensity', 'texel.rgb + uFloor * pow( 1. - texel.rgb, vec3( 3. ) ), intensity');
     // raio de 1,5 m: além da sombra de contato (o pé da parede, a quina), escurece um pouco os vãos — portas, arcos,
     // o fundo dos pórticos —, que é o que dá peso às construções
     ao.updateGtaoMaterial({ radius: 1.5, distanceExponent: 1.4, thickness: 1.4, scale: 1.15, samples: 12 });
@@ -246,6 +249,7 @@ export async function createPost(renderer, scene, camera) {
       this.setAA(P.msaa); // (MSAA nos gráficos altos, FXAA nos outros; já refaz os tamanhos)
     },
     setQuality(q) { this.setPostQuality(q); }, // (nome antigo)
+    setAOFloor(v) { const u = ao?.blendMaterial.uniforms.uFloor; if (u) u.value = v; },
     // conversa aberta: o fundo desfoca a partir da distância (m) de quem fala; 0 = tudo nítido
     setFocus(dist) { focus.want = dist > 0 ? 1 : 0; if (dist > 0) focus.dist = Math.max(2.5, dist); },
   };

@@ -14,6 +14,8 @@ import { mulberry32 } from '../comum/util.js';
 import { frame, toro, torii, nobori, roofGeo } from './kit.js';
 import { house, kura } from './vila.js';
 import { rippleNormals, stillWater } from '../comum/aguaparada.js';
+import { teaFine } from './jardim_alto.js';
+import { cragGeo, looseRock } from './pecas_alto.js';
 import { POND, pondRad, pondLevel, terrainHeight, HAMLETS, TEA, INARI, MILL, FUJI, TEMPLE, LEVEL, inLake, polyDist, STREAM, FALLS, fallEdge, TAMEIKE, inTameike, tameikeLevel } from './terrain.js';
 
 const V3 = THREE.Vector3;
@@ -48,7 +50,7 @@ export function buildExtras(B, M, out) {
         const nearWater = polyDist(STREAM, x, z).d;
         if (nearWater < 4.2) { if (k === 0 || k === 4) continue; z += 2.6; } // (atrás da água: o riacho passa por cima e cai na frente)
         const r = 1.5 + rnd() * 1.0, y = Math.min(hb + (ht - hb) * f, terrainHeight(x, z)) - 0.35 * r; // (assentada no chão do próprio ponto: o degrau é curvo, não uma reta)
-        B.geo(rock, M.lava, x + (rnd() - 0.5) * 0.8, y, z, { sx: r * (1.1 + rnd() * 0.3), sy: r * (0.8 + rnd() * 0.3), sz: r, ry: rnd() * 6, rx: rnd() * 0.6, uv: false, noGround: true });
+        B.geo(M.fine ? cragGeo(Math.round(x * 3 + k * 7) % 5) : rock, M.crag || M.lava, x + (rnd() - 0.5) * 0.8, y, z, { sx: r * (1.1 + rnd() * 0.3), sy: r * (0.8 + rnd() * 0.3), sz: r, ry: rnd() * 6, rx: rnd() * 0.6, uv: false, noGround: true });
       }
       addBox(x, ez - 0.4, 2.0, 7.4, hb - 3, ht + 0.6); // (a encosta é parede: não se sobe nem se entra nela)
     }
@@ -89,7 +91,7 @@ export function buildExtras(B, M, out) {
     out.extra.push(wheel); out.animated.push({ g: wheel, spin: -0.7 });
     out.spots.mill = new V3(...(() => { const [a, b] = f.W(0, 5); return [a, y, b]; })()); }
   // ---- a plantação de chá: fileiras de arbustos podados redondos, acompanhando a encosta
-  for (let z = TEA.z0 + 2; z < TEA.z1; z += 3.2) for (let x = TEA.x0; x < TEA.x1; x += 2) { const y = Math.min(terrainHeight(x, z), terrainHeight(x + 2, z), terrainHeight(x + 1, z - 0.75), terrainHeight(x + 1, z + 0.75)); B.geo(new THREE.CylinderGeometry(0.75, 0.75, 2.1, 10, 1, false, 0, Math.PI), M.moss, x + 1, y + 0.05, z, { rz: Math.PI / 2, sy: 1, uv: M.moss.userData.uv }); B.box(M.moss, 2.1, 0.2, 1.5, x + 1, y - 0.15, z); if ((x - TEA.x0) % 4 === 0) addBox(x + 2, z, 4.1, 1.5, y - 1, y + 0.9); } // (moitas de 2 m, assentadas no ponto mais baixo: seguem a encosta sem pontas no ar)
+  for (let z = TEA.z0 + 2; z < TEA.z1; z += 3.2) for (let x = TEA.x0; x < TEA.x1; x += 2) { const y = Math.min(terrainHeight(x, z), terrainHeight(x + 2, z), terrainHeight(x + 1, z - 0.75), terrainHeight(x + 1, z + 0.75)); if (M.fine) teaFine(B, M, x + 1, y + 0.05, z, Math.round((x - TEA.x0) / 2)); else B.geo(new THREE.CylinderGeometry(0.75, 0.75, 2.1, 10, 1, false, 0, Math.PI), M.moss, x + 1, y + 0.05, z, { rz: Math.PI / 2, sy: 1, uv: M.moss.userData.uv }); B.box(M.hedge || M.moss, 2.1, 0.2, 1.5, x + 1, y - 0.15, z); if ((x - TEA.x0) % 4 === 0) addBox(x + 2, z, 4.1, 1.5, y - 1, y + 0.9); } // (moitas de 2 m, assentadas no ponto mais baixo: seguem a encosta sem pontas no ar)
   out.spots.tea = new V3((TEA.x0 + TEA.x1) / 2, terrainHeight((TEA.x0 + TEA.x1) / 2, TEA.z0 - 3), TEA.z0 - 3);
   // ---- o caminho de Inari: torii vermelhos um atrás do outro (doados por quem teve um pedido atendido), até o santuarinho
   { let s = 0; const L = INARI; for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1], len = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az); // (os pilares atravessados, o caminho passa por dentro)
@@ -111,7 +113,7 @@ export function buildExtras(B, M, out) {
     for (let k = 0; k < 3; k++) { const w = sizes[k], H = k ? 2.6 : 3.2;
       for (const px of [-w / 2, w / 2]) for (const pz of [-w / 2, w / 2]) f.box(M.vermilion, 0.3, H, 0.3, px, h, pz);
       f.box(M.plaster, w - 0.2, H - 0.8, w - 0.2, 0, h, 0); f.box(M.vermilion, w + 0.3, 0.5, w + 0.3, 0, h + H - 0.8, 0);
-      f.roof(M.kawara, w + 3.4, w + 3.4, 1.3, h + H, { thick: 0.3, sori: 0.6, sag: 1.6 }); h += H + 0.9; }
+      f.roof(M.hongawara || M.kawara, w + 3.4, w + 3.4, 1.3, h + H, { thick: 0.3, sori: 0.6, sag: 1.6 }); h += H + 0.9; }
     f.geo(new THREE.CylinderGeometry(0.08, 0.12, 6.5, 8), M.bronze, 0, h + 2.4, 0, { uv: false }); // a haste do alto (sōrin) com os nove anéis
     for (let i = 0; i < 9; i++) f.geo(new THREE.TorusGeometry(0.32 - i * 0.015, 0.05, 6, 14), M.bronze, 0, h + 0.4 + i * 0.42, 0, { rx: Math.PI / 2, uv: false });
     f.solid(0, 0, 5.8, 5.8, 0.6, h);
@@ -141,7 +143,7 @@ export function buildExtras(B, M, out) {
       const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x1f4a4a, roughness: 0.06, metalness: 0.35, envMapIntensity: 1.0, transparent: true, opacity: 0.72, normalMap: nrm, normalScale: new THREE.Vector2(0.3, 0.3), depthWrite: false }));
       stillWater(water.material, { scale: 0.9, strength: 0.5 });
       water.position.set(px, W, pz); water.renderOrder = 2; out.extra.push(water);
-      for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2 + Math.sin(i * 7.3) * 0.05, r = rad(a) + 0.25 + (i % 2) * 0.15, s = 0.28 + ((i * 37) % 10) / 22; B.geo(new THREE.DodecahedronGeometry(1, 0), M.lava, px + Math.cos(a) * r, terrainHeight(px + Math.cos(a) * r, pz + Math.sin(a) * r) - 0.04, pz + Math.sin(a) * r, { sx: s * 1.3, sy: s * 0.55, sz: s, ry: i * 1.7, uv: false }); } // a margem de pedras
+      for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2 + Math.sin(i * 7.3) * 0.05, r = rad(a) + 0.25 + (i % 2) * 0.15, s = 0.28 + ((i * 37) % 10) / 22; B.geo(looseRock(M, 1, i), M.crag || M.lava, px + Math.cos(a) * r, terrainHeight(px + Math.cos(a) * r, pz + Math.sin(a) * r) - 0.04, pz + Math.sin(a) * r, { sx: s * 1.3, sy: s * 0.55, sz: s, ry: i * 1.7, uv: false }); } // a margem de pedras
       for (let i = 0; i < 24; i++) { const a = i * 2.39, r = rad(a) + 0.7 + (i % 3) * 0.2; B.geo(new THREE.DodecahedronGeometry(0.1, 0), M.stone, px + Math.cos(a) * r, terrainHeight(px + Math.cos(a) * r, pz + Math.sin(a) * r) + 0.02, pz + Math.sin(a) * r, { sy: 0.5, uv: false }); } // seixos
       const padM = new THREE.MeshStandardMaterial({ color: 0x4a7a3a, roughness: 0.7, side: THREE.DoubleSide });
       for (const [a, r, s] of [[0.6, 2.2, 0.32], [0.9, 2.6, 0.24], [2.8, 1.9, 0.3], [4.4, 2.4, 0.26], [4.7, 1.7, 0.2]]) { const pad = new THREE.Mesh(flat(new THREE.CircleGeometry(s, 14, 0.4, Math.PI * 2 - 0.4)), padM); pad.position.set(px + Math.cos(a) * r, W + 0.012, pz + Math.sin(a) * r); pad.rotation.y = a * 3; out.extra.push(pad); } // folhas de lótus

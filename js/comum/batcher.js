@@ -102,6 +102,11 @@ function flipWinding(g) {
   for (const k of Object.keys(g.attributes)) { const at = g.attributes[k], sz = at.itemSize, arr = at.array; for (let i = 0; i + 2 < n; i += 3) for (let c = 0; c < sz; c++) { const u = (i + 1) * sz + c, w = (i + 2) * sz + c, t = arr[u]; arr[u] = arr[w]; arr[w] = t; } }
 }
 export const BACKS = { pieces: 0, tris: 0 }; // (para conferir: quantas peças ganharam avesso)
+// as peças miúdas (material com userData.far; a malha guarda em userData.small) só são desenhadas a menos de "far" metros de quem olha
+export function nearOnly(scene) {
+  const L = scene.children.filter((m) => m.isMesh && m.userData.small), S = L.map((m) => m.geometry.boundingSphere); let t = 0;
+  return (cam, dt) => { if ((t -= dt) > 0) return; t = 0.25; const p = cam.position; for (let i = 0; i < L.length; i++) { const R = L[i].userData.small + S[i].radius; L[i].visible = S[i].center.distanceToSquared(p) < R * R; } };
+}
 const CELL = 100; // tamanho da quadra (m): menor = recorte mais fino, porém mais desenhos (sombra cobre 280 m)
 const o_noBack = (B, mat) => B.noBack || mat.side !== THREE.FrontSide || mat.transparent || mat.userData.noBack;
 export class Batcher {
@@ -130,7 +135,7 @@ export class Batcher {
     g.computeBoundingBox();
     if (SCAN) { const fr = (new Error().stack || '').split('\n').filter((l) => /\.js/.test(l) && !/batcher\.js/.test(l)).slice(0, 4).map((l) => ((m) => (m ? m[1] + ':' + m[2] : '?'))(l.match(/(js\/[^?)]+\.js)(?:\?[^:)]*)?:(\d+)/))); globalThis.__pieces.push({ b: g.boundingBox.clone(), src: fr.join(' < '), m: mat.uuid, mn: mat.name || (mat.color ? '#' + mat.color.getHexString() : '?') }); }
     const c = g.boundingBox.getCenter(new THREE.Vector3());
-    const key = Math.floor(c.x / CELL) + ',' + Math.floor(c.z / CELL);
+    const CL = mat.userData.cell || CELL, key = Math.floor(c.x / CL) + ',' + Math.floor(c.z / CL); // (cell: a miudeza pode pedir quadras menores, para sumir de longe)
     if (!this.groups.has(mat)) this.groups.set(mat, new Map());
     const cells = this.groups.get(mat);
     if (!cells.has(key)) cells.set(key, []);
@@ -214,6 +219,7 @@ export class Batcher {
       mesh.castShadow = !mat.userData.noShadow;
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false; // estático
+      if (mat.userData.far) mesh.userData.small = mat.userData.far; // (a cidade que pediu é quem esconde: nearOnly, abaixo)
       scene.add(mesh);
     }
     this.groups.clear();

@@ -10,6 +10,8 @@ import { addRotBox, addCircle } from '../comum/collision.js';
 import { pbrSet, toTexture } from './textures.js';
 import { fbm, mulberry32 } from '../comum/util.js';
 import { stillWater } from '../comum/aguaparada.js';
+import { roofFine } from './telhados_alto.js';
+import { toroFine, chochinGeo, chochinRing, ropeGeo, shideGeo } from './pecas_alto.js';
 
 const V3 = THREE.Vector3;
 const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
@@ -190,7 +192,7 @@ export function frame(B, x, y, z, ry = 0) {
     geo(g, mat, lx, ly, lz, o = {}) { const parts = Array.isArray(g) ? g : [g]; for (const p of parts) B.geo(p, mat, lx, ly, lz, { frame: F, ...o }); },
     solid(lx, lz, w, d, y0, y1, fill = false) { const [wx, wz] = W(lx, lz); addRotBox(wx, wz, w, d, ry, y + y0, y + y1, fill); },
     post(mat, lx, lz, h, r = 0.12, y0 = 0) { B.box(mat, r * 2, h, r * 2, lx, y0, lz, { frame: F }); const [wx, wz] = W(lx, lz); addCircle(wx, wz, r + 0.02, y + y0 - 1, y + y0 + h); },
-    roof(mat, W2, D2, H, ly, o = {}, lx = 0, lz = 0) { f.geo(roofGeo(W2, D2, H, o), mat, lx, ly, lz, { uv: mat.userData.uv }); },
+    roof(mat, W2, D2, H, ly, o = {}, lx = 0, lz = 0) { if (mat.userData.roof) return roofFine(f, mat, W2, D2, H, ly, o, lx, lz); /* (gráfico alto) */ f.geo(roofGeo(W2, D2, H, o), mat, lx, ly, lz, { uv: mat.userData.uv }); },
     // parede de (x0,z0) a (x1,z1) com aberturas [[centro, largura, altura]]; acima da abertura, a verga
     wall(mat, x0, z0, x1, z1, h, t = 0.14, gaps = [], o = {}) {
       const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, alongX = Math.abs(ux) > Math.abs(uz);
@@ -208,6 +210,7 @@ export function frame(B, x, y, z, ry = 0) {
 // ---------------- peças soltas ----------------
 // lanterna de pedra (tōrō): base, haste, câmara do fogo, chapéu e a joia no alto
 export function toro(B, M, out, x, y, z, s = 1, lit = true) {
+  if (M.fine) { toroFine(B, M, x, y, z, s, lit); addCircle(x, z, 0.36 * s, y - 1, y + 2 * s); if (lit) out.torches.push(Object.assign(new V3(x, y + 1.25 * s, z), { flame: 0.4, glowY: 0.1 })); return; }
   B.box(M.stoneLight, 0.62 * s, 0.25 * s, 0.62 * s, x, y, z);
   B.geo(new THREE.CylinderGeometry(0.13 * s, 0.16 * s, 0.9 * s, 8), M.stoneLight, x, y + 0.7 * s, z, { uv: false });
   B.box(M.stoneLight, 0.5 * s, 0.12 * s, 0.5 * s, x, y + 1.15 * s, z);
@@ -233,6 +236,8 @@ export function torii(B, M, x, y, z, ry, w = 6, h = 6.4, kind = 'myojin') {
 // corda sagrada (shimenawa) com as tiras de papel (shide) em ziguezague
 export function shimenawa(B, M, x0, y, z0, x1, z1, thick = 0.18) {
   const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(4, Math.round(L * 2));
+  if (M.fine) { const ry = Math.atan2(-(z1 - z0), x1 - x0); B.geo(ropeGeo(L, thick * 1.25, L * 0.06), M.straw, (x0 + x1) / 2, y, (z0 + z1) / 2, { ry, uv: false });
+    for (let k = 1; k < 5; k++) { const t = k / 5; B.geo(shideGeo(), M.paper, x0 + (x1 - x0) * t, y - Math.sin(t * Math.PI) * L * 0.06 - thick * 1.2 - 0.14, z0 + (z1 - z0) * t, { ry, uv: false }); } return; }
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, sag = Math.sin(t * Math.PI) * L * 0.06; B.geo(new THREE.SphereGeometry(thick, 6, 4), M.straw, x0 + (x1 - x0) * t, y - sag, z0 + (z1 - z0) * t, { sx: 1 + L / n * 2.5, uv: false, ry: Math.atan2(-(z1 - z0), x1 - x0) }); }
   for (let k = 1; k < 4; k++) { const t = k / 4; B.box(M.paper, 0.12, 0.5, 0.02, x0 + (x1 - x0) * t, y - Math.sin(t * Math.PI) * L * 0.06 - 0.6, z0 + (z1 - z0) * t, { ry: Math.atan2(-(z1 - z0), x1 - x0), noGround: true }); }
 }
@@ -244,6 +249,7 @@ export function nobori(B, M, x, y, z, ry, k = 0) {
 }
 // lanterna de papel pendurada no beiral
 export function chochin(B, M, out, x, y, z) {
+  if (M.fine) { B.noBack = true; B.geo(chochinGeo(), M.lantern, x, y, z, { uv: false, ry: x + z }); B.noBack = false; B.geo(chochinRing(), M.blackBeam, x, y, z, { uv: false }); out.torches.push(Object.assign(new V3(x, y - 0.1, z), { flame: 0, glowY: 0.1 })); return; }
   B.geo(new THREE.SphereGeometry(0.22, 10, 8), M.lantern, x, y, z, { sy: 1.35, uv: false });
   B.box(M.blackWood, 0.3, 0.05, 0.3, x, y + 0.27, z, { noGround: true }); B.box(M.blackWood, 0.3, 0.05, 0.3, x, y - 0.33, z, { noGround: true });
   out.torches.push(new V3(x, y - 0.1, z));

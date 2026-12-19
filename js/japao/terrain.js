@@ -337,6 +337,13 @@ function terrainMesh(mat, X0, X1, Z0, Z1, step, lower = null) {
   return mesh;
 }
 
+// a altura da malha desenhada (os triângulos do vale e da encosta), não a da função: a água some exatamente onde o chão desenhado sobe
+export function meshHeight(x, z) {
+  const v = z < 340, x0 = -720, z0 = v ? -780 : 335.75, sx = 1440 / Math.round(1440 / (v ? 3.4 : 4.25)), sz = v ? 1120 / Math.round(1120 / 3.4) : 2024.25 / Math.round(2024.25 / 4.25);
+  const u = (x - x0) / sx, w = (z - z0) / sz, i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j, H = (p, q) => terrainHeight(x0 + p * sx, z0 + q * sz), hb = H(i, j + 1), hd = H(i + 1, j);
+  return a + b <= 1 ? (1 - a - b) * H(i, j) + b * hb + a * hd : (a + b - 1) * H(i + 1, j + 1) + (1 - a) * hb + (1 - b) * hd;
+}
+
 // três malhas: o vale (3,4 m), a encosta onde se anda (6,8 m) e o resto do Fuji e dos morros, leve (40 m),
 // afundado onde as outras duas cobrem (sem briga de texturas)
 export function buildTerrain(scene, tex) {

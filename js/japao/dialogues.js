@@ -9,7 +9,7 @@
 export const NPCS = [
   {
     id: 'oshi', name: 'Tanabe Gorōzaemon', title: 'Oshi, guia e hospedeiro de peregrinos', objective: 'oshi',
-    look: { outfit: 'kimono', cloth: 0x3a3428, pattern: 'shima', accent: '#1a1610', haori: true, haoriColor: 0x1e1e24, obi: 0x2a2218, extras: ['fan'] },
+    look: { person: 'mercador', outfit: 'kimono', cloth: 0x3a3428, pattern: 'shima', accent: '#1a1610', haori: true, haoriColor: 0x1e1e24, obi: 0x2a2218, extras: ['fan'] },
     greet: 'Seja bem-vindo à minha casa, viajante. Sou Tanabe, oshi desta vila: recebo os peregrinos que vêm subir a montanha. Tire as sandálias e descanse um pouco.',
     topics: [
       { q: 'O que faz um oshi?', a: [
@@ -92,7 +92,7 @@ export const NPCS = [
   },
   {
     id: 'sensei', name: 'Kurosawa Jinnai', title: 'Mestre de esgrima (kenjutsu) do dōjō', objective: 'sensei',
-    look: { outfit: 'samurai', cloth: 0xe8e2d4, hakama: 0x22283a, extras: ['bokken', 'daisho'], beard: 'short' },
+    look: { person: 'sensei', outfit: 'samurai', cloth: 0xe8e2d4, hakama: 0x22283a, extras: ['bokken', 'daisho'], beard: 'short' },
     greet: 'Entre com uma reverência — sempre. Sou Kurosawa. Aqui os rapazes aprendem que a espada é a última coisa a usar.',
     topics: [
       { q: 'Por que treinam com espadas de madeira?', a: [
@@ -138,7 +138,7 @@ export const NPCS = [
   },
   {
     id: 'chaya', name: 'Ochiyo', title: 'Dona da casa de chá perto do santuário', objective: 'chaya',
-    look: { outfit: 'kimono_f', cloth: 0x8a3a3a, pattern: 'koshi', accent: '#2a1a14', obi: 0x2a3a5a },
+    look: { person: 'senhora', outfit: 'kimono_f', cloth: 0x8a3a3a, pattern: 'koshi', accent: '#2a1a14', obi: 0x2a3a5a },
     greet: 'Sente-se, sente-se! Chá verde e um espetinho de dango? Depois de rezar, todo mundo tem fome. Sou Ochiyo.',
     topics: [
       { q: 'O que a senhora vende?', a: [
@@ -176,7 +176,7 @@ export const NPCS = [
   },
   {
     id: 'oleiro', name: 'Tōbei', title: 'Artesão de cestos e de cerâmica', objective: 'oleiro',
-    look: { outfit: 'kimono', cloth: 0x6a5a40, pattern: 'kasuri', accent: '#2a2218', extras: ['tenugui'] },
+    look: { person: 'aldeao', outfit: 'kimono', cloth: 0x6a5a40, pattern: 'kasuri', accent: '#2a2218', extras: ['tenugui'] },
     greet: 'Pode olhar, pode pegar. Tigelas, potes de missô, cestos de bambu. Sou Tōbei, faço tudo com estas mãos.',
     topics: [
       { q: 'Como se faz uma tigela?', a: [

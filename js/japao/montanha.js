@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { addCircle } from '../comum/collision.js';
 import { frame, torii, shimenawa, toro, nobori } from './kit.js';
+import { looseRock } from './pecas_alto.js';
 import { terrainHeight, TRAIL, FUJI, polyDist, STATIONS, trailAt } from './terrain.js';
 
 const V3 = THREE.Vector3;
@@ -21,7 +22,7 @@ function hut(B, M, out, x, z, ry, n, name) {
   f.wall(M.wood, -w / 2, d / 2, w / 2, d / 2, H, 0.12, [[w / 2 - 1, 1.8, H - 0.12]]); // (porta até o teto: 1,8 m batia a cabeça)
   f.box(M.wood, w - 1.2, 0.4, 1.4, 0, 0, -d / 2 + 1.0); f.box(M.straw, w - 1.4, 0.06, 1.2, 0, 0.4, -d / 2 + 1.0); // o estrado onde se dormia, com esteiras
   f.box(M.wood, w + 1, 0.2, d + 1.2, 0, H, 0, { rx: 0.06 }); // o teto de tábuas
-  for (let i = 0; i < 8; i++) f.geo(new THREE.DodecahedronGeometry(0.3 + (i % 3) * 0.08, 0), M.lava, -w / 2 + 0.7 + (i % 4) * 1.8, H + 0.35, i < 4 ? -0.9 : 0.9, { uv: false }); // as pedras que seguram o teto
+  for (let i = 0; i < 8; i++) f.geo(looseRock(M, 0.3 + (i % 3) * 0.08, i), M.crag || M.lava, -w / 2 + 0.7 + (i % 4) * 1.8, H + 0.35, i < 4 ? -0.9 : 0.9, { uv: false }); // as pedras que seguram o teto
   f.box(M.wood, 1.6, 0.45, 0.6, 1.5, 0, d / 2 + 1.0); f.solid(1.5, d / 2 + 1.0, 1.6, 0.6, -1, 0.45); // o banco de fora
   f.box(M.wood, 0.12, 1.8, 0.12, -1.6, 0, d / 2 + 0.6); f.box(M.paper, 0.5, 1.2, 0.03, -1.6, 0.8, d / 2 + 0.66, { noGround: true }); // a placa com o nome da estação
   f.box(M.noren[1], 1.7, 0.5, 0.02, w / 2 - 1, 1.7, d / 2 + 0.08, { noGround: true });
@@ -63,7 +64,7 @@ export function buildMountain(B, M, out) {
     out.umagaeshi = { x: x + p.dx * 5, z: z + p.dz * 5, ry: Math.atan2(p.dx, p.dz) }; out.spots.umagaeshi = new V3(x, y, z); }
   // a pedra das mulheres, na segunda estação: um pequeno altar de pedra e a corda sagrada
   { const p = trailAt(0.22), x = p.x - p.dz * 4, z = p.z + p.dx * 4, y = terrainHeight(x, z);
-    B.geo(new THREE.DodecahedronGeometry(1.1, 1), M.lava, x, y + 0.7, z, { sy: 1.2, uv: false }); shimenawa(B, M, x - 1.0, y + 1.3, z, x + 1.0, z, 0.1); addCircle(x, z, 1.0, y - 1, y + 2);
+    B.geo(looseRock(M, 1.1, 2, 1), M.crag || M.lava, x, y + 0.7, z, { sy: 1.2, uv: false }); shimenawa(B, M, x - 1.0, y + 1.3, z, x + 1.0, z, 0.1); addCircle(x, z, 1.0, y - 1, y + 2);
     out.spots.nyonin = new V3(x + p.dz, y, z - p.dx); }
   // o cume: o santuário de cima (okumiya) na borda norte da cratera, o torii de pedra e os montes de pedra (cairns)
   { const x = FUJI.x, z = FUJI.z - FUJI.crater - 10, y = terrainHeight(x, z);
@@ -72,9 +73,9 @@ export function buildMountain(B, M, out) {
     const f = frame(B, x + 7, sy, z, Math.PI); f.box(M.lava, 7.6, 5, 6.6, 0, -5, 0); f.solid(0, 0, 7.6, 6.6, -6, 0);
     f.wall(M.lava, -2.5, -2, 2.5, -2, 1.8, 0.7); f.wall(M.lava, -2.5, -2, -2.5, 2, 1.8, 0.7); f.wall(M.lava, 2.5, -2, 2.5, 2, 1.8, 0.7);
     f.box(M.cedar, 2, 1.4, 1.4, 0, 0.3, -0.6); f.roof(M.bark, 2.6, 2.2, 0.7, 1.7, { thick: 0.15, sori: 0.3, gable: true }, 0, -0.6); f.box(M.gold, 0.4, 0.4, 0.04, 0, 1.0, 0.12);
-    f.box(M.wood, 6, 0.3, 5, 0, 1.8, 0, { rx: 0.05 }); for (let i = 0; i < 6; i++) f.geo(new THREE.DodecahedronGeometry(0.32, 0), M.lava, -2 + (i % 3) * 2, 2.2, i < 3 ? -1.2 : 1.2, { uv: false });
+    f.box(M.wood, 6, 0.3, 5, 0, 1.8, 0, { rx: 0.05 }); for (let i = 0; i < 6; i++) f.geo(looseRock(M, 0.32, i), M.crag || M.lava, -2 + (i % 3) * 2, 2.2, i < 3 ? -1.2 : 1.2, { uv: false });
     for (let i = 0; i < 7; i++) { const a = -0.8 + i * 0.26, cxr = FUJI.x + Math.sin(a) * (FUJI.crater + 6), czr = FUJI.z - Math.cos(a) * (FUJI.crater + 6), cy = terrainHeight(cxr, czr);
-      for (let k = 0; k < 3; k++) B.geo(new THREE.DodecahedronGeometry(0.35 - k * 0.08, 0), M.lava, cxr, cy + 0.25 + k * 0.4, czr, { uv: false }); addCircle(cxr, czr, 0.4, cy - 1, cy + 1.2); }
+      for (let k = 0; k < 3; k++) B.geo(looseRock(M, 0.35 - k * 0.08, k + i), M.crag || M.lava, cxr, cy + 0.25 + k * 0.4, czr, { uv: false }); addCircle(cxr, czr, 0.4, cy - 1, cy + 1.2); }
     out.spots.summit = new V3(x, y, z); out.spots.okumiya = new V3(x + 7, terrainHeight(x + 7, z + 4), z + 4); }
   void polyDist;
 }

@@ -11,14 +11,17 @@ import { buildMountain } from './montanha.js';
 import { buildPaddies } from './arrozal.js';
 import { buildExtras } from './extras.js';
 import { terrainHeight, STREET } from './terrain.js';
+import { dressJapan, fineBatcher } from './cidade_alta.js';
+import { dressPieces } from './pecas_alto.js';
 
 export function buildCity(scene, tex) {
   const M = createMaterials(tex);
   const B = new Batcher();
+  if (tex.fine) { dressJapan(M, tex.fine); dressPieces(M); fineBatcher(B); } // gráfico alto
   B.yxz = true;
   B.ground = terrainHeight;
   const floors = []; B.onFloor = (r) => floors.push(r);
-  const out = { M, spots: {}, zones: {}, torches: [], lights: [], houses: [], hearths: [], seats: [], oshi: [], farms: [], guards: [], stations: [], exclusions: [], extra: [], animated: [] };
+  const out = { M, spots: {}, zones: {}, torches: [], lights: [], houses: [], hearths: [], seats: [], oshi: [], farms: [], guards: [], stations: [], exclusions: [], extra: [], animated: [], garden: {} };
   buildShrine(B, M, out);
   buildVillage(B, M, out);
   buildTemple(B, M, out);

@@ -7,6 +7,8 @@
 // Os avisos só aparecem para quem está no lugar do acontecimento.
 import * as THREE from 'three';
 import { makeHumanoid, animateHumanoid, playOnce, loadAnims } from '../comum/mixamo.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cast } from './elenco.js';
 import { terrainHeight, STREET, SHRINE } from './terrain.js';
 import { rr, rand } from '../comum/util.js';
 
@@ -30,6 +32,19 @@ function suzu() {
   ['#2a7a3a', '#e8c040', '#c0281e', '#f2f0ea', '#4a3a9a'].forEach((c, i) => { const rb = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.42), new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.9 })); rb.position.set(-0.03 + i * 0.015, -0.2, 0.01 * (i - 2)); rb.rotation.y = i * 0.35; g.add(rb); });
   return g;
 }
+// no gráfico alto: os sininhos para cima, presos em aros, e as cinco fitas compridas caindo sempre para baixo, para onde quer que vá a mão
+function suzuFine() {
+  const g = new THREE.Group(), up = new THREE.Group(); up.rotation.x = Math.PI; g.add(up);
+  const gold = new THREE.MeshStandardMaterial({ color: 0xcaa040, metalness: 0.85, roughness: 0.32 }), wood = new THREE.MeshStandardMaterial({ color: 0x2a120c, roughness: 0.4 }), parts = [];
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.012, 0.36, 12), wood); h.position.y = 0.10; up.add(h);
+  for (const [y, r, n] of [[0.17, 0.058, 8], [0.222, 0.043, 6], [0.268, 0.028, 4]]) { parts.push(new THREE.TorusGeometry(r * 0.8, 0.0022, 6, 28).rotateX(Math.PI / 2).translate(0, y + 0.008, 0)); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; parts.push(new THREE.SphereGeometry(0.0125, 14, 10).translate(x, y - 0.004, z), new THREE.TorusGeometry(0.0128, 0.0012, 5, 16).rotateX(Math.PI / 2).translate(x, y - 0.004, z)); } for (let i = 0; i < 3; i++) parts.push(new THREE.CylinderGeometry(0.0016, 0.0016, r * 1.6, 5).rotateZ(Math.PI / 2).rotateY((i * Math.PI) / 3).translate(0, y + 0.008, 0)); }
+  parts.push(new THREE.SphereGeometry(0.013, 14, 10).translate(0, 0.292, 0)); up.add(new THREE.Mesh(mergeGeometries(parts.map((q) => q.toNonIndexed())), gold));
+  const fall = new THREE.Group(); fall.position.y = -0.085; up.add(fall);
+  [0x2f6b3c, 0xd9b23c, 0xa8281e, 0xeeeae0, 0x46357f].forEach((c, i) => { const a = (i / 5) * Math.PI * 2, L = 0.62 + (i % 3) * 0.05, N = 22, pos = [], idx = []; for (let k = 0; k <= N; k++) { const f = k / N, w = 0.013, o = 0.008 + 0.05 * Math.sin(f * 2.2) * (0.6 + (i % 2) * 0.5), tw = a + 0.9 * f + 0.5 * Math.sin(f * 7 + i), x = Math.cos(a) * o + 0.012 * Math.sin(f * 9 + i * 2) * f, z = Math.sin(a) * o; pos.push(x - Math.sin(tw) * w, -f * L, z + Math.cos(tw) * w, x + Math.sin(tw) * w, -f * L, z - Math.cos(tw) * w); if (k < N) { const q = k * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+    const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); r.setIndex(idx); r.computeVertexNormals(); fall.add(new THREE.Mesh(r, new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.6 }))); });
+  g.traverse((m) => { m.layers.set(2); if (m.isMesh) m.castShadow = true; }); g.userData.fall = fall; return g;
+}
+const _qf = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0.4).normalize();
 // o leque (hiōgi): branco com o sol vermelho e as bordas douradas
 function fan() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
@@ -55,8 +70,8 @@ export class Festas {
     const fl = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.04, 0.12), new THREE.MeshStandardMaterial({ color: 0xf2f0ea })); fl.position.z = -0.4; arrowG.add(fl);
     this.arrows = []; for (let i = 0; i < 6; i++) { const a = arrowG.clone(); a.visible = false; scene.add(a); this.arrows.push({ g: a, t: -1 }); }
     // a dançarina de kagura (miko): quimono branco, hakama vermelha, leque
-    if (city.spots.kagura) { const k = city.spots.kagura; this.miko = makeHumanoid({ outfit: 'kannushi', cloth: 0xf8f6f0, hakama: 0xb8261e, female: true, hair: 'shimada', extras: [] }); this.miko.root.position.set(k.x, k.y, k.z); this.miko.root.visible = false; scene.add(this.miko.root);
-      this.miko.handR.add(suzu()); this.miko.handL.add(fan()); loadAnims(KG_CLIPS);
+    if (city.spots.kagura) { const k = city.spots.kagura; this.miko = makeHumanoid(cast({ outfit: 'kannushi', cloth: 0xf8f6f0, hakama: 0xb8261e, female: true, hair: 'shimada', extras: [] })); this.miko.root.position.set(k.x, k.y, k.z); this.miko.root.visible = false; scene.add(this.miko.root);
+      const bells = city.M?.fine ? suzuFine() : suzu(); this.ribbons = bells.userData.fall; this.miko.handR.add(bells); this.miko.handL.add(fan()); loadAnims(KG_CLIPS);
       this.kg = { i: 0, t: 0, ang: 0, face: Math.atan2(10, 14), beat: 0, bellT: 0 }; } // (de frente para o salão do kami)
     // as tochas da festa do fogo: feixes de pinho em pé na beira da rua, com a ponta acesa
     this.fires = []; const bundle = new THREE.CylinderGeometry(0.45, 0.6, 3.2, 10), bm = new THREE.MeshStandardMaterial({ color: 0x8a6a40, roughness: 1 }), rope = new THREE.MeshStandardMaterial({ color: 0xc8b070 });
@@ -106,6 +121,7 @@ export class Festas {
         M.root.position.set(k.x + Math.sin(K.ang) * R, k.y, k.z + Math.cos(K.ang) * R);
         M.root.rotation.y = st.walk ? K.ang + Math.PI / 2 : K.face;
         animateHumanoid(M, dt, speed, mode, t);
+        if (this.ribbons) { const r = this.ribbons; r.parent.getWorldQuaternion(_qf).invert(); r.quaternion.slerp(_qf.multiply(_qs.setFromAxisAngle(_ax, Math.sin(t * 2.1) * 0.09)), Math.min(1, dt * 9)); } // (as fitas caem para baixo, com um pouco de atraso)
         if (st.bells && dK < 45) { K.bellT -= dt; const f = K.t / dur; if (f > 0.25 && f < 0.7 && K.bellT <= 0) { K.bellT = 0.22; this.audio?.tone?.([2400 + rand() * 900, 3300 + rand() * 600], 0.25, 'triangle', 0.035); } } // os sininhos
         if (dK < 55) { K.beat -= dt; if (K.beat <= 0) { K.beat = st.walk ? 0.9 : 1.6; this.audio?.burst?.(0.3, 95, 0.32); } } // o taiko marca o tempo
         if (K.t >= dur) { K.t = 0; K.i = (K.i + 1) % KG_SEQ.length; }

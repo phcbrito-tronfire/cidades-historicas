@@ -48,6 +48,8 @@ function moonTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+function softGlow() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 16; i++) { const r = i / 16; g.addColorStop(r, `rgba(255,255,255,${(0.85 * (1 - r) ** 3).toFixed(4)})`); } x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
+
 export class TimeOfDay {
   constructor({ scene, renderer, sunLight, hemi, water, materials, torches, glowTex, lightsDef }) {
     this.scene = scene; this.renderer = renderer; this.sunLight = sunLight; this.hemi = hemi; this.water = water; this.M = materials;
@@ -130,7 +132,7 @@ export class TimeOfDay {
     this.moonGlow.position.copy(this.moonDir).multiplyScalar(3700);
 
     // tochas: chama + brilho; luzes pontuais reutilizadas (as mais próximas do jogador)
-    this.torches = torches;
+    this.torches = torches; if (materials.fine) glowTex = softGlow(); // (gráfico alto: o halo some aos poucos, sem a borda de disco)
     this.flameMat = new THREE.MeshBasicMaterial({ color: 0xffa23a, fog: true });
     this.flameMat2 = new THREE.MeshBasicMaterial({ color: 0xfff0a0 });
     this.glowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xff9a40, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -142,7 +144,7 @@ export class TimeOfDay {
     const n = torches.length;
     this.flameI = [new THREE.InstancedMesh(fg, this.flameMat, n), new THREE.InstancedMesh(fg2, this.flameMat2, n)];
     for (const im of this.flameI) { im.frustumCulled = false; this.flames.add(im); }
-    { const g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3); torches.forEach((p, i) => pos.set([p.x, p.y + 0.3, p.z], i * 3)); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    { const g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3); torches.forEach((p, i) => pos.set([p.x, p.y + (p.glowY ?? 0.3), p.z], i * 3)); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       this.glowPts = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex, color: 0xff9a40, size: 2.8, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       this.glowPts.layers.set(1); this.glowPts.frustumCulled = false; this.flames.add(this.glowPts); }
     this.flameSeed = torches.map((_, i) => i * 1.7);
@@ -253,6 +255,7 @@ export class TimeOfDay {
     this.flames.visible = s.torches > 0.05;
     this.flameScale = s.torches;
     if (this.M.window) this.M.window.emissiveIntensity = s.windows;
+    for (const [m, day, night] of this.M.lamps || []) m.emissiveIntensity = day + (night - day) * Math.min(1, s.torches);
     this.torchI = s.torches;
     for (const l of this.interior) l.intensity = l.userData.base * (l.userData.night ? s.torches : 0.45 + s.torches * 0.8); // as de "noite" só acendem com o escuro (o farol)
     if (this.envMats) { const k = 1 - 0.85 * s.night; for (const m of this.envMats) m.envMapIntensity = m.userData.envBase * k; }
@@ -280,7 +283,7 @@ export class TimeOfDay {
       const m = this._fm, sc = this.flameScale;
       for (let i = 0; i < this.torches.length; i++) {
         const p = this.torches[i], sd = this.flameSeed[i], k = 0.85 + Math.sin(t * 13 + sd) * 0.08 + Math.sin(t * 23 + sd * 2) * 0.06;
-        m.makeScale(sc, sc * k, sc).setPosition(p.x, p.y, p.z);
+        const q = p.flame ?? 1; m.makeScale(sc * q, sc * k * q, sc * q).setPosition(p.x, p.y, p.z); // (na lanterna de papel não há chama à vista: quem brilha é o papel)
         this.flameI[0].setMatrixAt(i, m); this.flameI[1].setMatrixAt(i, m);
       }
       this.flameI[0].instanceMatrix.needsUpdate = this.flameI[1].instanceMatrix.needsUpdate = true;

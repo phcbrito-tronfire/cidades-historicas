@@ -13,7 +13,7 @@ const cell = (i, j) => [i / 3, j / 2, 1 / 3, 1 / 2]; // canto e tamanho de cada 
 const KIND = { oliveira: cell(0, 1), platano: cell(1, 1), alepo: cell(2, 1), cipreste: cell(0, 0), lentisco: cell(1, 0), capim: cell(2, 0) };
 
 // tronco: tubo de seção nervurada que torce ao subir (ridge = fundura das nervuras, twist = voltas, flare = pé alargado)
-function bole(pts, r0, r1, { n = 12, m = 14, ridge = 0.2, twist = 1, flare = 0.6, seed = 0, rep = 2 }) {
+export function bole(pts, r0, r1, { n = 12, m = 14, ridge = 0.2, twist = 1, flare = 0.6, seed = 0, rep = 2 }) {
   const c = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(c, n, 1, m), p = g.attributes.position, u = g.attributes.uv, len = c.getLength(), q = v3(0, 0, 0);
   for (let i = 0; i <= n; i++) { const t = i / n, o = c.getPointAt(t), r = (r0 + (r1 - r0) * t) * (1 + flare * Math.exp(-t * 7)); for (let j = 0; j <= m; j++) {
     const k = i * (m + 1) + j, a = (j / m) * PI * 2, w = 1 + ridge * (0.62 * Math.sin(3 * a + twist * t * 6.3 + seed) + 0.38 * Math.sin(5 * a - twist * t * 4 + seed * 2)) * (1 - 0.45 * t) + 0.05 * Math.sin(t * 17 + a * 2 + seed);
@@ -21,7 +21,7 @@ function bole(pts, r0, r1, { n = 12, m = 14, ridge = 0.2, twist = 1, flare = 0.6
   g.computeVertexNormals(); return paint(g, 1);
 }
 // almofada de folhagem: cartões saindo de uma bola achatada. mid = o meio da copa inteira (manda na luz); droop = quanto os ramos caem
-function pad(F, R, kind, o, r, num, size, mid, { flat = 0.7, droop = 0, low = 0.45, top, base, under = 1.7 }) {
+export function pad(F, R, kind, o, r, num, size, mid, { flat = 0.7, droop = 0, low = 0.45, top, base, under = 1.7 }) {
   const rr = (a, b) => a + R() * (b - a), q = v3(0, 0, 0).lerpVectors(mid, o, 0.55);
   for (let k = 0; k < num; k++) {
     const y = 1 - (under * (k + 0.5)) / num, a = k * 2.39996 + rr(-0.3, 0.3), s = Math.sqrt(Math.max(0, 1 - y * y)), d = v3(Math.cos(a) * s, y, Math.sin(a) * s), l = size * rr(0.8, 1.22);
@@ -30,7 +30,7 @@ function pad(F, R, kind, o, r, num, size, mid, { flat = 0.7, droop = 0, low = 0.
   }
 }
 const rrShade = (k) => 0.88 + 0.12 * Math.sin(k * 7.3);
-const core = (W, o, r, flat, c) => { const g = new THREE.SphereGeometry(1, 7, 5); g.scale(r, r * flat, r); g.translate(o.x, o.y, o.z); W.push(paint(g, ...c)); }; // miolo escuro: sem ele se vê o céu de um lado ao outro
+export const core = (W, o, r, flat, c) => { const g = new THREE.SphereGeometry(1, 7, 5); g.scale(r, r * flat, r); g.translate(o.x, o.y, o.z); W.push(paint(g, ...c)); }; // miolo escuro: sem ele se vê o céu de um lado ao outro
 
 function olive(seed, { H = 4.3, rad = 2.3, r0 = 0.34, pads = 10, num = 26 } = {}) {
   const R = mulberry32(seed), rr = (a, b) => a + R() * (b - a), W = [], F = [], la = rr(0, 6.28), h = rr(1.15, 1.55), lean = rr(0.15, 0.4), f = v3(Math.cos(la) * lean, h, Math.sin(la) * lean), mid = v3(f.x * 0.8, H * 0.62, f.z * 0.8);

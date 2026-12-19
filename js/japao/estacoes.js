@@ -22,8 +22,18 @@ const P = { // valores de cada estação (os números mudam aos poucos)
   inverno: { snowY: 120, lowSnow: 0.72, roofSnow: 1, grass: [0.92, 0.9, 0.78], warm: 0, sat: 0.82, particles: 'snow', insects: 0, crickets: 0 },
 };
 
+// no gráfico alto cada partícula tem forma: pétala com o corte na ponta, folhinha de bordo, floco macio, risco de chuva
+function shapes() {
+  const draw = (f) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff'; f(x); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  return {
+    petal: draw((x) => { x.beginPath(); x.moveTo(32, 60); x.bezierCurveTo(4, 44, 8, 10, 25, 5); x.lineTo(32, 13); x.lineTo(39, 5); x.bezierCurveTo(56, 10, 60, 44, 32, 60); x.fill(); const g = x.createLinearGradient(0, 60, 0, 10); g.addColorStop(0, 'rgba(214,120,150,0.55)'); g.addColorStop(0.6, 'rgba(255,255,255,0)'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
+    leaf: draw((x) => { x.translate(32, 38); for (const [a, l] of [[0, 34], [0.75, 29], [-0.75, 29], [1.5, 21], [-1.5, 21]]) { x.save(); x.rotate(a); x.beginPath(); x.moveTo(-5, 4); x.quadraticCurveTo(-7, -l * 0.5, 0, -l); x.quadraticCurveTo(7, -l * 0.5, 5, 4); x.fill(); x.restore(); } x.fillRect(-1.2, 0, 2.4, 22); }),
+    snow: draw((x) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
+    rain: draw((x) => { const g = x.createLinearGradient(0, 2, 0, 62); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(29.5, 2, 5, 60); }),
+  };
+}
 export class Seasons {
-  constructor(scene, { terrainU, nature, paddies, roofU, post, actors, audio, toast }) {
+  constructor(scene, { terrainU, nature, paddies, roofU, post, actors, audio, toast, fine }) {
     Object.assign(this, { scene, terrainU, nature, paddies, roofU, post, actors, audio, toast });
     this.i = 0; this.cur = { ...P.primavera, grass: [...P.primavera.grass] }; this.from = null; this.k = 1; this.seen = new Set(['primavera']); this.dayCount = 0; this.rain = 0;
     // partículas em volta de quem joga: pétalas, folhas, chuva ou neve (uma nuvem de pontos que acompanha a câmera)
@@ -31,6 +41,13 @@ export class Seasons {
     for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 60; pos[i * 3 + 1] = Math.random() * 25; pos[i * 3 + 2] = (Math.random() - 0.5) * 60; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.pmat = new THREE.PointsMaterial({ size: 0.14, color: 0xffd0dc, transparent: true, opacity: 0, depthWrite: false, sizeAttenuation: true });
+    if (fine) { // (cada uma gira no seu ritmo, e as chatas aparecem ora de frente, ora de lado)
+      this.shapes = shapes(); this.pmat.map = this.shapes.petal; const U = (this.spin = { uT: { value: 0 }, uFlat: { value: 1 } });
+      this.pmat.onBeforeCompile = (s) => { Object.assign(s.uniforms, U);
+        s.vertexShader = 'uniform float uT; uniform float uFlat; varying vec3 vSpin; varying float vFar;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float id = float( gl_VertexID ), an = ( id * 2.399 + uT * ( 0.6 + fract( id * 0.37 ) * 1.6 ) ) * uFlat; vSpin = vec3( cos( an ), sin( an ), mix( 1.0, 0.30 + 0.70 * abs( cos( id * 1.7 + uT * ( 1.1 + fract( id * 0.71 ) ) ) ), uFlat ) );');
+        s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>', 'vFar = mix( 1.0, clamp( gl_PointSize / 3.2, 0.0, 1.0 ), uFlat ); gl_PointSize = max( gl_PointSize, 3.2 * uFlat );\n#include <logdepthbuf_vertex>'); // (a pétala de longe não some entre dois pontos da tela: fica do mesmo tamanho e vai clareando)
+        s.fragmentShader = 'varying vec3 vSpin; varying float vFar;\n' + s.fragmentShader.replace('#include <map_particle_fragment>', ' { vec2 q = gl_PointCoord - 0.5; q = vec2( q.x * vSpin.x - q.y * vSpin.y, q.x * vSpin.y + q.y * vSpin.x ); q.x /= vSpin.z; if ( abs( q.x ) > 0.5 || abs( q.y ) > 0.5 ) discard; vec4 tx = texture2D( map, vec2( q.x + 0.5, 0.5 - q.y ) ); diffuseColor *= vec4( tx.rgb / max( tx.a, 0.04 ), tx.a * vFar ); }'); };
+    }
     this.points = new THREE.Points(g, this.pmat); this.points.frustumCulled = false; scene.add(this.points);
     this.apply(true);
   }
@@ -65,9 +82,10 @@ export class Seasons {
     // as partículas
     const kind = this.rainDay && afternoon ? 'rain' : P[this.name].particles, pm = this.pmat;
     const want = kind === 'none' ? 0 : kind === 'rain' ? 0.55 : 0.9; pm.opacity += (want - pm.opacity) * Math.min(1, dt * 1.5);
+    if (this.shapes && this.shapes[kind]) { pm.map = this.shapes[kind]; this.spin.uFlat.value = kind === 'petal' || kind === 'leaf' ? 1 : 0; this.spin.uT.value = performance.now() / 1000; }
     this.points.visible = pm.opacity > 0.02;
     if (!this.points.visible) return;
-    if (kind !== this.pkind) { this.pkind = kind; pm.color.setHex(kind === 'petal' ? 0xffc8d8 : kind === 'leaf' ? 0xd86a2a : kind === 'snow' ? 0xffffff : 0xa8c0d8); pm.size = kind === 'rain' ? 0.06 : kind === 'snow' ? 0.12 : 0.16; }
+    if (kind !== this.pkind) { this.pkind = kind; pm.color.setHex(kind === 'petal' ? 0xffc8d8 : kind === 'leaf' ? 0xd86a2a : kind === 'snow' ? 0xffffff : 0xa8c0d8); pm.size = kind === 'rain' ? 0.06 : kind === 'snow' ? 0.12 : 0.16; if (this.shapes) pm.size = { petal: 0.17, leaf: 0.2, snow: 0.12, rain: 0.62 }[kind] ?? pm.size; }
     const p = this.points.geometry.attributes.position, a = p.array, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
     const fall = kind === 'rain' ? 14 : kind === 'snow' ? 1.1 : kind === 'leaf' ? 1.4 : 0.8;
     for (let i = 0; i < this.N; i++) {
@@ -94,6 +112,7 @@ export function roofSnow(materials) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRoofSnow;\nvarying float vUpN;')
         .replace('#include <map_fragment>', '#include <map_fragment>\nfloat rsn = uRoofSnow * smoothstep(0.35, 0.7, vUpN);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98), rsn * 0.92);');
     };
+    { const key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'neve'; } // (dois materiais com o mesmo desenho, um com neve e o outro sem)
     m.needsUpdate = true;
   }
   return U;

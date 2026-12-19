@@ -8,7 +8,11 @@ import * as THREE from 'three';
 import { addCircle, addBox } from '../comum/collision.js';
 import { mulberry32 } from '../comum/util.js';
 import { frame, toro, nobori, chochin } from './kit.js';
+import { shedFine } from './telhados_alto.js';
+import { hedgeFine, bushFine, rockFine } from './jardim_alto.js';
 import { terrainHeight, STREET, FIELDS, RESIDENCE, polyDist, STREAM } from './terrain.js';
+
+import { norenFine, shopFront, teaFine, tradeOf } from './mercado_alto.js';
 
 const V3 = THREE.Vector3;
 const rnd = mulberry32(1792);
@@ -77,12 +81,12 @@ export function house(B, M, out, o) {
     // palha em irimoya: as águas grossas descem quase até o chão nos lados, e o frontão no alto solta a fumaça do irori
     const rh = rd * 0.5, rl = (rw + 0.4) - (rd + 0.4) * 0.55;
     f.roof(M.thatch, rw + 0.4, rd + 0.4, rh, H + 0.05, { thick: 0.75, sori: 0.06, sag: 1.12, seg: 6, irimoya: true });
-    f.box(M.blackWood, rl + 0.6, 0.55, 0.9, 0, H + 0.05 + rh - 0.4, 0); // a cumeeira coberta (gushi), mais escura
-    for (let i = -3; i <= 3; i++) f.box(M.blackWood, 0.18, 0.3, 1.15, i * rl / 7, H + rh - 0.08, 0);
+    if (!M.fine) { f.box(M.blackWood, rl + 0.6, 0.55, 0.9, 0, H + 0.05 + rh - 0.4, 0); // a cumeeira coberta (gushi), mais escura
+    for (let i = -3; i <= 3; i++) f.box(M.blackWood, 0.18, 0.3, 1.15, i * rl / 7, H + rh - 0.08, 0); }
   } else if (o.roof === 'kawara') {
-    f.roof(M.kawara, rw, rd, rd * 0.34, H, { thick: 0.2, sori: 0.28, sag: 1.35, irimoya: o.irimoya !== false });
-    f.box(M.kawara, Math.max(0.8, rw - rd) + 0.4, 0.38, 0.42, 0, H + rd * 0.34 - 0.2, 0);
-    for (const sd of [-1, 1]) f.box(M.iron, 0.3, 0.55, 0.45, sd * (Math.max(0.8, rw - rd) / 2 + 0.2), H + rd * 0.34 - 0.2, 0); // onigawara nas pontas
+    f.roof(o.kind === 'lord' && M.hongawara || M.kawara, rw, rd, rd * 0.34, H, { thick: 0.2, sori: 0.28, sag: 1.35, irimoya: o.irimoya !== false });
+    if (!M.fine) f.box(M.kawara, Math.max(0.8, rw - rd) + 0.4, 0.38, 0.42, 0, H + rd * 0.34 - 0.2, 0);
+    if (!M.fine) for (const sd of [-1, 1]) f.box(M.iron, 0.3, 0.55, 0.45, sd * (Math.max(0.8, rw - rd) / 2 + 0.2), H + rd * 0.34 - 0.2, 0); // onigawara nas pontas
   }
   const [cx, cz] = f.W(0, 0);
   out.houses.push({ x: cx, z: cz, ry: o.ry, w, d, y, floor: y + FL, kind: o.kind, door: f.W(doorC, hd + 1.2), inside: f.W(xd + (hw - xd) * 0.3, 0), room: f.W(xm + (hw - xm) * 0.4, 0.4) });
@@ -100,13 +104,14 @@ export function machiya(B, M, out, o) {
   f.wall(M.plaster, -hw, -hd, -hw, hd - 0.4, H2, 0.14, [], { y0: H + 0.18 }); f.wall(M.plaster, hw, -hd, hw, hd - 0.4, H2, 0.14, [], { y0: H + 0.18 });
   for (let k = 0; k < 3; k++) { const cx = -hw + w * (k + 0.5) / 3; f.box(M.dark, 1.4, 0.7, 0.05, cx, H + 0.9, hd - 0.31); for (let s = 0; s < 6; s++) f.box(M.plaster, 0.08, 0.7, 0.07, cx - 0.6 + s * 0.24, H + 0.9, hd - 0.29); }
   // o beiral de telha sobre a frente do térreo (hisashi) e o telhado de cima
-  f.geo(roofOneSide(w + 1.2, 1.3, 0.55), M.kawara, 0, H + 0.05, hd + 0.2, { uv: M.kawara.userData.uv });
+  if (M.fine) shedFine(f, M.kawara, w + 1.2, 1.3, 0.55, 0, H + 0.05, hd + 0.2); else f.geo(roofOneSide(w + 1.2, 1.3, 0.55), M.kawara, 0, H + 0.05, hd + 0.2, { uv: M.kawara.userData.uv });
   f.roof(M.kawara, w + 1.4, d + 1.4, (d + 1.4) * 0.3, H + H2 + 0.15, { thick: 0.2, sori: 0.1, sag: 1.1, gable: true });
-  f.box(M.kawara, w + 1.5, 0.4, 0.42, 0, H + H2 + 0.15 + (d + 1.4) * 0.3 - 0.22, 0);
+  if (!M.fine) f.box(M.kawara, w + 1.5, 0.4, 0.42, 0, H + H2 + 0.15 + (d + 1.4) * 0.3 - 0.22, 0);
   for (const sd of [-1, 1]) f.box(M.plaster, 0.16, 2.2, 0.9, sd * (hw + 0.1), H + 0.2, hd - 0.4); // udatsu: a parede corta-fogo entre vizinhos
   // a cortina na porta e a lanterna
   const doorC = -hw + (o.doma ?? 3.4) / 2;
-  f.box(M.noren[o.sign ?? 0], 1.9, 0.75, 0.02, doorC, 2.05, hd + 0.12, { noGround: true });
+  if (M.fine) { const n = out.houses.filter((q) => q.kind === 'shop').length - 1, shop = o.kind === 'shop'; norenFine(f, M, shop ? tradeOf(n) : 'cha', doorC, 2.82, hd + 0.13, 1.9, 0.82, o.z); if (shop) shopFront(B, M, f, o, n, -hw + (o.doma ?? 3.4) + 0.15, hw - 0.1, hd); } // (a bancada com a mercadoria, do lado da porta)
+  else f.box(M.noren[o.sign ?? 0], 1.9, 0.75, 0.02, doorC, 2.05, hd + 0.12, { noGround: true });
   { const [lx, lz] = f.W(doorC + 1.4, hd + 0.5); chochin(B, M, out, lx, y + 2.4, lz); f.box(M.blackWood, 0.03, 0.32, 0.03, doorC + 1.4, 2.7, hd + 0.5, { noGround: true }); f.box(M.blackWood, 0.05, 0.05, 0.66, doorC + 1.4, 2.98, hd + 0.2, { noGround: true }); } // (o cordão e o braço até a parede)
   return { f, y };
 }
@@ -125,10 +130,11 @@ function oshiGate(B, M, out, x, y, z, ry, k) {
   f.box(M.darkWood, 3.6, 0.3, 0.3, 0, 2.7, 0); f.box(M.darkWood, 3.3, 0.22, 0.22, 0, 2.2, 0);
   f.roof(M.thatch, 4.6, 1.9, 0.9, 3.0, { thick: 0.35, sori: 0.05, gable: true, seg: 4 });
   f.box(M.blackWood, 0.8, 0.5, 0.06, 0, 2.35, 0.14); f.box(M.gold, 0.6, 0.3, 0.02, 0, 2.45, 0.18); // a placa com o nome da casa
-  for (const sd of [-1, 1]) { f.box(M.moss, 5.5, 1.05, 0.8, sd * 4.6, 0, 0); f.box(M.moss, 5.3, 0.25, 0.65, sd * 4.6, 1.05, 0); f.solid(sd * 4.6, 0, 5.5, 0.9, -1, 1.3); } // a cerca viva (ikegaki)
+  for (const sd of [-1, 1]) { if (M.fine) hedgeFine(f, M, 5.5, 1.3, 0.8, sd * 4.6, 0, k + (sd > 0)); else { f.box(M.moss, 5.5, 1.05, 0.8, sd * 4.6, 0, 0); f.box(M.moss, 5.3, 0.25, 0.65, sd * 4.6, 1.05, 0); } f.solid(sd * 4.6, 0, 5.5, 0.9, -1, 1.3); } // a cerca viva (ikegaki)
   { const [a, b] = f.W(-2.2, 0.7); nobori(B, M, a, y, b, ry + Math.PI / 2, k); } { const [a, b] = f.W(2.2, 0.7); nobori(B, M, a, y, b, ry + Math.PI / 2, k + 1); }
 }
-function gardenPine(B, M, x, y, z, s = 1) { // pinheiro podado do jardim (niwaki): tronco torto e "nuvens" de folhagem
+function gardenPine(B, M, x, y, z, s = 1, out = null) { // pinheiro podado do jardim (niwaki): tronco torto e "nuvens" de folhagem
+  if (M.fine) { (out.garden.niwaki ||= []).push([x, y + 0.3, z, s * 1.12, (x * 3 + z) % 6.28]); addCircle(x, z, 0.25 * s, y - 1, y + 3); bushFine(B, M, x + 1.3, z + 0.9, 0.62, 1); bushFine(B, M, x - 1.0, z + 1.5, 0.45, 2); rockFine(B, M, x + 0.5, z + 1.7, 0.42, 1); rockFine(B, M, x - 1.5, z + 0.5, 0.30, 2); return; }
   B.geo(new THREE.CylinderGeometry(0.12 * s, 0.2 * s, 2.6 * s, 7), M.darkWood, x, y + 1.3 * s, z, { rz: 0.25, uv: false });
   for (const [dx, dy, dz, r] of [[0.5, 2.6, 0, 0.9], [-0.6, 2.1, 0.3, 0.7], [0.2, 3.1, -0.4, 0.6], [1.0, 1.9, 0.5, 0.55]]) B.geo(new THREE.SphereGeometry(r * s, 9, 6), M.moss, x + dx * s, y + dy * s, z + dz * s, { sy: 0.45, uv: false });
   addCircle(x, z, 0.25 * s, y - 1, y + 3);
@@ -141,7 +147,8 @@ function chaya(B, M, out, o) {
   for (const dx of [-o.w * 0.25, o.w * 0.2]) { f.box(M.wood, 1.8, 0.4, 0.6, dx, 0.05, hd + 1.0); f.box(M.redCloth, 1.84, 0.06, 0.7, dx, 0.45, hd + 1.0); /* (o banco antes do pano: o pano, posto primeiro, descia até o chão por dentro do banco e piscava nas pontas) */ f.solid(dx, hd + 1.0, 1.8, 0.7, -1, 0.5); // bancos vermelhos
     out.seats.push({ ...(([a, b]) => ({ x: a, z: b }))(f.W(dx - 0.4, hd + 1.05)), y: y + 0.5, ry: o.ry }); } // (de frente para a rua)
   { const [ux, uz] = f.W(o.w * 0.48, hd + 1.4); B.geo(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 5), M.darkWood, ux, y + 1.3, uz, { uv: false }); B.geo(new THREE.ConeGeometry(1.4, 0.5, 18, 1, true), M.redCloth, ux, y + 2.55, uz, { uv: false }); addCircle(ux, uz, 0.05, y - 1, y + 2.4); } // o guarda-sol (nodate-gasa)
-  f.box(M.noren[1], 1.8, 0.7, 0.02, -o.w / 2 + o.w * 0.27, 2.0, hd + 0.1, { noGround: true });
+  if (M.fine) { norenFine(f, M, 'cha', -o.w / 2 + o.w * 0.27, 2.72, hd + 0.11, 1.8, 0.72, o.z); teaFine(B, M, f, o, [-o.w * 0.25, o.w * 0.2], hd); }
+  else f.box(M.noren[1], 1.8, 0.7, 0.02, -o.w / 2 + o.w * 0.27, 2.0, hd + 0.1, { noGround: true });
 }
 
 // ---------------- armazém de paredes brancas (kura) ----------------
@@ -152,7 +159,7 @@ export function kura(B, M, out, x, z, ry, w = 5, d = 4) {
   f.box(M.blackWood, 1.3, 1.9, 0.2, 0, 0.2, d / 2 + 0.05); f.box(M.plaster, 1.6, 0.25, 0.4, 0, 2.2, d / 2 + 0.1); // a porta grossa e a sobreporta
   f.box(M.dark, 0.6, 0.5, 0.05, 0, 3.4, d / 2 + 0.02);
   f.roof(M.kawara, w + 1.2, d + 1.2, (d + 1.2) * 0.34, H + 0.3, { thick: 0.22, sori: 0.12, gable: true });
-  f.box(M.kawara, w + 1.3, 0.35, 0.4, 0, H + 0.3 + (d + 1.2) * 0.34 - 0.2, 0);
+  if (!M.fine) f.box(M.kawara, w + 1.3, 0.35, 0.4, 0, H + 0.3 + (d + 1.2) * 0.34 - 0.2, 0);
 }
 
 // ---------------- a vila inteira ----------------
@@ -190,7 +197,7 @@ export function buildVillage(B, M, out) {
       const d = 13, w = 17, x = edge + L.side * (13 + d / 2);
       house(B, M, out, { x, z: L.z, ry, w, d, roof: 'thatch', front: 'shoji', engawa: true, kind: 'oshi', doma: 4.2 });
       for (let i = 1; i <= 5; i++) { const px = edge + L.side * (1.6 + i * 2.0), py = terrainHeight(px, L.z); B.box(M.stoneLight, 0.9, 0.42, 0.7, px, py - 0.3, L.z + (i % 2 ? 0.3 : -0.3)); } // o caminho de pedras (enterradas)
-      gardenPine(B, M, edge + L.side * 7, terrainHeight(edge + L.side * 7, L.z - 6), L.z - 6, rr(0.9, 1.2));
+      gardenPine(B, M, edge + L.side * 7, terrainHeight(edge + L.side * 7, L.z - 6), L.z - 6, rr(0.9, 1.2), out);
       { const dr = out.houses[out.houses.length - 1]?.door, sz = dr && dr[1] > L.z ? -1 : 1; /* a lanterna do jardim fica do lado oposto à porta: antes ela ficava no caminho do portão até a porta e o explorador travava nela */
         toro(B, M, out, edge + L.side * 9.5, terrainHeight(edge + L.side * 9.5, L.z + sz * 3.5), L.z + sz * 3.5, 0.9); }
       kura(B, M, out, x + L.side * 2, L.z + (k % 2 ? 1 : -1) * (w / 2 + 3.6), ry, 4.6, 3.6);
